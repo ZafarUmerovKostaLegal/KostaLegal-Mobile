@@ -1,0 +1,119 @@
+definitions:
+  env_files: &env_files
+    name: Create .env
+    script: |
+      cat > .env <<EOF
+      GATEWAY_BASE_URL=${GATEWAY_BASE_URL:-https://ticketsback.kostalegal.com}
+      AZURE_TENANT_ID=$AZURE_TENANT_ID
+      AZURE_CLIENT_ID=$AZURE_CLIENT_ID
+      AUTH_REDIRECT_URI=$AUTH_REDIRECT_URI
+      EOF
+  pub_get: &pub_get
+    name: Get packages
+    script: flutter pub get
+  cache: &cache
+    cache_paths:
+      - $FLUTTER_ROOT/.pub-cache
+      - $HOME/.gradle/caches
+      - $HOME/Library/Caches/CocoaPods
+
+workflows:
+  checks:
+    name: Analyze and test
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+    triggering:
+      events:
+        - push
+        - pull_request
+      branch_patterns:
+        - pattern: '*'
+          include: true
+      cancel_previous_builds: true
+    cache: *cache
+    scripts:
+      - name: Create .env
+        script: touch .env
+      - *pub_get
+      - name: Analyze
+        script: flutter analyze --no-fatal-infos
+      - name: Test
+        script: flutter test
+
+  android-release:
+    name: Android release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        - kosta_legal_env
+      android_signing:
+        - kosta_legal_keystore
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+    cache: *cache
+    scripts:
+      - *env_files
+      - *pub_get
+      - name: Test
+        script: flutter test
+      - name: Build AAB
+        script: flutter build appbundle --release --build-number=$BUILD_NUMBER
+      - name: Build APK
+        script: flutter build apk --release --build-number=$BUILD_NUMBER
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/flutter-apk/*.apk
+      - build/app/outputs/mapping/release/mapping.txt
+
+  ios-release:
+    name: iOS release
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: Kosta Legal ASC
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - kosta_legal_env
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.kostalegal.tickets
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+    cache: *cache
+    scripts:
+      - *env_files
+      - *pub_get
+      - name: Install pods
+        script: find . -name "Podfile" -execdir pod install \;
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

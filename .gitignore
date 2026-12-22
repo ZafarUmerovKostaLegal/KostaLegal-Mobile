@@ -48,3 +48,16 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+# Android signing and Gradle output
+/android/build/
+/android/key.properties
+*.jks
+*.keystore
+
+# Editors and AI tools
+.vscode/
+.agents/
+.superdesign/
+.claude/
+skills-lock.json

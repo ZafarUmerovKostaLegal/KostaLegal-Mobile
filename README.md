@@ -35,5 +35,28 @@ flutter test
 flutter build apk --debug
 ```
 
+## CI/CD (Codemagic)
+
+Конфигурация — `codemagic.yaml`:
+
+- `checks` — `flutter analyze` и `flutter test` на каждый push и pull request.
+- `android-release` — подписанные AAB и APK по тегу `v*`.
+- `ios-release` — IPA с загрузкой в TestFlight по тегу `v*`.
+
+Настройка в Codemagic (Team settings / приложение):
+
+1. Группа переменных `kosta_legal_env`: `GATEWAY_BASE_URL`, `AZURE_TENANT_ID`,
+   `AZURE_CLIENT_ID`, `AUTH_REDIRECT_URI`, `APP_STORE_APPLE_ID`. Из них при
+   сборке создаётся `.env`.
+2. Code signing identities → Android keystores: ключ с reference name
+   `kosta_legal_keystore`. Signature Hash этого ключа нужно зарегистрировать
+   в Azure и указать в `AUTH_REDIRECT_URI`.
+3. Integrations → App Store Connect: API-ключ с именем `Kosta Legal ASC`.
+4. Code signing identities → iOS: сертификат Apple Distribution и профиль
+   App Store для `com.kostalegal.tickets`.
+
+Номер сборки берётся из `BUILD_NUMBER` (Android) и последнего номера в
+TestFlight (iOS), версия — из `pubspec.yaml`.
+
 Автоматические тесты используют подмены API и хранилищ; для их запуска
 не нужны доступ к корпоративному серверу и вход через Microsoft.
