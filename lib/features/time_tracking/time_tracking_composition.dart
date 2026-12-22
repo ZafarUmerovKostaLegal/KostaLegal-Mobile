@@ -8,6 +8,7 @@ import 'domain/repositories/tt_admin_repositories.dart';
 import 'domain/repositories/tt_invoices_repository.dart';
 import 'domain/repositories/tt_report_prefs.dart';
 import 'domain/repositories/tt_settings_repository.dart';
+import 'presentation/tt_outlook_calendar_controller.dart';
 
 class TimeTrackingRouteDependencies {
   const TimeTrackingRouteDependencies({
@@ -19,6 +20,7 @@ class TimeTrackingRouteDependencies {
     required this.invoices,
     required this.registry,
     this.reportPrefs,
+    this.outlook,
   });
 
   final TtReportsRepository reports;
@@ -29,6 +31,7 @@ class TimeTrackingRouteDependencies {
   final TtInvoicesRepository invoices;
   final AccountingRepository registry;
   final TtReportPrefs? reportPrefs;
+  final TtOutlookCalendarController? outlook;
 
   static TimeTrackingRouteDependencies of(BuildContext context) =>
       context.read<TimeTrackingRouteDependencies>();

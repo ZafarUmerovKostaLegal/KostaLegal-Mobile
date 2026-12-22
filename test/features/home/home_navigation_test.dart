@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kosta_legal/core/router/app_routes.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
@@ -28,16 +27,11 @@ const administrator = User(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late HubTileOrderStore tileOrder;
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final getIt = GetIt.instance;
-    await getIt.reset();
-    getIt.registerSingleton(HubTileOrderStore(prefs));
-  });
-
-  tearDown(() async {
-    await GetIt.instance.reset();
+    tileOrder = HubTileOrderStore(await SharedPreferences.getInstance());
   });
 
   test('role-hidden tiles stay out of hub sections', () {
@@ -133,7 +127,9 @@ void main() {
         GoRoute(
           path: '/',
           builder: (_, _) => Scaffold(
-            body: ListView(children: [HomeNavTiles(tiles: tiles)]),
+            body: ListView(
+              children: [HomeNavTiles(tiles: tiles, tileOrder: tileOrder)],
+            ),
           ),
         ),
         GoRoute(

@@ -74,6 +74,7 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
           invoices: container(),
           registry: container(),
           reportPrefs: container(),
+          outlook: container(),
         ),
         child: BlocProvider(
           create: (_) => container<TimesheetBloc>(param1: viewer),

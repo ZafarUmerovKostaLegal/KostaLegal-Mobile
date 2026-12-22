@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/datasources/outlook_calendar_remote_data_source.dart';
 import '../domain/entities/outlook_calendar_event.dart';
+import '../domain/repositories/outlook_calendar_repository.dart';
 import '../domain/timesheet_dates.dart';
 
 class TtOutlookCalendarController extends ChangeNotifier {
-  TtOutlookCalendarController({required OutlookCalendarRemoteDataSource remote})
+  TtOutlookCalendarController({required OutlookCalendarRepository remote})
     : _remote = remote;
 
-  final OutlookCalendarRemoteDataSource _remote;
+  final OutlookCalendarRepository _remote;
 
   bool _connected = false;
   bool _loading = false;

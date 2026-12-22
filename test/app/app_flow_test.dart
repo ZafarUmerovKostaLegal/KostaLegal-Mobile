@@ -20,7 +20,6 @@ import 'package:kosta_legal/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kosta_legal/features/auth/presentation/pages/login_page.dart';
 import 'package:kosta_legal/features/auth/presentation/pages/splash_page.dart';
 import 'package:kosta_legal/features/auth/presentation/widgets/microsoft_login_button.dart';
-import 'package:kosta_legal/features/home/data/hub_tile_order_store.dart';
 import 'package:kosta_legal/features/home/presentation/pages/home_page.dart';
 import 'package:kosta_legal/features/home/presentation/widgets/home_hub_greeting.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/kosta_daily_scope.dart';
@@ -36,34 +35,16 @@ import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_admin_
 import 'package:kosta_legal/features/time_tracking/presentation/pages/report_preview_page.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/pages/time_tracking_page.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_global_timer_controller.dart';
-import 'package:kosta_legal/features/time_tracking/presentation/tt_outlook_calendar_controller.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_pip_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Future<void> _mirrorSingleton<T extends Object>(GetIt from) async {
-  if (sl.isRegistered<T>()) {
-    await sl.unregister<T>();
-  }
-  sl.registerSingleton<T>(from<T>());
-}
 
 void main() {
   testWidgets('splash, login, and home share one auth session', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final container = GetIt.asNewInstance();
     await initDependencies(container: container);
-    await _mirrorSingleton<HubTileOrderStore>(container);
-    await _mirrorSingleton<TtOutlookCalendarController>(container);
-    addTearDown(() async {
-      if (sl.isRegistered<HubTileOrderStore>()) {
-        await sl.unregister<HubTileOrderStore>();
-      }
-      if (sl.isRegistered<TtOutlookCalendarController>()) {
-        await sl.unregister<TtOutlookCalendarController>();
-      }
-      await container.reset();
-    });
+    addTearDown(container.reset);
     await container.unregister<AuthRepository>();
     container.registerSingleton<AuthRepository>(_AuthRepository());
     await container.unregister<TimeTrackingRepository>();
@@ -482,13 +463,7 @@ Future<GoRouter> _signIn(WidgetTester tester, User user) async {
   SharedPreferences.setMockInitialValues({});
   final container = GetIt.asNewInstance();
   await initDependencies(container: container);
-  await _mirrorSingleton<HubTileOrderStore>(container);
-  await _mirrorSingleton<TtOutlookCalendarController>(container);
-  addTearDown(() async {
-    await sl.unregister<HubTileOrderStore>();
-    await sl.unregister<TtOutlookCalendarController>();
-    await container.reset();
-  });
+  addTearDown(container.reset);
   await container.unregister<AuthRepository>();
   container.registerSingleton<AuthRepository>(_AuthRepository(user));
   await container.unregister<TimeTrackingRepository>();

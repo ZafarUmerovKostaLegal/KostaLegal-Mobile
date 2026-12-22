@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
@@ -26,11 +25,14 @@ class TimesheetPage extends StatefulWidget {
     super.key,
     this.embedded = false,
     this.createOnOpen = false,
+    this.outlook,
   });
 
   final bool createOnOpen;
 
   final bool embedded;
+
+  final TtOutlookCalendarController? outlook;
 
   @override
   State<TimesheetPage> createState() => _TimesheetPageState();
@@ -42,7 +44,7 @@ class _TimesheetPageState extends State<TimesheetPage>
   bool get createOnOpen => widget.createOnOpen;
 
   final _searchController = TextEditingController();
-  final _outlook = sl<TtOutlookCalendarController>();
+  TtOutlookCalendarController? get _outlook => widget.outlook;
   bool _billableOnly = false;
 
   @override
@@ -77,7 +79,8 @@ class _TimesheetPageState extends State<TimesheetPage>
     if (ts is! TimesheetReady) return;
     if (ts.viewMode == TimesheetViewMode.calendar ||
         ts.viewMode == TimesheetViewMode.day) {
-      unawaited(_outlook.refreshAfterResume(ts.anchorDate));
+      final outlook = _outlook;
+      if (outlook != null) unawaited(outlook.refreshAfterResume(ts.anchorDate));
     }
   }
 
@@ -93,10 +96,12 @@ class _TimesheetPageState extends State<TimesheetPage>
         } on TimeoutException {}
       }(),
     ];
-    if (ts is TimesheetReady &&
+    final outlook = _outlook;
+    if (outlook != null &&
+        ts is TimesheetReady &&
         (ts.viewMode == TimesheetViewMode.calendar ||
             ts.viewMode == TimesheetViewMode.day)) {
-      tasks.add(_outlook.refreshForMonth(ts.anchorDate));
+      tasks.add(outlook.refreshForMonth(ts.anchorDate));
     }
     await Future.wait(tasks);
   }
@@ -319,7 +324,10 @@ class _TimesheetPageState extends State<TimesheetPage>
           final bloc = context.read<TimesheetBloc>();
           if (state.viewMode == TimesheetViewMode.calendar ||
               state.viewMode == TimesheetViewMode.day) {
-            unawaited(_outlook.ensureLoaded(state.anchorDate));
+            final outlook = _outlook;
+            if (outlook != null) {
+              unawaited(outlook.ensureLoaded(state.anchorDate));
+            }
           }
           openCreateOnce(() => _openEditor(this.context, state));
           return TimesheetContent(

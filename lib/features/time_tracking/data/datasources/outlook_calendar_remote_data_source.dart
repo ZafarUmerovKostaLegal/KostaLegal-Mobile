@@ -3,21 +3,9 @@ import 'dart:convert';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
+import '../../domain/repositories/outlook_calendar_repository.dart';
 
-abstract class OutlookCalendarRemoteDataSource {
-  Future<bool> getConnected();
-  Future<String> getConnectUrl({bool forceConsent = false});
-  Future<void> disconnect();
-  Future<List<OutlookCalendarItem>> listCalendars();
-  Future<List<OutlookCalendarEvent>> listEvents({
-    required String startIso,
-    required String endIso,
-    String? calendarId,
-  });
-}
-
-class OutlookCalendarRemoteDataSourceImpl
-    implements OutlookCalendarRemoteDataSource {
+class OutlookCalendarRemoteDataSourceImpl implements OutlookCalendarRepository {
   OutlookCalendarRemoteDataSourceImpl({required ApiClient apiClient})
     : _api = apiClient;
 

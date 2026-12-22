@@ -6,6 +6,7 @@ import '../../../../core/auth/account_access.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../domain/hub_tile_order_repository.dart';
 import '../../model/hub_create_action.dart';
 import '../../model/hub_search.dart';
 import '../../model/hub_sections.dart';
@@ -17,7 +18,9 @@ import '../widgets/home_search_bar.dart';
 import '../widgets/home_search_empty.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.tileOrder});
+
+  final HubTileOrderRepository tileOrder;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -144,6 +147,7 @@ class _HomePageState extends State<HomePage> {
               else
                 HomeNavTiles(
                   tiles: visible,
+                  tileOrder: widget.tileOrder,
                   reorderable: _query.isEmpty,
                   onOpen: _open,
                 ),

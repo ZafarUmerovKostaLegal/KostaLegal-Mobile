@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/shell/app_nav_config.dart';
 import '../../../kosta_daily/presentation/chat_unread_controller.dart';
-import '../../data/hub_tile_order_store.dart';
+import '../../domain/hub_tile_order_repository.dart';
 import '../../model/hub_sections.dart';
 import '../../model/hub_tile.dart';
 
@@ -15,11 +14,13 @@ class HomeNavTiles extends StatefulWidget {
   const HomeNavTiles({
     super.key,
     required this.tiles,
+    required this.tileOrder,
     this.reorderable = true,
     this.onOpen,
   });
 
   final List<HubNavTile> tiles;
+  final HubTileOrderRepository tileOrder;
   final bool reorderable;
   final ValueChanged<HubNavTile>? onOpen;
 
@@ -28,15 +29,13 @@ class HomeNavTiles extends StatefulWidget {
 }
 
 class _HomeNavTilesState extends State<HomeNavTiles> {
-  late final HubTileOrderStore _orderStore;
   final Map<String, List<String>> _customOrders = {};
 
   @override
   void initState() {
     super.initState();
-    _orderStore = GetIt.I<HubTileOrderStore>();
     for (final section in hubSections) {
-      final stored = _orderStore.load(section.id.name);
+      final stored = widget.tileOrder.load(section.id.name);
       if (stored != null) _customOrders[section.id.name] = stored;
     }
   }
@@ -47,7 +46,7 @@ class _HomeNavTilesState extends State<HomeNavTiles> {
   ) async {
     final ids = tiles.map((tile) => tile.id).toList(growable: false);
     setState(() => _customOrders[sectionId.name] = ids);
-    await _orderStore.save(sectionId.name, ids);
+    await widget.tileOrder.save(sectionId.name, ids);
   }
 
   @override

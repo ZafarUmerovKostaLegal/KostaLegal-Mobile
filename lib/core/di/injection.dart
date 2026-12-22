@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/home/data/hub_tile_order_store.dart';
+import '../../features/home/domain/hub_tile_order_repository.dart';
 import '../locale/app_locale_controller.dart';
 import '../network/api_client.dart';
 import '../theme/theme_controller.dart';
@@ -23,7 +24,7 @@ Future<void> initDependencies({GetIt? container}) async {
   await themeController.load();
 
   registry.registerSingleton(prefs);
-  registry.registerSingleton(HubTileOrderStore(prefs));
+  registry.registerSingleton<HubTileOrderRepository>(HubTileOrderStore(prefs));
   registry.registerSingleton(
     localeController,
     dispose: (controller) => controller.dispose(),

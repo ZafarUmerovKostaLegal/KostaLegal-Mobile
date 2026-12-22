@@ -10,6 +10,7 @@ import '../../../features/time_tracking/data/repositories/tt_admin_gateway.dart'
 import '../../../features/time_tracking/data/repositories/tt_invoices_gateway.dart';
 import '../../../features/time_tracking/data/repositories/tt_report_prefs_store.dart';
 import '../../../features/time_tracking/data/repositories/tt_settings_repository_impl.dart';
+import '../../../features/time_tracking/domain/repositories/outlook_calendar_repository.dart';
 import '../../../features/time_tracking/domain/repositories/time_tracking_repository.dart';
 import '../../../features/time_tracking/domain/repositories/tt_admin_repositories.dart';
 import '../../../features/time_tracking/domain/repositories/tt_invoices_repository.dart';
@@ -39,7 +40,7 @@ void registerTimeTracking(GetIt container) {
   container.registerLazySingleton<TimeEntriesRemoteDataSource>(
     () => TimeEntriesRemoteDataSourceImpl(apiClient: container()),
   );
-  container.registerLazySingleton<OutlookCalendarRemoteDataSource>(
+  container.registerLazySingleton<OutlookCalendarRepository>(
     () => OutlookCalendarRemoteDataSourceImpl(apiClient: container()),
   );
   container.registerLazySingleton(

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/chat_parsers.dart';
+import '../domain/chat_unread.dart';
 import '../domain/entities/chat_entities.dart';
 import '../domain/repositories/chat_repository.dart';
 import 'settings/chat_settings_cubit.dart';

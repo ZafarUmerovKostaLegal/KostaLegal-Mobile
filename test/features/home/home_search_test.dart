@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kosta_legal/core/router/app_routes.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
@@ -136,14 +135,7 @@ void main() {
   });
 
   group('HomePage search', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      await GetIt.I.reset();
-      GetIt.I.registerSingleton(HubTileOrderStore(prefs));
-    });
-
-    tearDown(() => GetIt.I.reset());
+    setUp(() => SharedPreferences.setMockInitialValues({}));
 
     testWidgets('typing filters tiles and clearing restores them', (
       tester,
@@ -287,11 +279,12 @@ Future<GoRouter> _pump(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final auth = _Auth(user);
   addTearDown(auth.close);
+  final tileOrder = HubTileOrderStore(await SharedPreferences.getInstance());
   final router = GoRouter(
     routes: [
       GoRoute(
         path: '/',
-        builder: (_, _) => const Scaffold(body: HomePage()),
+        builder: (_, _) => Scaffold(body: HomePage(tileOrder: tileOrder)),
       ),
       for (final path in [AppRoutes.expenses, AppRoutes.tickets])
         GoRoute(

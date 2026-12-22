@@ -160,7 +160,11 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
   }) {
     switch (tab) {
       case TimeTrackingTab.timesheet:
-        return TimesheetPage(embedded: true, createOnOpen: _createOnOpen);
+        return TimesheetPage(
+          embedded: true,
+          createOnOpen: _createOnOpen,
+          outlook: TimeTrackingRouteDependencies.of(context).outlook,
+        );
       case TimeTrackingTab.expenses:
         return const TtExpensesTab();
       case TimeTrackingTab.reports:

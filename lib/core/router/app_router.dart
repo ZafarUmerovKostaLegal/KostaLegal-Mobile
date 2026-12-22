@@ -64,8 +64,10 @@ GoRouter createAppRouter({
         routes: [
           GoRoute(
             path: AppRoutes.home,
-            pageBuilder: (context, state) =>
-                HomeTransitionPage(key: state.pageKey, child: const HomePage()),
+            pageBuilder: (context, state) => HomeTransitionPage(
+              key: state.pageKey,
+              child: HomePage(tileOrder: container()),
+            ),
           ),
           timeTrackingRoute(container),
           expensesRoute(container),
