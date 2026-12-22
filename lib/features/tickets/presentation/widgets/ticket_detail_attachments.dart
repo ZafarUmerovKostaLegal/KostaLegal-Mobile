@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+
+import '../ticket_ui.dart';
+import 'ticket_detail_components.dart';
+
+class TicketDetailAttachments extends StatelessWidget {
+  const TicketDetailAttachments({
+    super.key,
+    required this.existingPath,
+    required this.selectedName,
+    required this.removed,
+    required this.editing,
+    required this.disabled,
+    required this.onPick,
+    required this.onRemove,
+    required this.onClearSelection,
+  });
+
+  final String? existingPath;
+  final String? selectedName;
+  final bool removed;
+  final bool editing;
+  final bool disabled;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+  final VoidCallback onClearSelection;
+
+  @override
+  Widget build(BuildContext context) => TicketDetailPanel(
+    title: 'Вложение',
+    icon: Icons.attach_file_rounded,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (existingPath != null && selectedName == null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.insert_drive_file_outlined),
+            title: Text(
+              attachmentDisplayName(existingPath),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: editing
+                ? IconButton(
+                    tooltip: 'Удалить',
+                    onPressed: disabled ? null : onRemove,
+                    icon: const Icon(Icons.delete_outline),
+                  )
+                : null,
+          ),
+        if (selectedName case final name?)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.upload_file_outlined),
+            title: Text(name),
+            subtitle: const Text('Новый файл'),
+            trailing: IconButton(
+              onPressed: disabled ? null : onClearSelection,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+        if (editing && selectedName == null) ...[
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            onPressed: disabled ? null : onPick,
+            icon: const Icon(Icons.attach_file_rounded),
+            label: Text(
+              existingPath != null || removed
+                  ? 'Заменить файл'
+                  : 'Прикрепить файл',
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}

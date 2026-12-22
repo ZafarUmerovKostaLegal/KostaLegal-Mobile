@@ -1,0 +1,101 @@
+import 'package:equatable/equatable.dart';
+
+import 'entities/expense.dart';
+import 'entities/expense_sections.dart';
+
+class ExpenseViewer extends Equatable {
+  const ExpenseViewer({
+    required this.id,
+    this.email,
+    this.displayName,
+    this.role,
+    this.position,
+  });
+
+  final int id;
+  final String? email;
+  final String? displayName;
+  final String? role;
+  final String? position;
+
+  bool get canModerate => ExpenseAccess.canModerate(role, position);
+
+  bool get isPaymentConfirmer =>
+      isExpensePaymentConfirmer(email, displayName: displayName);
+
+  @override
+  List<Object?> get props => [id, email, displayName, role, position];
+}
+
+const expensePaymentConfirmerEmails = [
+  'aakhmadjonov@kostalegal.com',
+  'tester@kostalegal.com',
+];
+
+bool _looksLikeConfirmer(String? value) {
+  final raw = (value ?? '').trim().toLowerCase();
+  if (raw.isEmpty) return false;
+  if (expensePaymentConfirmerEmails.contains(raw)) return true;
+  final local = raw.contains('@') ? raw.split('@').first : raw;
+  if (expensePaymentConfirmerEmails.any((e) => e.split('@').first == local)) {
+    return true;
+  }
+  return raw.contains('aakhmadjonov') || raw.contains('akhmadjonov');
+}
+
+bool isExpensePaymentConfirmer(String? email, {String? displayName}) =>
+    _looksLikeConfirmer(email) || _looksLikeConfirmer(displayName);
+
+bool isEmployeePersonalFundsPayout(Expense e) {
+  if (e.expenseType == 'partner_expense') return false;
+  return (e.paymentMethod ?? '').trim().toLowerCase() == 'cash';
+}
+
+bool isExpenseAuthor(Expense e, ExpenseViewer viewer) =>
+    e.createdByUserId != 0 && e.createdByUserId == viewer.id;
+
+bool isModerationBlockedForOwnExpense(Expense e, ExpenseViewer viewer) =>
+    viewer.canModerate && isExpenseAuthor(e, viewer);
+
+bool canConfirmExpensePayout(Expense e, ExpenseViewer viewer) {
+  if (isEmployeePersonalFundsPayout(e)) {
+    return viewer.isPaymentConfirmer || viewer.canModerate;
+  }
+  return viewer.canModerate;
+}
+
+const _withdrawForbidden = {
+  ExpenseStatus.paid,
+  ExpenseStatus.closed,
+  ExpenseStatus.rejected,
+  ExpenseStatus.withdrawn,
+};
+
+List<ExpenseAction> allowedExpenseActions(Expense e, ExpenseViewer viewer) {
+  final author = isExpenseAuthor(e, viewer);
+  final blockedForOwn = isModerationBlockedForOwnExpense(e, viewer);
+  return [
+    if (author &&
+        (e.status == ExpenseStatus.draft ||
+            e.status == ExpenseStatus.revisionRequired))
+      ExpenseAction.submit,
+    if (e.status == ExpenseStatus.pendingApproval &&
+        viewer.canModerate &&
+        !blockedForOwn) ...[
+      ExpenseAction.approve,
+      ExpenseAction.reject,
+    ],
+    if (e.status == ExpenseStatus.approved &&
+        !blockedForOwn &&
+        canConfirmExpensePayout(e, viewer))
+      ExpenseAction.pay,
+    if (author && !_withdrawForbidden.contains(e.status))
+      ExpenseAction.withdraw,
+  ];
+}
+
+bool showOwnPendingModerationHint(Expense e, ExpenseViewer viewer) {
+  if (e.expenseType == 'partner_expense') return false;
+  return e.status == ExpenseStatus.pendingApproval &&
+      isModerationBlockedForOwnExpense(e, viewer);
+}

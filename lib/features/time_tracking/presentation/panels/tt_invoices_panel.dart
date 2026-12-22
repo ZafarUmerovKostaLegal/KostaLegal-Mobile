@@ -1,0 +1,124 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../time_tracking_composition.dart';
+import '../bloc/tt_invoice_list_cubit.dart';
+import '../bloc/tt_invoice_stats_cubit.dart';
+import '../tt_report_ui.dart';
+import '../widgets/tt_invoice_list_view.dart';
+import '../widgets/tt_invoice_registry_view.dart';
+import '../widgets/tt_invoice_stats_view.dart';
+
+enum TtInvoiceSection {
+  drafts('Черновики'),
+  registry('Реестр'),
+  statistics('Статистика');
+
+  const TtInvoiceSection(this.label);
+
+  final String label;
+}
+
+class TtInvoicesPanel extends StatefulWidget {
+  const TtInvoicesPanel({super.key, this.onOpenReports});
+
+  final VoidCallback? onOpenReports;
+
+  @override
+  State<TtInvoicesPanel> createState() => _TtInvoicesPanelState();
+}
+
+class _TtInvoicesPanelState extends State<TtInvoicesPanel> {
+  late final _deps = TimeTrackingRouteDependencies.of(context);
+  late final TtInvoiceListCubit _list;
+  late final TtInvoiceStatsCubit _stats;
+  TtInvoiceSection _section = TtInvoiceSection.drafts;
+
+  @override
+  void initState() {
+    super.initState();
+    _list = TtInvoiceListCubit(_deps.invoices);
+    _stats = TtInvoiceStatsCubit(
+      invoices: _deps.invoices,
+      registry: _deps.registry,
+    );
+    unawaited(_list.start());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_list.close());
+    unawaited(_stats.close());
+    super.dispose();
+  }
+
+  void _select(TtInvoiceSection section) {
+    if (section == _section) return;
+    if (section == TtInvoiceSection.statistics) unawaited(_stats.load());
+    setState(() => _section = section);
+  }
+
+  Future<void> _open(String id) async {
+    await context.push(AppRoutes.timeTrackingInvoicePath(id));
+    if (mounted) unawaited(_list.refresh());
+  }
+
+  Future<void> _create() async {
+    final id = await context.push<String>(AppRoutes.timeTrackingNewInvoice);
+    if (!mounted) return;
+    if (id == null) {
+      unawaited(_list.refresh());
+    } else {
+      await _open(id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocListener<TtInvoiceListCubit, TtInvoiceListState>(
+        bloc: _list,
+        listenWhen: (a, b) => a.messageId != b.messageId,
+        listener: (context, state) => context.showAppMessage(state.message!),
+        child: Column(
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: TtChipStrip(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                children: [
+                  for (final section in TtInvoiceSection.values)
+                    TtPill(
+                      label: section.label,
+                      selected: section == _section,
+                      onTap: () => _select(section),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: switch (_section) {
+                TtInvoiceSection.drafts => TtInvoiceListView(
+                  cubit: _list,
+                  onOpen: (invoice) => _open(invoice.id),
+                  onCreate: _create,
+                  onOpenReports: widget.onOpenReports,
+                ),
+                TtInvoiceSection.registry => TtInvoiceRegistryView(
+                  invoices: _deps.invoices,
+                  registry: _deps.registry,
+                  onOpenInvoice: _open,
+                ),
+                TtInvoiceSection.statistics => TtInvoiceStatsView(
+                  cubit: _stats,
+                ),
+              },
+            ),
+          ],
+        ),
+      );
+}
