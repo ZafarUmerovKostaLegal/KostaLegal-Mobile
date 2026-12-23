@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 abstract final class ApiConfig {
@@ -15,7 +16,17 @@ abstract final class ApiConfig {
   static String get azureClientId =>
       _env('AZURE_CLIENT_ID', const String.fromEnvironment('AZURE_CLIENT_ID'));
 
-  static String get redirectUri => _env(
+  static String get redirectUri => defaultTargetPlatform == TargetPlatform.iOS
+      ? _env(
+          'AUTH_REDIRECT_URI_IOS',
+          const String.fromEnvironment(
+            'AUTH_REDIRECT_URI_IOS',
+            defaultValue: 'msauth.com.kostalegal.tickets://auth',
+          ),
+        )
+      : _androidRedirectUri;
+
+  static String get _androidRedirectUri => _env(
     'AUTH_REDIRECT_URI',
     const String.fromEnvironment(
       'AUTH_REDIRECT_URI',

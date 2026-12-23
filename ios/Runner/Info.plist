@@ -62,6 +62,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.kostalegal.tickets</string>
+				<string>msauth.com.kostalegal.tickets</string>
 			</array>
 		</dict>
 	</array>
