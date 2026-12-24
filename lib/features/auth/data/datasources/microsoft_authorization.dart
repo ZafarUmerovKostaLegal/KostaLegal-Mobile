@@ -59,6 +59,8 @@ class NativeMicrosoftAuthorization implements MicrosoftAuthorization {
         redirectUri: redirectUri,
         codeVerifier: result.codeVerifier,
       );
+    } on FlutterAppAuthUserCancelledException {
+      throw const AuthException('Вход отменён');
     } on PlatformException catch (e) {
       if (e.code == 'null_intent' ||
           (e.message?.toLowerCase().contains('null intent') ?? false)) {

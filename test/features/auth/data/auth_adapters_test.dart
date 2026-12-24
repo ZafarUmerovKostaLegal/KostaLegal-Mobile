@@ -49,6 +49,33 @@ AZURE_TENANT_ID=sample-tenant
   });
 
   test(
+    'closing the Microsoft sign-in window reports a cancelled login',
+    () async {
+      final oauth = _OAuth(
+        (_) async => throw FlutterAppAuthUserCancelledException(
+          code: 'authorize_and_exchange_code_failed',
+          message: 'org.openid.appauth.general error -3',
+          platformErrorDetails: FlutterAppAuthPlatformErrorDetails(
+            type: '0',
+            code: '-3',
+          ),
+        ),
+      );
+
+      await expectLater(
+        NativeMicrosoftAuthorization(appAuth: oauth).obtainAuthorizationCode(),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.message,
+            'message',
+            'Вход отменён',
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
     'native platform error becomes a domain-readable auth failure',
     () async {
       final oauth = _OAuth(
