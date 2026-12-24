@@ -45,7 +45,10 @@ AUTH_REDIRECT_URI=example://login
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       dotenv.testLoad(fileInput: 'AUTH_REDIRECT_URI=msauth://android/hash');
 
-      expect(ApiConfig.redirectUri, 'msauth.com.kostalegal.tickets://auth');
+      expect(
+        ApiConfig.redirectUri,
+        'msauth.com.kostalegal.tickets://auth/callback',
+      );
     });
 
     test('the application asset overrides the iOS redirect', () {
