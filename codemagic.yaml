@@ -7,7 +7,7 @@ definitions:
       AZURE_TENANT_ID=$AZURE_TENANT_ID
       AZURE_CLIENT_ID=$AZURE_CLIENT_ID
       AUTH_REDIRECT_URI=$AUTH_REDIRECT_URI
-      AUTH_REDIRECT_URI_IOS=${AUTH_REDIRECT_URI_IOS:-msauth.com.kostalegal.tickets://auth}
+      AUTH_REDIRECT_URI_IOS=${AUTH_REDIRECT_URI_IOS:-msauth.com.kostalegal.tickets://auth/callback}
       EOF
   pub_get: &pub_get
     name: Get packages
