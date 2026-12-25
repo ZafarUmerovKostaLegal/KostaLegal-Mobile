@@ -47,7 +47,7 @@ AUTH_REDIRECT_URI=example://login
 
       expect(
         ApiConfig.redirectUri,
-        'msauth.com.kostalegal.tickets://auth/callback',
+        'msauth.com.kostalegal.tickets://auth',
       );
     });
 

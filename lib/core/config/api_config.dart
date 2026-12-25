@@ -21,7 +21,7 @@ abstract final class ApiConfig {
           'AUTH_REDIRECT_URI_IOS',
           const String.fromEnvironment(
             'AUTH_REDIRECT_URI_IOS',
-            defaultValue: 'msauth.com.kostalegal.tickets://auth/callback',
+            defaultValue: 'msauth.com.kostalegal.tickets://auth',
           ),
         )
       : _androidRedirectUri;
