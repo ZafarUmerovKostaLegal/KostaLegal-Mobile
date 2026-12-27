@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/platform/app_platform.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
 
 import 'vacation_ui.dart';
@@ -196,6 +198,9 @@ class _PolicyItem extends StatelessWidget {
         color: warn ? vacationSoft(context, scheme.error) : null,
         child: ExpansionTile(
           tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          trailing: AppPlatform.isCupertino
+              ? const AppIcon(Icons.expand_more_rounded, size: 20)
+              : null,
           childrenPadding: const EdgeInsets.fromLTRB(52, 0, 16, 14),
           leading: CircleAvatar(
             radius: 14,

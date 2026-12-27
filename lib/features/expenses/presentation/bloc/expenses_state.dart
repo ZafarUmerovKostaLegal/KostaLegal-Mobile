@@ -40,6 +40,7 @@ class ExpensesReady extends ExpensesState {
     this.actionError,
     this.actionMessage,
     this.createRequestId,
+    this.deletedId,
   });
 
   final int authUserId;
@@ -65,6 +66,7 @@ class ExpensesReady extends ExpensesState {
   final String? actionError;
   final String? actionMessage;
   final Object? createRequestId;
+  final String? deletedId;
 
   List<ExpenseSection> get sections =>
       ExpenseAccess.visibleSections(role, position);
@@ -104,6 +106,7 @@ class ExpensesReady extends ExpensesState {
     bool clearMessage = false,
     Object? createRequestId,
     bool clearCreateRequestId = false,
+    String? deletedId,
   }) {
     return ExpensesReady(
       authUserId: authUserId,
@@ -134,6 +137,7 @@ class ExpensesReady extends ExpensesState {
       createRequestId: clearCreateRequestId
           ? null
           : (createRequestId ?? this.createRequestId),
+      deletedId: deletedId,
     );
   }
 
@@ -159,6 +163,7 @@ class ExpensesReady extends ExpensesState {
     actionError,
     actionMessage,
     createRequestId,
+    deletedId,
   ];
 }
 

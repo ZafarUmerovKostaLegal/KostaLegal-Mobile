@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/attendance_status.dart';
 import '../attendance_ui.dart';
 
@@ -151,7 +152,7 @@ class _StatCell extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (selected) ...[
-                      Icon(Icons.filter_alt_rounded, size: 13, color: color),
+                      AppIcon(Icons.filter_alt_rounded, size: 13, color: color),
                       const SizedBox(width: 2),
                     ],
                     Flexible(

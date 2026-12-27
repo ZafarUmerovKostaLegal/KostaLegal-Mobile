@@ -9,8 +9,10 @@ import '../../../../core/widgets/app_controls.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../domain/entities/tt_partner_confirmation.dart';
 import '../../domain/entities/tt_report_filters.dart';
 import '../../domain/entities/tt_report_models.dart';
+import '../../domain/tt_access.dart';
 import '../../domain/tt_report_logic.dart';
 import '../../time_tracking_composition.dart';
 import '../bloc/tt_confirmations_cubit.dart';
@@ -105,6 +107,21 @@ class _TtReportsPanelState extends State<TtReportsPanel> {
     if (_confirmed.state.loaded) unawaited(_confirmed.load());
   }
 
+  Future<void> _invoice(TtPartnerConfirmation item) async {
+    final id = item.invoiceId.isNotEmpty
+        ? item.invoiceId
+        : await context.push<String>(
+            AppRoutes.newInvoicePath(
+              projectId: item.projectId,
+              from: item.dateFrom,
+              to: item.dateTo,
+            ),
+          );
+    if (id == null || !mounted) return;
+    await context.push<void>(AppRoutes.timeTrackingInvoicePath(id));
+    if (mounted) unawaited(_confirmed.load());
+  }
+
   void _pendingLoaded(BuildContext context, TtConfirmationsState state) {
     if (!state.loaded || state.loading) return;
     if (state.allScope || state.priority != null) return;
@@ -191,6 +208,7 @@ class _TtReportsPanelState extends State<TtReportsPanel> {
               cubit: _confirmed,
               people: people,
               onPreview: _preview,
+              onInvoice: canManageInvoices(_confirmed.user) ? _invoice : null,
               save: widget.save,
             ),
             _ => TtReportBuilderView(

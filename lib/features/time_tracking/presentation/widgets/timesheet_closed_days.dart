@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../tt_palette.dart';
 
 class ClosedDaysLegend extends StatelessWidget {
   const ClosedDaysLegend({
     super.key,
-    required this.weekSubmitted,
     required this.canOverride,
+    required this.onTap,
   });
 
-  final bool weekSubmitted;
   final bool canOverride;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,11 +20,7 @@ class ClosedDaysLegend extends StatelessWidget {
     return Semantics(
       button: true,
       child: InkWell(
-        onTap: () => showClosedDaysInfo(
-          context,
-          weekSubmitted: weekSubmitted,
-          canOverride: canOverride,
-        ),
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 3, 14, 5),
           child: Row(
@@ -55,7 +52,7 @@ class ClosedDaysLegend extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(
+              AppIcon(
                 Icons.info_outline_rounded,
                 size: 13,
                 color: scheme.ttTextMuted,
@@ -72,6 +69,7 @@ Future<void> showClosedDaysInfo(
   BuildContext context, {
   required bool weekSubmitted,
   required bool canOverride,
+  VoidCallback? onUnlocked,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final paragraphs = [
@@ -82,6 +80,9 @@ Future<void> showClosedDaysInfo(
         ? 'У вас есть право добавлять и менять записи в закрытых днях.'
         : 'Записи за закрытые дни можно смотреть, но нельзя добавлять, '
               'изменять и удалять.',
+    if (onUnlocked != null)
+      'Руководитель может открыть вам этот день на 24 часа. Если он уже '
+          'это сделал, нажмите «Мне открыли день» и внесите правки.',
   ];
   return showAppSheet<void>(
     context: context,
@@ -111,7 +112,17 @@ Future<void> showClosedDaysInfo(
             ),
         ],
       ),
-      footer: const AppSheetCancelButton(label: 'Понятно'),
+      footer: onUnlocked == null
+          ? const AppSheetCancelButton(label: 'Понятно')
+          : AppSheetFooterButtons(
+              primaryLabel: 'Мне открыли день',
+              secondaryLabel: 'Назад',
+              primaryFlex: 2,
+              onPrimary: () {
+                Navigator.of(ctx).pop();
+                onUnlocked();
+              },
+            ),
     ),
   );
 }

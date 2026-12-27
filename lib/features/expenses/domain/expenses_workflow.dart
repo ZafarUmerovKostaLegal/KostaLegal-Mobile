@@ -12,6 +12,12 @@ class ExpensesWorkflow {
   static const invalidDraftMessage = 'Укажите сумму и описание';
   static const missingRejectionReason = 'Укажите причину отклонения';
 
+  static String missingReason(ExpenseAction action) => switch (action) {
+    ExpenseAction.reject => missingRejectionReason,
+    ExpenseAction.revise => 'Напишите, что нужно исправить',
+    _ => 'Укажите причину',
+  };
+
   static bool isValidDraft(double? amount, String description) =>
       amount != null &&
       amount.isFinite &&
@@ -41,6 +47,16 @@ class ExpensesWorkflow {
     );
   }
 
+  Future<Either<Failure, Expense>> update(
+    String id,
+    UpdateExpenseParams params,
+  ) async {
+    if (!isValidDraft(params.amount, params.description)) {
+      return const Left(ExpenseValidationFailure(invalidDraftMessage));
+    }
+    return _repository.update(id, params);
+  }
+
   Future<Either<Failure, Expense>> submitAction({
     required String id,
     required ExpenseAction action,
@@ -48,7 +64,7 @@ class ExpensesWorkflow {
   }) async {
     final trimmed = reason?.trim();
     if (action.needsReason && (trimmed == null || trimmed.isEmpty)) {
-      return const Left(ExpenseValidationFailure(missingRejectionReason));
+      return Left(ExpenseValidationFailure(missingReason(action)));
     }
     return _repository.submitAction(id: id, action: action, reason: trimmed);
   }

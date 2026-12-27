@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../expenses/domain/entities/expense.dart';
 import '../../../expenses/domain/repositories/expenses_repository.dart';
@@ -551,7 +553,7 @@ class _ClientExpenseSheetState extends State<ClientExpenseSheet> {
                   onPressed: busy || _files.length >= expenseAttachmentMaxCount
                       ? null
                       : _addFiles,
-                  icon: const Icon(Icons.attach_file_rounded, size: 16),
+                  icon: const AppIcon(Icons.attach_file_rounded, size: 16),
                   label: const Text('Прикрепить'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: scheme.onSurfaceVariant,
@@ -574,13 +576,13 @@ class _ClientExpenseSheetState extends State<ClientExpenseSheet> {
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.insert_drive_file_outlined),
+              leading: const AppIcon(Icons.insert_drive_file_outlined),
               title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text('${(f.size / 1024 / 1024).toStringAsFixed(1)} МБ'),
               trailing: IconButton(
                 tooltip: 'Убрать',
                 onPressed: busy ? null : () => setState(() => _files.remove(f)),
-                icon: const Icon(Icons.close_rounded),
+                icon: const AppIcon(Icons.close_rounded),
               ),
             ),
           Text(
@@ -662,11 +664,8 @@ class _Spinner extends StatelessWidget {
   const _Spinner();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-    width: 20,
-    height: 20,
-    child: CircularProgressIndicator(strokeWidth: 2),
-  );
+  Widget build(BuildContext context) =>
+      const SizedBox(width: 20, height: 20, child: AppSpinner(strokeWidth: 2));
 }
 
 class _RateLine extends StatelessWidget {

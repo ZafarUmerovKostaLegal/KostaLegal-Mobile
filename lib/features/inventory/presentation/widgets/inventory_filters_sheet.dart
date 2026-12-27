@@ -103,7 +103,7 @@ class _InventoryFiltersSheetState extends State<InventoryFiltersSheet> {
                 onClear: () => setState(() => _assignedTo = null),
               ),
             ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _archived,
             onChanged: (value) => setState(() => _archived = value),

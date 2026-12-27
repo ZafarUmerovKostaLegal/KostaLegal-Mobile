@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../time_tracking_composition.dart';
 import '../bloc/tt_invoice_list_cubit.dart';
 import '../bloc/tt_invoice_stats_cubit.dart';
@@ -69,7 +70,28 @@ class _TtInvoicesPanelState extends State<TtInvoicesPanel> {
   }
 
   Future<void> _create() async {
-    final id = await context.push<String>(AppRoutes.timeTrackingNewInvoice);
+    final route = await showAppActionSheet<String>(
+      context: context,
+      icon: Icons.receipt_long_outlined,
+      caption: 'Счета',
+      title: 'Новый счёт',
+      actions: const [
+        AppSheetActionItem(
+          value: AppRoutes.timeTrackingNewInvoice,
+          icon: Icons.folder_outlined,
+          label: 'По одному проекту',
+          hint: 'Часы и расходы проекта или своя сумма',
+        ),
+        AppSheetActionItem(
+          value: AppRoutes.timeTrackingCombinedInvoice,
+          icon: Icons.folder_copy_outlined,
+          label: 'Общий счёт',
+          hint: 'Несколько проектов, одна или несколько компаний',
+        ),
+      ],
+    );
+    if (route == null || !mounted) return;
+    final id = await context.push<String>(route);
     if (!mounted) return;
     if (id == null) {
       unawaited(_list.refresh());

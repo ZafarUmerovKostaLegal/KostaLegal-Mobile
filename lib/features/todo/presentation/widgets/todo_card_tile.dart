@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/todo_models.dart';
 import '../todo_ui.dart';
 
@@ -193,7 +194,7 @@ class TodoCheckCircle extends StatelessWidget {
           ),
         ),
         child: done
-            ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+            ? const AppIcon(Icons.check_rounded, size: 14, color: Colors.white)
             : null,
       ),
     ),
@@ -240,7 +241,7 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 14, color: color),
+      AppIcon(icon, size: 14, color: color),
       const SizedBox(width: 5),
       Text(
         text,
@@ -282,7 +283,7 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: color),
+          AppIcon(icon, size: 14, color: color),
           if (text != null) ...[
             const SizedBox(width: 4),
             Text(

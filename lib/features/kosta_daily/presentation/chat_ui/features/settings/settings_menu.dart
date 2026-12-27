@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/router/app_router.dart';
 import '../../state/chats_cubit.dart';
@@ -105,7 +106,7 @@ class SettingsMenu extends StatelessWidget {
                   ? scheme.primary.withValues(alpha: 0.1)
                   : Colors.transparent,
               child: ListTile(
-                leading: Icon(section.icon, size: 25),
+                leading: AppIcon(section.icon, size: 25),
                 title: Text(section.title),
                 onTap: () => context.go(Routes.settingsSection(section)),
               ),
@@ -169,7 +170,7 @@ class _ScaleControlState extends State<_ScaleControl> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   Icons.zoom_in_rounded,
                   size: 25,
                   color: scheme.onSurfaceVariant,
@@ -194,7 +195,7 @@ class _ScaleControlState extends State<_ScaleControl> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Slider(
+            child: Slider.adaptive(
               value: value,
               min: 0.8,
               max: 1.6,

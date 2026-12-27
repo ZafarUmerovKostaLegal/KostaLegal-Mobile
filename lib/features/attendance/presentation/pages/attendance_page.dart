@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
@@ -122,10 +124,18 @@ class _AttendancePageState extends State<AttendancePage> {
         ' · выходные без отметок не учитываются';
   }
 
+  bool _canExplain(AttendanceRow row) {
+    final auth = context.read<AuthBloc>().state;
+    if (auth is! AuthAuthenticated) return false;
+    final user = auth.user;
+    return canAccessAdminPanel(user.role, user.position) ||
+        row.appUserId == user.id;
+  }
+
   void _openRow(AttendanceRow row) => showAttendanceRowSheet(
     context: context,
     rowKey: row.key,
-    onUpload: () => _pickExplanation(row.key),
+    onUpload: _canExplain(row) ? () => _pickExplanation(row.key) : null,
   );
 
   void _showMessage(String message) => ScaffoldMessenger.of(context)
@@ -136,7 +146,8 @@ class _AttendancePageState extends State<AttendancePage> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
     final canEditSettings =
-        auth is! AuthAuthenticated || !isItOrgRole(auth.user.role);
+        auth is AuthAuthenticated &&
+        canAccessAdminPanel(auth.user.role, auth.user.position);
 
     return BlocConsumer<AttendanceBloc, AttendanceState>(
       listenWhen: (a, b) => a.messageId != b.messageId && b.message != null,
@@ -152,7 +163,7 @@ class _AttendancePageState extends State<AttendancePage> {
             ? summarizeByEmployee(state.scopedRows, now)
             : const <EmployeePeriodSummary>[];
 
-        return RefreshIndicator(
+        return RefreshIndicator.adaptive(
           onRefresh: _refresh,
           child: ResponsivePageBody(
             edgeToEdge: true,
@@ -220,7 +231,7 @@ class _AttendancePageState extends State<AttendancePage> {
                               ),
                               if (state.isPeriod && !state.singleEmployee) ...[
                                 const SizedBox(height: 10),
-                                SegmentedButton<AttendanceView>(
+                                AppSegmentedControl<AttendanceView>(
                                   showSelectedIcon: false,
                                   style: const ButtonStyle(
                                     visualDensity: VisualDensity.compact,
@@ -403,7 +414,7 @@ class _Message extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
       child: Column(
         children: [
-          Icon(icon, size: 44, color: scheme.onSurfaceVariant),
+          AppIcon(icon, size: 44, color: scheme.onSurfaceVariant),
           const SizedBox(height: 12),
           Text(
             title,

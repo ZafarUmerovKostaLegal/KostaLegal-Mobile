@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/timesheet_dates.dart';
 import '../tt_palette.dart';
 import 'timesheet_layout_density.dart';
@@ -198,7 +199,7 @@ class _Arrow extends StatelessWidget {
         child: SizedBox(
           width: _kButtonSize,
           height: _kButtonSize,
-          child: Icon(
+          child: AppIcon(
             icon,
             size: 22,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -244,7 +245,7 @@ class _ToolButton extends StatelessWidget {
             child: SizedBox(
               width: _kButtonSize,
               height: _kButtonSize,
-              child: Icon(
+              child: AppIcon(
                 icon,
                 size: 20,
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
@@ -289,7 +290,7 @@ class _SearchField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: 'Поиск по записям…',
         hintStyle: TextStyle(fontSize: 14, color: scheme.ttTextMuted),
-        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+        prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
         prefixIconConstraints: const BoxConstraints(
           minWidth: _kButtonSize,
           minHeight: _kButtonSize,
@@ -298,7 +299,7 @@ class _SearchField extends StatelessWidget {
           tooltip: 'Закрыть поиск',
           padding: EdgeInsets.zero,
           onPressed: onClose,
-          icon: const Icon(Icons.close_rounded, size: 18),
+          icon: const AppIcon(Icons.close_rounded, size: 18),
         ),
         suffixIconConstraints: const BoxConstraints.tightFor(
           width: _kButtonSize,

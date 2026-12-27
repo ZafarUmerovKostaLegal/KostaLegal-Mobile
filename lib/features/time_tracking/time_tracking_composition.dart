@@ -5,9 +5,12 @@ import '../accounting/domain/accounting_repository.dart';
 import '../expenses/domain/repositories/expenses_repository.dart';
 import 'domain/repositories/time_tracking_repository.dart';
 import 'domain/repositories/tt_admin_repositories.dart';
+import 'domain/repositories/tt_firm_banks_repository.dart';
 import 'domain/repositories/tt_invoices_repository.dart';
 import 'domain/repositories/tt_report_prefs.dart';
 import 'domain/repositories/tt_settings_repository.dart';
+import 'domain/repositories/tt_statistics_repository.dart';
+import 'presentation/projects_env.dart';
 import 'presentation/tt_outlook_calendar_controller.dart';
 
 class TimeTrackingRouteDependencies {
@@ -19,6 +22,9 @@ class TimeTrackingRouteDependencies {
     required this.expenses,
     required this.invoices,
     required this.registry,
+    this.projects,
+    this.statistics,
+    this.firmBanks,
     this.reportPrefs,
     this.outlook,
   });
@@ -30,6 +36,9 @@ class TimeTrackingRouteDependencies {
   final ExpensesRepository expenses;
   final TtInvoicesRepository invoices;
   final AccountingRepository registry;
+  final ProjectsEnv? projects;
+  final TtStatisticsRepository? statistics;
+  final TtFirmBanksRepository? firmBanks;
   final TtReportPrefs? reportPrefs;
   final TtOutlookCalendarController? outlook;
 

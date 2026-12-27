@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/adaptive_controls.dart';
 import '../../../core/layout/responsive_layout.dart';
 import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/app_controls.dart';
@@ -154,7 +155,7 @@ class TtLoadingBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: 56),
-    child: Center(child: CircularProgressIndicator()),
+    child: Center(child: AppSpinner()),
   );
 }
 
@@ -192,7 +193,7 @@ class TtMoreButton extends StatelessWidget {
       child: busy
           ? const SizedBox.square(
               dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppSpinner(strokeWidth: 2),
             )
           : const Text('Загрузить ещё'),
     ),

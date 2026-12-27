@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -284,7 +285,7 @@ class _Meta extends StatelessWidget {
           const SizedBox(width: 3),
           AnimatedSwitcher(
             duration: Motion.fast,
-            child: Icon(
+            child: AppIcon(
               switch (message.status) {
                 MessageStatus.sending => Icons.schedule,
                 MessageStatus.sent => Icons.done,
@@ -416,7 +417,7 @@ class _ImageContent extends StatelessWidget {
       width: width,
       height: height,
       color: scheme.onSurface.withValues(alpha: 0.06),
-      child: Icon(
+      child: AppIcon(
         Icons.image_outlined,
         size: 40,
         color: scheme.onSurfaceVariant,
@@ -466,7 +467,7 @@ class _FileContent extends StatelessWidget {
             color: accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(Icons.description_outlined, color: accent, size: 21),
+          child: AppIcon(Icons.description_outlined, color: accent, size: 21),
         ),
         const SizedBox(width: 10),
         Flexible(
@@ -523,7 +524,7 @@ class _VoiceContent extends StatelessWidget {
             color: accent.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(Icons.play_arrow_rounded, color: accent, size: 26),
+          child: AppIcon(Icons.play_arrow_rounded, color: accent, size: 26),
         ),
         const SizedBox(width: 10),
         Column(

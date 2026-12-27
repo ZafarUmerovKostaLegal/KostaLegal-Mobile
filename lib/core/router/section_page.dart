@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../platform/app_platform.dart';
 import '../shell/shell_header_inset.dart';
 
 MaterialPage<void> sectionPage(
@@ -21,16 +22,17 @@ MaterialPage<void> sectionPage(
 );
 
 class PageSurface extends StatelessWidget {
-  const PageSurface({super.key, required this.child});
+  const PageSurface({super.key, required this.child, this.underHeader = false});
 
   final Widget child;
+  final bool underHeader;
 
   @override
   Widget build(BuildContext context) {
     final header = ShellHeaderInset.maybeOf(context);
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: header == null
+      child: header == null || (underHeader && AppPlatform.isCupertino)
           ? child
           : Padding(
               padding: EdgeInsets.only(top: header.height),
@@ -87,8 +89,10 @@ class _HomeRoute extends PageRoute<void>
   bool get maintainState => true;
 
   @override
-  Widget buildContent(BuildContext context) =>
-      PageSurface(child: (settings as HomeTransitionPage).child);
+  Widget buildContent(BuildContext context) => PageSurface(
+    underHeader: true,
+    child: (settings as HomeTransitionPage).child,
+  );
 
   @override
   Widget buildTransitions(

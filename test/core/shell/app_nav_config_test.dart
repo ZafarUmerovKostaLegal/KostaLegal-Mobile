@@ -72,6 +72,19 @@ void main() {
     expect(ids, isNot(contains(AppNavId.contacts)));
   });
 
+  test('an office manager sees attendance but not Legal Hub', () {
+    final ids = visible('Офис менеджер', tt: 'user');
+    expect(ids, containsAll([AppNavId.attendance, AppNavId.inventory]));
+    for (final id in [
+      AppNavId.legalHub,
+      AppNavId.admin,
+      AppNavId.contacts,
+      AppNavId.accounting,
+    ]) {
+      expect(ids, isNot(contains(id)));
+    }
+  });
+
   test('the main administrator sees everything except IT security', () {
     expect(
       visible('Главный администратор', tt: 'manager'),

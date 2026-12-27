@@ -1,5 +1,6 @@
 import '../entities/tt_partner_confirmation.dart';
 import '../entities/tt_report_models.dart';
+import '../entities/tt_review_event.dart';
 
 abstract interface class TtReportsRepository {
   Future<List<TtPendingReport>> listPending();
@@ -36,6 +37,8 @@ abstract interface class TtReportsRepository {
   Future<void> setPriority(String id, TtReviewPriority priority);
 
   Future<void> revokeSignature(String id, int partnerId);
+
+  Future<List<TtReviewEvent>> listHistory(String id);
 
   Future<List<TtReportComment>> listComments(String id);
 

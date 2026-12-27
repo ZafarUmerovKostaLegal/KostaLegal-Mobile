@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
 import '../../domain/entities/time_entry.dart';
@@ -37,6 +39,7 @@ class TimesheetContent extends StatelessWidget {
     required this.onStartTimer,
     this.outlook,
     this.onAddFromOutlook,
+    this.onUnlocked,
   });
 
   final TimesheetReady state;
@@ -57,6 +60,7 @@ class TimesheetContent extends StatelessWidget {
   final TtOutlookCalendarController? outlook;
   final void Function(OutlookCalendarEvent event, DateTime day)?
   onAddFromOutlook;
+  final VoidCallback? onUnlocked;
 
   Map<String, int> get _hoursByDate {
     final map = <String, int>{};
@@ -86,14 +90,15 @@ class TimesheetContent extends StatelessWidget {
     final hasClosedDays = _visibleDays.any(
       (day) => state.isDayClosed(TimesheetDates.ymd(day)),
     );
-    final legend = ClosedDaysLegend(
-      weekSubmitted: state.weekSubmitted,
-      canOverride: state.canOverrideLock,
-    );
     void explainLock() => showClosedDaysInfo(
       context,
       weekSubmitted: state.weekSubmitted,
       canOverride: state.canOverrideLock,
+      onUnlocked: state.editsBlocked ? onUnlocked : null,
+    );
+    final legend = ClosedDaysLegend(
+      canOverride: state.canOverrideLock,
+      onTap: explainLock,
     );
 
     Widget body() {
@@ -415,7 +420,7 @@ class _OutlookEventsBottomBar extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(
+                      AppIcon(
                         Icons.chevron_right_rounded,
                         color: scheme.primary,
                         size: 20,
@@ -470,7 +475,7 @@ class _OutlookEventsBottomBar extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       Icons.event_available_outlined,
                       size: 16,
                       color: connected
@@ -504,7 +509,7 @@ class _OutlookEventsBottomBar extends StatelessWidget {
                       const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppSpinner(strokeWidth: 2),
                       ),
                     ] else if (!connected && onConnect != null)
                       TextButton(
@@ -527,13 +532,13 @@ class _OutlookEventsBottomBar extends StatelessWidget {
                           minHeight: 32,
                         ),
                         onPressed: onRefresh,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const AppIcon(Icons.refresh_rounded, size: 18),
                       ),
                     const SizedBox(width: 4),
                     SizedBox(
                       width: tiny ? 32 : 36,
                       height: tiny ? 32 : 36,
-                      child: FloatingActionButton.small(
+                      child: AppFab.small(
                         heroTag: 'timesheet_cal_add_fab',
                         onPressed: periodLocked
                             ? onExplainLock
@@ -553,7 +558,7 @@ class _OutlookEventsBottomBar extends StatelessWidget {
                         foregroundColor: periodLocked
                             ? scheme.ttOnClosedSoft
                             : scheme.onPrimary,
-                        child: Icon(
+                        child: AppIcon(
                           periodLocked
                               ? Icons.lock_outline_rounded
                               : Icons.add_rounded,
@@ -742,14 +747,14 @@ class TimesheetEntriesList extends StatelessWidget {
   Widget build(BuildContext context) {
     const physics = AlwaysScrollableScrollPhysics();
     final theme = Theme.of(context);
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
       child: entries.isEmpty
           ? ListView(
               physics: physics,
               padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
               children: [
-                Icon(
+                AppIcon(
                   filtered ? Icons.search_off_rounded : Icons.timer_outlined,
                   size: 48,
                   color: theme.colorScheme.outline,
@@ -833,7 +838,7 @@ class _StatsWithAddFab extends StatelessWidget {
             child: Center(
               child: SizedBox.square(
                 dimension: 46,
-                child: FloatingActionButton(
+                child: AppFab(
                   heroTag: 'timesheet_add_time_fab',
                   onPressed: periodLocked
                       ? onExplainLock
@@ -855,7 +860,7 @@ class _StatsWithAddFab extends StatelessWidget {
                   foregroundColor: periodLocked
                       ? scheme.ttOnClosedSoft
                       : scheme.onPrimary,
-                  child: Icon(
+                  child: AppIcon(
                     periodLocked
                         ? Icons.lock_outline_rounded
                         : Icons.add_rounded,

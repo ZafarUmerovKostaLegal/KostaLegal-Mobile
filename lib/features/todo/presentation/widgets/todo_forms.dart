@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_models.dart';
 import '../todo_files.dart';
@@ -135,7 +136,7 @@ class _AddCardFormState extends State<_AddCardForm> {
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: InputChip(
-              avatar: const Icon(Icons.attach_file_rounded, size: 16),
+              avatar: const AppIcon(Icons.attach_file_rounded, size: 16),
               label: Text(file.name, overflow: TextOverflow.ellipsis),
               deleteButtonTooltipMessage: 'Убрать файл',
               onDeleted: () => setState(() => _picked.remove(file)),
@@ -145,7 +146,7 @@ class _AddCardFormState extends State<_AddCardForm> {
           children: [
             TextButton.icon(
               onPressed: _busy ? null : _pick,
-              icon: const Icon(Icons.attach_file_rounded, size: 18),
+              icon: const AppIcon(Icons.attach_file_rounded, size: 18),
               label: const Text('Прикрепить файлы'),
             ),
             const SizedBox(width: 4),

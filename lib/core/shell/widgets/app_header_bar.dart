@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../features/auth/domain/entities/user.dart';
 import '../../constants/assets.dart';
+import '../../platform/app_platform.dart';
+import '../../widgets/liquid_glass.dart';
+import '../../widgets/press_scale.dart';
 import '../../i18n/app_strings.dart';
 import '../../router/app_routes.dart';
 import '../../theme/system_ui.dart';
@@ -30,7 +33,7 @@ class AppHeaderBar extends StatelessWidget {
 
   final bool brandSection;
 
-  static const double barHeight = 64;
+  static double get barHeight => AppPlatform.isCupertino ? 56 : 64;
   static const double _dividerHeight = 1;
 
   static double preferredHeight(BuildContext context) =>
@@ -43,6 +46,18 @@ class AppHeaderBar extends StatelessWidget {
     final topInset = MediaQuery.paddingOf(context).top;
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
+    if (AppPlatform.isCupertino) {
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppSystemUi.overlayFor(brightness),
+        child: _GlassHeader(
+          title: title,
+          isHome: isHome,
+          onBack: onBack,
+          user: user,
+          loading: loading,
+        ),
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.overlayFor(brightness),
@@ -97,6 +112,100 @@ class AppHeaderBar extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassHeader extends StatelessWidget {
+  const _GlassHeader({
+    required this.title,
+    required this.isHome,
+    required this.onBack,
+    required this.user,
+    required this.loading,
+  });
+
+  final String title;
+  final bool isHome;
+  final VoidCallback onBack;
+  final User? user;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.72, 1],
+          colors: [
+            background,
+            background.withValues(alpha: 0.95),
+            background.withValues(alpha: 0),
+          ],
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top,
+            16,
+            0,
+          ),
+          child: Row(
+            children: [
+              if (!isHome) ...[
+                PressScale(
+                  scale: 1.08,
+                  child: LiquidGlass(
+                    width: 44,
+                    height: 44,
+                    child: HeaderActionButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      onPressed: onBack,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: _LeadingSwitcher(
+                  isHome: isHome,
+                  id: isHome ? '' : title,
+                  child: isHome
+                      ? const HeaderBrand()
+                      : Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.5,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              LiquidGlass(
+                height: 44,
+                child: HeaderToolbarActions(user: user, loading: loading),
               ),
             ],
           ),

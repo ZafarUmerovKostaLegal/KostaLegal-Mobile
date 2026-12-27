@@ -108,6 +108,8 @@ const _fullMonths = [
   'Декабрь',
 ];
 
+String ttMonthName(int month) => _fullMonths[month - 1];
+
 String ttFormatShortIso(String iso, {bool withYear = false}) {
   final d = ttParseIsoDate(iso);
   if (d == null) return iso;

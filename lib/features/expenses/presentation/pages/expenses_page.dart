@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/router/section_page.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -91,10 +93,16 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
     final ready = _ready;
     if (ready == null) return;
     final bloc = context.read<ExpensesBloc>();
+    final auth = context.read<AuthBloc>().state;
     final chosen = await showExpenseFiltersSheet(
       context,
       section: ready.section,
       filters: ready.filters,
+      companyExpenses: ExpenseAccess.canSeeCompanyExpenses(
+        ready.role,
+        ready.position,
+        auth is AuthAuthenticated ? auth.user.email : null,
+      ),
     );
     if (chosen != null) bloc.add(ExpensesFiltersChanged(chosen));
   }
@@ -135,6 +143,19 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
         ),
       ),
     );
+  }
+
+  VoidCallback? _reportFor(ExpensesState state) {
+    if (state is! ExpensesReady ||
+        !ExpenseAccess.canModerate(state.role, state.position)) {
+      return null;
+    }
+    final path = switch (state.section) {
+      ExpenseSection.partners => AppRoutes.expensesPartnersReport,
+      ExpenseSection.company => AppRoutes.expensesReport,
+      _ => null,
+    };
+    return path == null ? null : () => context.push(path);
   }
 
   Future<void> _openCreate() async {
@@ -184,11 +205,11 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
           return Scaffold(
             backgroundColor: Colors.transparent,
             floatingActionButton: canCreate
-                ? FloatingActionButton.extended(
+                ? AppFab.extended(
                     onPressed: state is ExpensesReady && !state.busy
                         ? _openCreate
                         : null,
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const AppIcon(Icons.add_rounded),
                     label: const Text('Создать'),
                   )
                 : null,
@@ -204,6 +225,7 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
               onOpenFilters: _openFilters,
               search: _search,
               onSearchChanged: _onSearch,
+              onOpenReport: _reportFor(state),
             ),
           );
         },

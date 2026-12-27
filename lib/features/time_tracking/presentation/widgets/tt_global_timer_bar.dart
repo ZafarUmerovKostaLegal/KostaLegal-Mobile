@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/liquid_glass.dart';
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../domain/timesheet_dates.dart';
 import '../tt_global_timer_controller.dart';
@@ -163,7 +166,7 @@ class _TtGlobalTimerOverlayState extends State<TtGlobalTimerOverlay> {
             child: Material(
               color: Colors.transparent,
               elevation: 0,
-              child: DecoratedBox(
+              child: _TimerSurface(
                 decoration: BoxDecoration(
                   color: const Color(0xFF1A1D24),
                   borderRadius: BorderRadius.circular(_collapsed ? 16 : 18),
@@ -210,6 +213,22 @@ class _TtGlobalTimerOverlayState extends State<TtGlobalTimerOverlay> {
       },
     );
   }
+}
+
+class _TimerSurface extends StatelessWidget {
+  const _TimerSurface({required this.decoration, required this.child});
+
+  final BoxDecoration decoration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppPlatform.isCupertino
+      ? LiquidGlass(
+          radius: 28,
+          color: const Color(0xFF1C1C1E).withValues(alpha: 0.86),
+          child: child,
+        )
+      : DecoratedBox(decoration: decoration, child: child);
 }
 
 class _ElapsedText extends StatelessWidget {
@@ -480,7 +499,7 @@ class _SquareAction extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.55, color: foreground),
+          child: AppIcon(icon, size: size * 0.55, color: foreground),
         ),
       ),
     );

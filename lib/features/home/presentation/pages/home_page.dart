@@ -135,7 +135,7 @@ class _HomePageState extends State<HomePage> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               16,
-              16,
+              16 + MediaQuery.paddingOf(context).top,
               16,
               28 + barSpace + MediaQuery.paddingOf(context).bottom,
             ),

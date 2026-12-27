@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/entities/expense_sections.dart';
@@ -8,18 +9,28 @@ Future<ExpenseFilters?> showExpenseFiltersSheet(
   BuildContext context, {
   required ExpenseSection section,
   required ExpenseFilters filters,
+  bool companyExpenses = false,
 }) {
   return showAppSheet<ExpenseFilters>(
     context: context,
-    builder: (_) => _FiltersSheet(section: section, initial: filters),
+    builder: (_) => _FiltersSheet(
+      section: section,
+      initial: filters,
+      companyExpenses: companyExpenses,
+    ),
   );
 }
 
 class _FiltersSheet extends StatefulWidget {
-  const _FiltersSheet({required this.section, required this.initial});
+  const _FiltersSheet({
+    required this.section,
+    required this.initial,
+    required this.companyExpenses,
+  });
 
   final ExpenseSection section;
   final ExpenseFilters initial;
+  final bool companyExpenses;
 
   @override
   State<_FiltersSheet> createState() => _FiltersSheetState();
@@ -31,7 +42,11 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final types = ExpenseCatalog.typesFor(widget.section);
+    final types = {
+      for (final e in ExpenseCatalog.typesFor(widget.section).entries)
+        if (widget.companyExpenses || e.key != 'company_expense')
+          e.key: e.value,
+    };
     final partners = widget.section == ExpenseSection.partners;
 
     Widget title(String text) => Padding(
@@ -116,7 +131,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             ),
           ],
           title('Возмещение'),
-          SegmentedButton<int>(
+          AppSegmentedControl<int>(
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 0, label: Text('Все')),

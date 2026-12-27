@@ -39,6 +39,26 @@ void main() {
     },
   );
 
+  test('history explains an old server and reads events', () async {
+    const path = 'reports/partner-confirmations/id%2F7/history';
+    final api = _StubApi({
+      path: '[{"id":"1","kind":"confirmed","at":"2026-12-14T09:00:00Z"}]',
+    });
+    final gateway = TtAdminGateway(api);
+    expect((await gateway.listHistory('id/7')).single.id, '1');
+    api.status = 404;
+    await expectLater(
+      gateway.listHistory('id/7'),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.message,
+          'message',
+          contains('пока не отдаёт историю'),
+        ),
+      ),
+    );
+  });
+
   test('preserves confirmation endpoints, escaping, and preview body', () async {
     final api = _StubApi({})
       ..reply = '{"id":"id/7","status":"fully_confirmed"}';
@@ -305,6 +325,7 @@ class _StubApi implements ApiClient {
   final deleteBodies = <Map<String, dynamic>?>[];
   final changes = <List<Object?>>[];
   String reply = '{}';
+  int status = 200;
   String binaryType = 'text/csv';
 
   @override
@@ -320,7 +341,7 @@ class _StubApi implements ApiClient {
     expect(path, startsWith(root));
     return http.Response(
       responses[path.substring(root.length)]!,
-      200,
+      status,
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
   }

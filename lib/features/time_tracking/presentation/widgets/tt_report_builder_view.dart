@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_report_filters.dart';
@@ -103,7 +105,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
               ? const <TtReportRow>[]
               : state.visibleRows;
           final more = rows.isNotEmpty && state.hasMore && !state.isSearch;
-          return RefreshIndicator(
+          return RefreshIndicator.adaptive(
             onRefresh: _cubit.refresh,
             child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -234,7 +236,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  icon: const AppIcon(Icons.expand_more_rounded, size: 18),
                   label: Text(filters.groupBy?.label ?? ''),
                 )
               else
@@ -250,7 +252,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
                   padding: EdgeInsets.only(left: 4),
                   child: SizedBox.square(
                     dimension: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppSpinner(strokeWidth: 2),
                   ),
                 )
               else
@@ -265,7 +267,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                icon: const Icon(Icons.visibility_outlined, size: 17),
+                icon: const AppIcon(Icons.visibility_outlined, size: 17),
                 label: const Text('Превью'),
               ),
               if (state.exporting)
@@ -274,7 +276,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
                   child: Center(
                     child: SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: AppSpinner(strokeWidth: 2),
                     ),
                   ),
                 )
@@ -284,7 +286,7 @@ class _TtReportBuilderViewState extends State<TtReportBuilderView> {
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Скачать',
                   color: scheme.primary,
-                  icon: const Icon(Icons.download_rounded, size: 21),
+                  icon: const AppIcon(Icons.download_rounded, size: 21),
                 ),
             ],
           ),
@@ -329,7 +331,7 @@ class _WaitingBanner extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
           child: Row(
             children: [
-              Icon(Icons.draw_outlined, size: 19, color: ink),
+              AppIcon(Icons.draw_outlined, size: 19, color: ink),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -342,7 +344,7 @@ class _WaitingBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: 20, color: ink),
+              AppIcon(Icons.chevron_right_rounded, size: 20, color: ink),
             ],
           ),
         ),
@@ -495,7 +497,7 @@ class TtSwitchRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Switch(value: value, onChanged: onChanged),
+            Switch.adaptive(value: value, onChanged: onChanged),
           ],
         ),
       ),

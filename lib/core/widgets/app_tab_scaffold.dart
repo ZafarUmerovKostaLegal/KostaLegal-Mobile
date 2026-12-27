@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_icon.dart';
 import 'floating_nav_bar.dart';
 
 class AppTabScaffold extends StatelessWidget {
@@ -74,7 +75,7 @@ class _Rail extends StatelessWidget {
         isLabelVisible: item.badgeCount > 0,
         label: Text('${item.badgeCount}'),
         backgroundColor: const Color(0xFFE6282C),
-        child: Icon(icon, size: size, color: color),
+        child: AppIcon(icon, size: size, color: color),
       );
 
   @override

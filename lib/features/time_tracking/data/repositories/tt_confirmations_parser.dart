@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
 import '../../domain/entities/tt_report_models.dart';
+import '../../domain/entities/tt_review_event.dart';
 
 List<TtPartnerConfirmation> parseTtPartnerConfirmations(String body) =>
     _confirmations(jsonDecode(body));
@@ -48,6 +49,28 @@ List<TtReportComment> parseTtReportComments(String body) {
 TtReportComment parseTtReportComment(String body) =>
     _comment(_asMap(jsonDecode(body))) ??
     (throw const ServerException('Некорректный ответ сервера'));
+
+List<TtReviewEvent> parseTtReviewEvents(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! List) return const [];
+  return [for (final raw in decoded) ?_reviewEvent(_asMap(raw))];
+}
+
+TtReviewEvent? _reviewEvent(Map<String, Object?>? m) {
+  if (m == null) return null;
+  final kind = TtReviewEventKind.values.asNameMap()[_str(m, 'kind')];
+  final at = DateTime.tryParse(_str(m, 'at'));
+  if (kind == null || at == null) return null;
+  return TtReviewEvent(
+    id: _str(m, 'id'),
+    kind: kind,
+    at: at,
+    from: _str(m, 'from'),
+    to: _str(m, 'to'),
+    actorId: _int(m, 'actorAuthUserId', 'actor_auth_user_id') ?? 0,
+    legacy: m['legacy'] == true,
+  );
+}
 
 Map<String, String> parseTtScopeNames(String body) {
   final decoded = jsonDecode(body);

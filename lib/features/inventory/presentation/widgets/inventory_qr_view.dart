@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr/qr.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/equipment_qr.dart';
 import '../../domain/inventory_models.dart';
@@ -96,7 +97,7 @@ class _InventoryQrViewState extends State<InventoryQrView> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
+            icon: const AppIcon(Icons.qr_code_scanner_rounded, size: 20),
             label: const Text('Сканировать'),
           ),
         ),

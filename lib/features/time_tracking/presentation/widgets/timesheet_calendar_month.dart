@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
 import '../../domain/timesheet_dates.dart';
 import 'timesheet_layout_density.dart';
@@ -122,7 +124,7 @@ class TimesheetCalendarMonth extends StatelessWidget {
                         child: SizedBox(
                           width: 14,
                           height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppSpinner(strokeWidth: 2),
                         ),
                       )
                     else if (!outlookConnected && onConnectOutlook != null)
@@ -257,7 +259,7 @@ class _HeaderIcon extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: size, minHeight: size),
       onPressed: onPressed,
-      icon: Icon(icon, size: iconSize),
+      icon: AppIcon(icon, size: iconSize),
     );
   }
 }

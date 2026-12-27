@@ -10,7 +10,7 @@ const inventoryFetchLimit = 200;
 const inventoryPhotoMaxBytes = 10 * 1024 * 1024;
 const inventoryPhotoExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
-const _categoryRoles = {'администратор', 'it отдел'};
+const _categoryRoles = {'главный администратор', 'администратор', 'it отдел'};
 const _editRoles = {..._categoryRoles, 'партнер', 'офис менеджер'};
 
 class InventoryAccess extends Equatable {

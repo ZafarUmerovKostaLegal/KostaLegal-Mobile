@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/tt_invoice.dart';
 import '../../domain/tt_report_period.dart';
@@ -16,7 +17,7 @@ class TtInvoiceStatsView extends StatelessWidget {
   Widget build(BuildContext context) =>
       BlocBuilder<TtInvoiceStatsCubit, TtInvoiceStatsState>(
         bloc: cubit,
-        builder: (context, state) => RefreshIndicator(
+        builder: (context, state) => RefreshIndicator.adaptive(
           onRefresh: cubit.load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -27,7 +28,7 @@ class TtInvoiceStatsView extends StatelessWidget {
               24,
             ),
             children: [
-              SegmentedButton<TtStatsSource>(
+              AppSegmentedControl<TtStatsSource>(
                 showSelectedIcon: false,
                 segments: [
                   for (final source in TtStatsSource.values)

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
+
 class TicketCreateAttachmentField extends StatelessWidget {
   const TicketCreateAttachmentField({
     super.key,
@@ -42,7 +44,7 @@ class TicketCreateAttachmentField extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
+                  AppIcon(
                     fileName == null
                         ? Icons.attach_file_rounded
                         : Icons.insert_drive_file_outlined,
@@ -65,7 +67,7 @@ class TicketCreateAttachmentField extends StatelessWidget {
                   if (fileName != null)
                     IconButton(
                       onPressed: onClear,
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const AppIcon(Icons.close_rounded, size: 18),
                     ),
                 ],
               ),

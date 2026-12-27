@@ -75,7 +75,7 @@ void main() {
       reordered.expand((entry) => entry.tiles.map((tile) => tile.id)),
       ordinary.expand((entry) => entry.tiles.map((tile) => tile.id)),
     );
-    expect(reordered.first.tiles.first, kostaLegalAiTile);
+    expect(reordered.first.tiles.first.id, 'legalHub');
   });
 
   test('custom section order is applied before defaults', () {
@@ -110,7 +110,7 @@ void main() {
     expect(placed, unorderedEquals(tiles));
   });
 
-  test('restricted accounts do not get the AI tile', () {
+  test('meeting rooms only get the call schedule', () {
     const room = User(
       id: 4,
       email: 'smallmeetingroom@kostalegal.com',
@@ -146,7 +146,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Kosta Legal AI'), findsOneWidget);
+    expect(find.text('Legal Hub'), findsOneWidget);
     expect(find.text('Расходы'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Расходы'));

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/liquid_glass.dart';
 import 'kosta_logo.dart';
 import 'microsoft_login_button.dart';
 
@@ -90,7 +92,7 @@ class _LoginCardContent extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    return DecoratedBox(
+    return _CardSurface(
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -148,6 +150,18 @@ class _LoginCardContent extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CardSurface extends StatelessWidget {
+  const _CardSurface({required this.decoration, required this.child});
+
+  final BoxDecoration decoration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppPlatform.isCupertino
+      ? LiquidGlass(radius: 34, child: child)
+      : DecoratedBox(decoration: decoration, child: child);
 }
 
 class _SupportFooter extends StatelessWidget {

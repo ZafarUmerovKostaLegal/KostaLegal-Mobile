@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'adaptive_controls.dart';
+import 'app_icon.dart';
+import '../platform/app_platform.dart';
 import 'app_sheet.dart';
 
 extension AppControlsContext on BuildContext {
@@ -15,9 +18,13 @@ extension AppControlsContext on BuildContext {
       : color;
 }
 
-const appButtonStyle = ButtonStyle(
+ButtonStyle get appButtonStyle => ButtonStyle(
   shape: WidgetStatePropertyAll(
-    RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+    AppPlatform.isCupertino
+        ? const StadiumBorder()
+        : const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
   ),
 );
 
@@ -27,19 +34,24 @@ InputDecoration appInputDecoration(
   Widget? suffix,
   IconData? icon,
 }) {
+  final cupertino = AppPlatform.isCupertino;
   final scheme = Theme.of(context).colorScheme;
   OutlineInputBorder border(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: color, width: width),
+        borderRadius: BorderRadius.circular(cupertino ? 14 : 12),
+        borderSide: cupertino
+            ? BorderSide.none
+            : BorderSide(color: color, width: width),
       );
   return InputDecoration(
     hintText: hint,
     isDense: true,
     filled: true,
-    fillColor: scheme.surface,
+    fillColor: cupertino
+        ? Theme.of(context).inputDecorationTheme.fillColor
+        : scheme.surface,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-    prefixIcon: icon == null ? null : Icon(icon, size: 19),
+    prefixIcon: icon == null ? null : AppIcon(icon, size: 19),
     prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
     suffixIcon: suffix,
     suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 40),
@@ -47,8 +59,8 @@ InputDecoration appInputDecoration(
     enabledBorder: border(scheme.outlineVariant),
     focusedBorder: border(scheme.primary, 1.4),
     hintStyle: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
+      fontSize: cupertino ? 16 : 14,
+      fontWeight: cupertino ? FontWeight.w400 : FontWeight.w500,
       color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
     ),
   );
@@ -86,8 +98,8 @@ class AppTextField extends StatelessWidget {
     autocorrect: capitalize,
     inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
     style: TextStyle(
-      fontSize: 14.5,
-      fontWeight: FontWeight.w500,
+      fontSize: AppPlatform.isCupertino ? 16 : 14.5,
+      fontWeight: AppPlatform.isCupertino ? FontWeight.w400 : FontWeight.w500,
       color: Theme.of(context).colorScheme.onSurface,
     ),
     decoration: appInputDecoration(context, hint, suffix: suffix),
@@ -118,8 +130,8 @@ class AppSearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       autocorrect: false,
       style: TextStyle(
-        fontSize: 14.5,
-        fontWeight: FontWeight.w500,
+        fontSize: AppPlatform.isCupertino ? 16 : 14.5,
+        fontWeight: AppPlatform.isCupertino ? FontWeight.w400 : FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurface,
       ),
       decoration: appInputDecoration(
@@ -134,7 +146,7 @@ class AppSearchField extends StatelessWidget {
                   onChanged('');
                 },
                 tooltip: 'Очистить',
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const AppIcon(Icons.close_rounded, size: 18),
               ),
       ).copyWith(contentPadding: const EdgeInsets.symmetric(vertical: 11)),
     ),
@@ -230,11 +242,16 @@ class AppPickerField extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final empty = value == null;
     final clear = empty ? null : onClear;
+    final cupertino = AppPlatform.isCupertino;
     return Material(
-      color: scheme.surface,
+      color: cupertino
+          ? Theme.of(context).inputDecorationTheme.fillColor
+          : scheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(cupertino ? 14 : 12),
+        side: cupertino
+            ? BorderSide.none
+            : BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -245,7 +262,7 @@ class AppPickerField extends StatelessWidget {
             children: [
               const SizedBox(width: 12),
               if (leading != null) ...[
-                Icon(leading, size: 19, color: scheme.onSurfaceVariant),
+                AppIcon(leading, size: 19, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 10),
               ],
               Expanded(
@@ -264,12 +281,16 @@ class AppPickerField extends StatelessWidget {
                 IconButton(
                   onPressed: clear,
                   tooltip: 'Очистить',
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  icon: const AppIcon(Icons.close_rounded, size: 18),
                 )
               else
                 Padding(
                   padding: const EdgeInsets.only(left: 6, right: 12),
-                  child: Icon(icon, size: 19, color: scheme.onSurfaceVariant),
+                  child: AppIcon(
+                    icon,
+                    size: 19,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
             ],
           ),
@@ -321,7 +342,7 @@ class AppTag extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           if (icon != null) ...[
-            Icon(icon, size: 13, color: ink),
+            AppIcon(icon, size: 13, color: ink),
             const SizedBox(width: 4),
           ],
           Flexible(
@@ -382,7 +403,7 @@ class AppErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline_rounded, size: 19, color: scheme.error),
+          AppIcon(Icons.error_outline_rounded, size: 19, color: scheme.error),
           const SizedBox(width: 10),
           Expanded(child: AppHint(text, error: true)),
           if (onRetry != null)
@@ -474,12 +495,14 @@ class AppToolButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: filled ? scheme.primary : scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: filled
-              ? BorderSide.none
-              : BorderSide(color: scheme.outlineVariant),
-        ),
+        shape: AppPlatform.isCupertino
+            ? const CircleBorder()
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: filled
+                    ? BorderSide.none
+                    : BorderSide(color: scheme.outlineVariant),
+              ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: busy ? null : onPressed,
@@ -489,17 +512,14 @@ class AppToolButton extends StatelessWidget {
               child: busy
                   ? SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: ink,
-                      ),
+                      child: AppSpinner(strokeWidth: 2, color: ink),
                     )
                   : Badge(
                       isLabelVisible: badge > 0,
                       label: Text('$badge'),
                       backgroundColor: scheme.primary,
                       textColor: scheme.onPrimary,
-                      child: Icon(icon, size: 21, color: ink),
+                      child: AppIcon(icon, size: 21, color: ink),
                     ),
             ),
           ),

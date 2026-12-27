@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/equipment_qr.dart';
 
 typedef InventoryScan = Future<String?> Function(BuildContext context);
@@ -98,14 +99,14 @@ class _InventoryScanPageState extends State<InventoryScanPage> {
                       onPressed: () => Navigator.pop(context),
                       tooltip: 'Закрыть',
                       color: Colors.white,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                     ),
                     const Spacer(),
                     IconButton(
                       onPressed: _controller.toggleTorch,
                       tooltip: 'Фонарик',
                       color: Colors.white,
-                      icon: const Icon(Icons.flashlight_on_rounded),
+                      icon: const AppIcon(Icons.flashlight_on_rounded),
                     ),
                   ],
                 ),

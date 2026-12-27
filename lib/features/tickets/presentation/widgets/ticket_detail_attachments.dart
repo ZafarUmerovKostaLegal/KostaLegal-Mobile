@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../ticket_ui.dart';
 import 'ticket_detail_components.dart';
 
@@ -35,7 +36,7 @@ class TicketDetailAttachments extends StatelessWidget {
         if (existingPath != null && selectedName == null)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.insert_drive_file_outlined),
+            leading: const AppIcon(Icons.insert_drive_file_outlined),
             title: Text(
               attachmentDisplayName(existingPath),
               maxLines: 2,
@@ -45,26 +46,26 @@ class TicketDetailAttachments extends StatelessWidget {
                 ? IconButton(
                     tooltip: 'Удалить',
                     onPressed: disabled ? null : onRemove,
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const AppIcon(Icons.delete_outline),
                   )
                 : null,
           ),
         if (selectedName case final name?)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.upload_file_outlined),
+            leading: const AppIcon(Icons.upload_file_outlined),
             title: Text(name),
             subtitle: const Text('Новый файл'),
             trailing: IconButton(
               onPressed: disabled ? null : onClearSelection,
-              icon: const Icon(Icons.close_rounded),
+              icon: const AppIcon(Icons.close_rounded),
             ),
           ),
         if (editing && selectedName == null) ...[
           const SizedBox(height: 4),
           OutlinedButton.icon(
             onPressed: disabled ? null : onPick,
-            icon: const Icon(Icons.attach_file_rounded),
+            icon: const AppIcon(Icons.attach_file_rounded),
             label: Text(
               existingPath != null || removed
                   ? 'Заменить файл'

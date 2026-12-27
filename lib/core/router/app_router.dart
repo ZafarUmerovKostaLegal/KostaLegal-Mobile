@@ -11,7 +11,6 @@ import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/info/presentation/pages/help_page.dart';
 import '../../features/info/presentation/pages/rules_page.dart';
-import '../../features/shell_stubs/presentation/pages/feature_stubs.dart';
 import '../shell/app_shell.dart';
 import '../shell/shell_modal_scrim.dart';
 import 'app_routes.dart';
@@ -74,59 +73,26 @@ GoRouter createAppRouter({
           todoRoute(container),
           ticketsRoute(container),
           ticketDetailRoute(container),
-          GoRoute(
-            path: AppRoutes.correspondence,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const CorrespondenceStubPage()),
-          ),
+          correspondenceRoute(container),
           accountingRoute(container),
           chatRoute(container),
-          GoRoute(
-            path: AppRoutes.kostaLegalAi,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const KostaLegalAiStubPage()),
-          ),
           vacationRoute(container),
           inventoryRoute(container),
           adminRoute(container),
           attendanceRoute(container),
-          GoRoute(
-            path: AppRoutes.callSchedule,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const CallScheduleStubPage()),
-          ),
+          callScheduleRoute(container),
           GoRoute(
             path: AppRoutes.rules,
             pageBuilder: (context, state) =>
                 sectionPage(state, const RulesPage()),
           ),
           contactsRoute(container),
-          GoRoute(
-            path: AppRoutes.legalHub,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const LegalHubStubPage()),
-          ),
-          GoRoute(
-            path: AppRoutes.fileManager,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const FileManagerStubPage()),
-          ),
-          GoRoute(
-            path: AppRoutes.hr,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const HrStubPage()),
-          ),
+          legalHubRoute(container),
+          fileManagerRoute(container),
+          hrRoute(container),
           internalCommunicationRoute(container),
-          GoRoute(
-            path: AppRoutes.faq,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const FaqStubPage()),
-          ),
-          GoRoute(
-            path: AppRoutes.itSecurity,
-            pageBuilder: (context, state) =>
-                sectionPage(state, const ItSecurityStubPage()),
-          ),
+          faqRoute(),
+          itSecurityRoute(container),
           GoRoute(
             path: AppRoutes.help,
             pageBuilder: (context, state) =>

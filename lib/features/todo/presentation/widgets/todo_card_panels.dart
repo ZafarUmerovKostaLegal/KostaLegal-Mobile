@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -126,7 +128,7 @@ class _TodoLabelsPanelState extends State<TodoLabelsPanel> {
                         color: todoColor(hex),
                       ),
                       child: hex == _color
-                          ? const Icon(
+                          ? const AppIcon(
                               Icons.check_rounded,
                               size: 18,
                               color: Colors.white,
@@ -151,7 +153,7 @@ class _TodoLabelsPanelState extends State<TodoLabelsPanel> {
                 onPressed: _busy || _title.text.trim().isEmpty
                     ? null
                     : () => _create(card),
-                icon: const Icon(Icons.add_rounded),
+                icon: const AppIcon(Icons.add_rounded),
               ),
             ),
           ),
@@ -193,9 +195,9 @@ class _LabelOption extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (selected)
-                  Icon(Icons.check_rounded, size: 16, color: foreground)
+                  AppIcon(Icons.check_rounded, size: 16, color: foreground)
                 else
-                  Icon(Icons.circle, size: 12, color: color),
+                  AppIcon(Icons.circle, size: 12, color: color),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -224,7 +226,7 @@ class TodoDatesPanel extends StatelessWidget {
 
   Future<DateTime?> _pickDay(BuildContext context, DateTime? initial) {
     final now = context.todo.now();
-    return showDatePicker(
+    return showAppDatePicker(
       context: context,
       initialDate: initial ?? now,
       firstDate: DateTime(2000),
@@ -252,7 +254,7 @@ class TodoDatesPanel extends StatelessWidget {
   Future<void> _time(BuildContext context, TodoCard card) async {
     final cubit = context.todo;
     final due = card.dueAt!;
-    final time = await showTimePicker(
+    final time = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(due),
     );
@@ -412,7 +414,7 @@ class _CheckRow extends StatelessWidget {
       child: Row(
         children: [
           IgnorePointer(
-            child: Checkbox(
+            child: Checkbox.adaptive(
               value: item.done,
               onChanged: enabled ? (_) {} : null,
               activeColor: todoDone,
@@ -437,7 +439,7 @@ class _CheckRow extends StatelessWidget {
             IconButton(
               tooltip: 'Удалить пункт',
               onPressed: () => context.todo.deleteCheckItem(card, item),
-              icon: Icon(
+              icon: AppIcon(
                 Icons.close_rounded,
                 size: 18,
                 color: scheme.onSurfaceVariant,
@@ -496,7 +498,7 @@ class _NewCheckItemState extends State<_NewCheckItem> {
       suffix: IconButton(
         tooltip: 'Добавить пункт',
         onPressed: _title.text.trim().isEmpty ? null : _add,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AppIcon(Icons.add_rounded),
       ),
     ),
   );
@@ -521,7 +523,7 @@ class TodoParticipantsPanel extends StatelessWidget {
             trailing: IconButton(
               tooltip: 'Убрать участника',
               onPressed: () => context.todo.toggleParticipant(card, id),
-              icon: const Icon(Icons.close_rounded, size: 18),
+              icon: const AppIcon(Icons.close_rounded, size: 18),
             ),
           ),
         if (card.participantIds.isNotEmpty) const SizedBox(height: 10),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
 import '../../domain/tt_report_logic.dart';
@@ -79,13 +81,13 @@ class TtConfirmationCard extends StatelessWidget {
                       padding: EdgeInsets.all(12),
                       child: SizedBox.square(
                         dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppSpinner(strokeWidth: 2),
                       ),
                     )
                   : IconButton(
                       onPressed: onMenu,
                       tooltip: 'Действия',
-                      icon: Icon(
+                      icon: AppIcon(
                         Icons.more_vert_rounded,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -148,7 +150,10 @@ class TtConfirmationCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(44, 40),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 17),
+                icon: const AppIcon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 17,
+                ),
                 label: Text('${item.commentsCount}'),
               ),
               if (onSign != null) ...[
@@ -251,7 +256,7 @@ class TtSignerAvatar extends StatelessWidget {
               color: Theme.of(context).colorScheme.surface,
               shape: BoxShape.circle,
             ),
-            child: Icon(
+            child: AppIcon(
               signed ? Icons.check_circle_rounded : Icons.schedule_rounded,
               size: size * 0.45,
               color: signed ? ttReportGreen : ttReportAmber,

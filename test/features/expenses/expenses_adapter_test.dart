@@ -115,6 +115,54 @@ void main() {
     },
   );
 
+  test('update, delete and commented actions use their endpoints', () async {
+    final requests = <http.Request>[];
+    final repo = repository(
+      MockClient((request) async {
+        requests.add(request);
+        return request.method == 'DELETE'
+            ? http.Response('', 204)
+            : http.Response('{"id":"e/a","amountUzs":25}', 200);
+      }),
+    );
+    final updated = await repo.update(
+      'e/a',
+      UpdateExpenseParams(
+        amount: 30,
+        description: ' taxi ',
+        date: DateTime(2026, 1, 2),
+        comment: ' note ',
+      ),
+    );
+    final deleted = await repo.delete('e/a');
+    for (final action in [
+      ExpenseAction.revise,
+      ExpenseAction.unpay,
+      ExpenseAction.unapprove,
+    ]) {
+      await repo.submitAction(id: 'e/a', action: action, reason: ' why ');
+    }
+
+    expect(updated.isRight(), isTrue);
+    expect(deleted.isRight(), isTrue);
+    expect(requests.map((r) => '${r.method} ${r.url.pathSegments.last}'), [
+      'PUT e/a',
+      'DELETE e/a',
+      'POST revise',
+      'POST unpay',
+      'POST unapprove',
+    ]);
+    expect(jsonDecode(requests.first.body), {
+      'description': 'taxi',
+      'amountUzs': 30,
+      'expenseDate': '2026-01-02',
+      'comment': 'note',
+    });
+    for (final request in requests.skip(2)) {
+      expect(jsonDecode(request.body), {'comment': 'why'});
+    }
+  });
+
   test(
     'malformed transport payload becomes a typed repository failure',
     () async {

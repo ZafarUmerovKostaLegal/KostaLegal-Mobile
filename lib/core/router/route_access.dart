@@ -39,21 +39,24 @@ String? _timeTrackingRedirect(User user, String location) {
           canViewTimeTrackingReports(user)) &&
       (!_within(location, AppRoutes.timeTrackingInvoices) ||
           canManageInvoices(user)) &&
-      (!_within(location, AppRoutes.timeTrackingNewProject) ||
+      (!_within(location, AppRoutes.timeTrackingNewProject) &&
+              !location.endsWith('/duplicates') ||
           canManageTimeTrackingSettings(user));
   return allowed ? null : AppRoutes.timeTracking;
 }
 
 String? _expensesRedirect(User user, String location) {
-  final moderation =
-      _within(location, AppRoutes.expensesRequests) ||
-      _within(location, AppRoutes.expensesReport);
-  if (moderation && !ExpenseAccess.canModerate(user.role, user.position)) {
-    return AppRoutes.expenses;
-  }
-  if (_within(location, AppRoutes.expensesCash) &&
-      !ExpenseAccess.canSeeCash(user.role, user.position)) {
-    return AppRoutes.expenses;
-  }
-  return null;
+  final role = user.role;
+  final position = user.position;
+  final allowed =
+      (!_within(location, AppRoutes.expensesReport) ||
+          ExpenseAccess.canModerate(role, position)) &&
+      (!_within(location, AppRoutes.expensesRequests) ||
+          ExpenseAccess.canViewQueue(role, position)) &&
+      (!_within(location, AppRoutes.expensesPartners) &&
+              !_within(location, AppRoutes.expensesCorporateCard) ||
+          ExpenseAccess.canViewShared(role, position)) &&
+      (!_within(location, AppRoutes.expensesCash) ||
+          ExpenseAccess.canSeeCash(role, position));
+  return allowed ? null : AppRoutes.expenses;
 }

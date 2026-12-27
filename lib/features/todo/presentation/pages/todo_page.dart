@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/theme/system_ui.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -396,11 +397,11 @@ class _TodoViewState extends State<_TodoView> {
       enabledBorder: InputBorder.none,
       focusedBorder: InputBorder.none,
       contentPadding: EdgeInsets.zero,
-      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+      prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
       suffixIcon: IconButton(
         tooltip: 'Закрыть поиск',
         onPressed: _closeSearch,
-        icon: const Icon(Icons.close_rounded, size: 20),
+        icon: const AppIcon(Icons.close_rounded, size: 20),
       ),
     ),
   );
@@ -436,7 +437,7 @@ class _TodoViewState extends State<_TodoView> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(
+                        AppIcon(
                           Icons.expand_more_rounded,
                           size: 20,
                           color: scheme.onSurfaceVariant,
@@ -532,7 +533,7 @@ class _ToolButton extends StatelessWidget {
         icon: Badge.count(
           count: badge,
           isLabelVisible: badge > 0,
-          child: Icon(icon, size: 20),
+          child: AppIcon(icon, size: 20),
         ),
       ),
     );
@@ -569,7 +570,7 @@ class _Banner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: accent),
+          AppIcon(icon, size: 18, color: accent),
           const SizedBox(width: 10),
           Expanded(
             child: Padding(

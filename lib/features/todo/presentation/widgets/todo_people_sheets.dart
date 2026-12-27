@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -239,7 +241,7 @@ class _TodoMembersSheetState extends State<TodoMembersSheet> {
                   children: [
                     TodoHint(todoRoleLabel(m.role)),
                     if (!m.isOwner)
-                      const Icon(Icons.expand_more_rounded, size: 18),
+                      const AppIcon(Icons.expand_more_rounded, size: 18),
                   ],
                 ),
               ),
@@ -260,7 +262,7 @@ class _TodoMembersSheetState extends State<TodoMembersSheet> {
               const SizedBox(height: 12),
               const TodoHint('Роль новых участников'),
               const SizedBox(height: 6),
-              SegmentedButton<String>(
+              AppSegmentedControl<String>(
                 showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'editor', label: Text('Редактор')),
@@ -269,7 +271,7 @@ class _TodoMembersSheetState extends State<TodoMembersSheet> {
                 selected: {_role},
                 onSelectionChanged: (v) => setState(() => _role = v.first),
               ),
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 value: _instant,
                 onChanged: (v) => setState(() => _instant = v),

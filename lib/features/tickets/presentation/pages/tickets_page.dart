@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
@@ -148,19 +150,19 @@ class _TicketsPageState extends State<TicketsPage> with CreateOnOpen {
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: ready.canCreate
-              ? FloatingActionButton.extended(
+              ? AppFab.extended(
                   onPressed: ready.creating ? null : () => _openCreate(ready),
                   icon: ready.creating
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: AppSpinner(strokeWidth: 2),
                         )
-                      : const Icon(Icons.add_rounded),
+                      : const AppIcon(Icons.add_rounded),
                   label: const Text('Новый тикет'),
                 )
               : null,
-          body: RefreshIndicator(
+          body: RefreshIndicator.adaptive(
             onRefresh: () async {
               bloc.add(const TicketsListRefreshed());
               await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -321,7 +323,7 @@ class _StateMessage extends StatelessWidget {
               color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 30, color: color),
+            child: AppIcon(icon, size: 30, color: color),
           ),
           const SizedBox(height: 14),
           Text(

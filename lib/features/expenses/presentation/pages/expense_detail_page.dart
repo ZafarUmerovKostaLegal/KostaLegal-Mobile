@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/expense.dart';
@@ -10,6 +13,7 @@ import '../../domain/expense_permissions.dart';
 import '../bloc/expenses_bloc.dart';
 import '../bloc/expenses_event.dart';
 import '../bloc/expenses_state.dart';
+import '../widgets/expense_create_sheet.dart';
 import '../widgets/expense_detail_body.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
@@ -63,7 +67,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
   Future<void> _runAction(ExpenseAction action) async {
     String? reason;
     if (action.needsReason) {
-      reason = await _askReason();
+      reason = await _askReason(action);
       if (!mounted || reason == null || reason.isEmpty) return;
     } else if (action == ExpenseAction.withdraw ||
         action == ExpenseAction.close) {
@@ -90,15 +94,79 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
     );
   }
 
-  Future<String?> _askReason() {
+  Future<void> _edit(Expense expense) async {
+    final bloc = _bloc;
+    final saved = await showAppSheet<bool>(
+      context: context,
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: ExpenseCreateSheet(expense: expense),
+      ),
+    );
+    if (saved == true && mounted) _showMessage('Изменения сохранены');
+  }
+
+  Future<void> _delete(Expense expense) async {
+    final confirmed = await showAppConfirmSheet(
+      context: context,
+      icon: Icons.delete_outline_rounded,
+      caption: 'Расход',
+      title: 'Удалить расход?',
+      message: '«${expense.title}» будет удалён без возможности восстановить.',
+      confirmLabel: 'Удалить',
+      danger: true,
+    );
+    if (confirmed && mounted) _bloc.add(ExpensesDeleteSubmitted(expense.id));
+  }
+
+  void _showMessage(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+
+  void _close() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      context.go(AppRoutes.expenses);
+    }
+  }
+
+  Future<String?> _askReason(ExpenseAction action) {
+    final (title, hint, confirm, icon) = switch (action) {
+      ExpenseAction.revise => (
+        'Вернуть на доработку',
+        'Что нужно исправить или дополнить',
+        'Вернуть',
+        Icons.edit_note_rounded,
+      ),
+      ExpenseAction.unpay => (
+        'Отменить оплату',
+        'Причина отмены оплаты',
+        'Отменить оплату',
+        Icons.undo_rounded,
+      ),
+      ExpenseAction.unapprove => (
+        'Снять согласование',
+        'Причина снятия согласования',
+        'Снять',
+        Icons.undo_rounded,
+      ),
+      _ => (
+        'Причина отклонения',
+        'Укажите причину',
+        'Отклонить',
+        Icons.block_rounded,
+      ),
+    };
     return showAppTextPromptSheet(
       context: context,
-      icon: Icons.block_rounded,
+      icon: icon,
       caption: 'Расход',
-      title: 'Причина отклонения',
-      hint: 'Укажите причину',
-      confirmLabel: 'Отклонить',
-      danger: true,
+      title: title,
+      hint: hint,
+      confirmLabel: confirm,
+      danger: action != ExpenseAction.revise,
       required: true,
     );
   }
@@ -113,16 +181,13 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
             state.createRequestId == null) {
           final message = state.actionError ?? state.actionMessage;
           if (message == null) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(message)));
+          _showMessage(message);
+          if (state.deletedId == widget.expenseId) _close();
         }
       },
       builder: (context, state) {
         if (state is ExpensesInitial || state is ExpensesLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return const Scaffold(body: Center(child: AppSpinner()));
         }
         return Scaffold(body: _buildBody(context, state));
       },
@@ -136,7 +201,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
     final expense = ready.itemById(widget.expenseId);
     if (expense == null) {
       if (ready.detailLoading) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: AppSpinner());
       }
       if (ready.detailError case final error?) return _detailError(error);
       return const Center(child: Text('Заявка не найдена'));
@@ -161,6 +226,8 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
       error: ready.detailError,
       onRefresh: _refresh,
       onAction: _runAction,
+      onEdit: () => _edit(expense),
+      onDelete: () => _delete(expense),
     );
   }
 

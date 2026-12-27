@@ -14,6 +14,9 @@ import 'package:kosta_legal/core/shell/widgets/app_header_bar.dart';
 import 'package:kosta_legal/core/theme/theme_controller.dart';
 import 'package:kosta_legal/core/widgets/app_sheet.dart';
 import 'package:kosta_legal/core/widgets/floating_nav_bar.dart';
+import 'package:kosta_legal/features/file_manager/presentation/pages/file_manager_page.dart';
+import 'package:kosta_legal/features/hr/presentation/pages/hr_page.dart';
+import 'package:kosta_legal/features/it_security/presentation/pages/it_security_page.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
 import 'package:kosta_legal/features/auth/domain/repositories/auth_repository.dart';
 import 'package:kosta_legal/features/auth/presentation/bloc/auth_bloc.dart';
@@ -25,7 +28,8 @@ import 'package:kosta_legal/features/home/presentation/widgets/home_hub_greeting
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/kosta_daily_scope.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_unread_controller.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/settings/chat_settings_cubit.dart';
-import 'package:kosta_legal/features/shell_stubs/presentation/pages/feature_stubs.dart';
+import 'package:kosta_legal/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:kosta_legal/features/info/presentation/pages/faq_page.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/time_entry.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/timesheet_project_option.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/time_tracking_repository.dart';
@@ -34,6 +38,9 @@ import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_mod
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_admin_repositories.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/pages/report_preview_page.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/pages/time_tracking_page.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/pages/project_detail_page.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/pages/tt_project_form_page.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/panels/tt_statistics_panel.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_global_timer_controller.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_pip_service.dart';
@@ -74,6 +81,7 @@ void main() {
         pipService: container<TtTimerPipService>(),
         chatSettings: container<ChatSettingsCubit>(),
         chatUnread: container<ChatUnreadController>(),
+        inbox: container<NotificationsCubit>(),
         startNotifications: (id) async => startedFor.add(id),
         stopNotifications: ({signedOut = false}) async {
           stops++;
@@ -143,7 +151,6 @@ void main() {
     );
     expect(find.text('Учёт времени'), findsOneWidget);
     expect(find.text('Файловый менеджер'), findsOneWidget);
-    expect(find.text('Kosta Legal AI'), findsNothing);
     expect(find.text('Расходы'), findsNothing);
 
     router.go(AppRoutes.expenses);
@@ -222,11 +229,39 @@ void main() {
       await tester.tap(find.text('Ещё'));
       await tester.pumpAndSettle();
       expect(find.text('Клиенты'), findsOneWidget);
-      expect(find.text('Статистика'), findsNothing);
+      expect(find.text('Статистика'), findsOneWidget);
       expect(find.text('Счета'), invoices ? findsOneWidget : findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('a section opened on iOS closes with an edge swipe', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 21,
+        email: 'employee@example.test',
+        displayName: 'Employee',
+        role: 'Сотрудник',
+      ),
+    );
+    router.push(AppRoutes.faq);
+    await tester.pumpAndSettle();
+    expect(find.byType(FaqPage), findsOneWidget);
+
+    await tester.flingFrom(const Offset(2, 400), const Offset(300, 0), 1200);
+    await tester.pumpAndSettle();
+    expect(find.byType(FaqPage), findsNothing);
+    expect(find.byType(HomePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('time tracking floats its navigation on phones', (tester) async {
     tester.view
@@ -289,11 +324,11 @@ void main() {
     );
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
-    expect(find.text('Kosta Legal AI'), findsNothing);
+    expect(find.text('Legal Hub'), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Kosta Legal AI'), findsOneWidget);
+    expect(find.text('Legal Hub'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
 
     await tester.binding.handlePopRoute();
@@ -318,24 +353,24 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.byType(FaqStubPage), findsOneWidget);
-    expect(tester.getTopLeft(find.byType(FaqStubPage)).dx, greaterThan(0));
+    expect(find.byType(FaqPage), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(FaqPage)).dx, greaterThan(0));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byType(FaqStubPage)).dx, 0);
+    expect(tester.getTopLeft(find.byType(FaqPage)).dx, 0);
 
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(FaqStubPage), findsOneWidget);
+    expect(find.byType(FaqPage), findsOneWidget);
     expect(find.byType(HomePage), findsOneWidget);
     await tester.pumpAndSettle();
-    expect(find.byType(FaqStubPage), findsNothing);
+    expect(find.byType(FaqPage), findsNothing);
 
     router.push(AppRoutes.faq);
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(FaqStubPage), findsNothing);
+    expect(find.byType(FaqPage), findsNothing);
     expect(find.byType(HomePage), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -437,16 +472,90 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(HomePage), findsOneWidget, reason: path);
     }
-    for (final path in [
-      AppRoutes.legalHub,
-      AppRoutes.fileManager,
-      AppRoutes.faq,
-    ]) {
-      router.go(path);
-      await tester.pumpAndSettle();
-      expect(find.byType(HomePage), findsNothing, reason: path);
-      expect(find.text(path), findsOneWidget, reason: path);
-    }
+    router.go(AppRoutes.fileManager);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.byType(FileManagerPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a partner opens HR', (tester) async {
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 12,
+        email: 'partner@example.test',
+        displayName: 'Partner',
+        role: 'Партнер',
+      ),
+    );
+    router.go(AppRoutes.hr);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(HrPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a main administrator opens project pages', (tester) async {
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 14,
+        email: 'main@example.test',
+        displayName: 'Main',
+        role: 'Главный администратор',
+        timeTrackingRole: 'manager',
+      ),
+    );
+    router.go(AppRoutes.newProjectPath(clientId: 'c1'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(ProjectFormPage), findsOneWidget);
+    expect(find.text('Новый проект'), findsOneWidget);
+    router.go(AppRoutes.projectDetailPath('p1', clientId: 'c1'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(ProjectDetailPage), findsOneWidget);
+    expect(find.text('Проект'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a manager opens statistics from the more menu', (tester) async {
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 15,
+        email: 'manager@example.test',
+        displayName: 'Manager',
+        role: 'Администратор',
+        timeTrackingRole: 'manager',
+      ),
+    );
+    router.go(AppRoutes.timeTracking);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    await tester.tap(find.text('Ещё'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    await tester.tap(find.text('Статистика'));
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(TtStatisticsPanel), findsOneWidget);
+    expect(find.text('Выбирать пока не из чего'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a listed login opens IT security', (tester) async {
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 13,
+        email: 'zumerov@kostalegal.com',
+        displayName: 'Security',
+        role: 'Администратор',
+      ),
+    );
+    router.go(AppRoutes.itSecurity);
+    await _pumpFor(tester, const Duration(seconds: 1));
+    expect(find.byType(ItSecurityPage), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -489,6 +598,7 @@ Future<GoRouter> _signIn(WidgetTester tester, User user) async {
       pipService: container<TtTimerPipService>(),
       chatSettings: container<ChatSettingsCubit>(),
       chatUnread: container<ChatUnreadController>(),
+      inbox: container<NotificationsCubit>(),
       startNotifications: (_) async {},
       stopNotifications: ({signedOut = false}) async {},
       setNotificationRouteHandler: (_) {},

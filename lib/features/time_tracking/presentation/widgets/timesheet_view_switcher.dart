@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../domain/timesheet_dates.dart';
 import 'timesheet_layout_density.dart';
 import '../tt_palette.dart';
@@ -29,6 +31,29 @@ class TimesheetViewSwitcher extends StatelessWidget {
       TimesheetDensity.comfortable => const EdgeInsets.symmetric(vertical: 8),
     };
 
+    if (AppPlatform.isCupertino) {
+      return Padding(
+        padding: outerPad,
+        child: SizedBox(
+          width: double.infinity,
+          child: AppSegmentedControl<TimesheetViewMode>(
+            segments: const [
+              ButtonSegment(value: TimesheetViewMode.day, label: Text('День')),
+              ButtonSegment(
+                value: TimesheetViewMode.week,
+                label: Text('Неделя'),
+              ),
+              ButtonSegment(
+                value: TimesheetViewMode.calendar,
+                label: Text('Календарь'),
+              ),
+            ],
+            selected: {mode},
+            onSelectionChanged: (value) => onChanged(value.single),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: outerPad,
       child: Container(

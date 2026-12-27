@@ -110,7 +110,7 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
     final year = vacationParseYmd(state.today).year;
     final gutter = PageInsets.gutterOf(context);
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: widget.onRefresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),

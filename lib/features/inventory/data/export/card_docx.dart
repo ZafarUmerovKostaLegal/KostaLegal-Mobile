@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import '../../domain/inventory_card.dart';
 import '../../domain/inventory_logic.dart';
 import 'export_photo.dart';
-import 'office_xml.dart';
+import '../../../../core/export/office_xml.dart';
 
 const _muted = '64748B';
 const _emuPerPixel = 9525;

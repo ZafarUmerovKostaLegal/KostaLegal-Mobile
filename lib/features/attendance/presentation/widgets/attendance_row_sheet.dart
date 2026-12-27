@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/attendance_row.dart';
 import '../../domain/entities/attendance_status.dart';
@@ -13,7 +15,7 @@ import '../bloc/attendance_state.dart';
 Future<void> showAttendanceRowSheet({
   required BuildContext context,
   required String rowKey,
-  required VoidCallback onUpload,
+  required VoidCallback? onUpload,
 }) {
   final bloc = context.read<AttendanceBloc>();
   return showAppSheet<void>(
@@ -29,7 +31,7 @@ class _RowSheet extends StatelessWidget {
   const _RowSheet({required this.rowKey, required this.onUpload});
 
   final String rowKey;
-  final VoidCallback onUpload;
+  final VoidCallback? onUpload;
 
   Future<void> _open(BuildContext context, String url) async {
     final uri = Uri.tryParse(url);
@@ -55,13 +57,14 @@ class _RowSheet extends StatelessWidget {
         if (row == null) {
           return const SizedBox(
             height: 160,
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           );
         }
         final scheme = Theme.of(context).colorScheme;
         final status = statusOf(row);
         final worked = workedTime(row, bloc.now());
         final canUpload =
+            onUpload != null &&
             (status == AttendanceStatus.late ||
                 status == AttendanceStatus.absent) &&
             (row.cameraEmployeeNo ?? '').isNotEmpty;
@@ -86,7 +89,7 @@ class _RowSheet extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Chip(
-                    avatar: Icon(status.icon, size: 18, color: status.color),
+                    avatar: AppIcon(status.icon, size: 18, color: status.color),
                     label: Text(status.personLabel),
                     side: BorderSide(
                       color: status.color.withValues(alpha: 0.4),
@@ -159,7 +162,7 @@ class _RowSheet extends StatelessWidget {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () => _open(context, url),
-                    icon: const Icon(Icons.image_outlined),
+                    icon: const AppIcon(Icons.image_outlined),
                     label: const Text('Открыть фото'),
                   ),
                 ],
@@ -171,9 +174,9 @@ class _RowSheet extends StatelessWidget {
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppSpinner(strokeWidth: 2),
                           )
-                        : const Icon(Icons.upload_file_outlined),
+                        : const AppIcon(Icons.upload_file_outlined),
                     label: Text(
                       uploading
                           ? 'Загрузка…'
@@ -218,7 +221,7 @@ class _Fact extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            AppIcon(icon, size: 18, color: scheme.onSurfaceVariant),
             const SizedBox(height: 4),
             Text(
               value,

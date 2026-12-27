@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../../core/widgets/adaptive_controls.dart';
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../../../domain/entities/chat_entities.dart';
 import '../../../../domain/repositories/chat_repository.dart';
 import '../../core/files/file_service.dart';
@@ -124,7 +126,7 @@ class ServerImage extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
+                AppIcon(
                   Icons.broken_image_outlined,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -141,7 +143,7 @@ class ServerImage extends StatelessWidget {
             child: const SizedBox(
               width: 22,
               height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppSpinner(strokeWidth: 2),
             ),
           );
         }
@@ -160,7 +162,7 @@ class ServerImage extends StatelessWidget {
         width: w,
         height: h,
         color: scheme.onSurface.withValues(alpha: 0.06),
-        child: Icon(
+        child: AppIcon(
           Icons.image_outlined,
           size: 40,
           color: scheme.onSurfaceVariant,
@@ -197,7 +199,7 @@ class _ImageViewer extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Сохранить',
-            icon: const Icon(Icons.download_rounded),
+            icon: const AppIcon(Icons.download_rounded),
             onPressed: () => FileService.save(name, bytes),
           ),
         ],
@@ -266,12 +268,9 @@ class ServerFile extends StatelessWidget {
                 child: loading
                     ? Padding(
                         padding: const EdgeInsets.all(11),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: accent,
-                        ),
+                        child: AppSpinner(strokeWidth: 2, color: accent),
                       )
-                    : Icon(
+                    : AppIcon(
                         error
                             ? Icons.error_outline_rounded
                             : Icons.description_outlined,

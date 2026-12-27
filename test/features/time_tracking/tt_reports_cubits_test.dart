@@ -224,7 +224,7 @@ void main() {
         before: null,
       ));
       await cubit.showArchive(archive: true);
-      expect(reports.confirmedCalls.last.before, '2026-01-01');
+      expect(reports.confirmedCalls.last, (from: null, to: null, before: null));
       await cubit.showArchive(archive: false);
       await cubit.setPeriod('2026-03-01', '2026-03-31');
       expect(cubit.isDefaultPeriod, isFalse);

@@ -21,6 +21,7 @@ dependencies:
   flutter_appauth: 13.2.0
   flutter_secure_storage: 11.2.0
   http: ^1.4.0
+  http_parser: ^4.1.2
   flutter_dotenv: ^5.2.1
   go_router: ^17.3.0
   provider: ^6.1.5+1
@@ -38,6 +39,7 @@ dependencies:
   qr: 3.0.3
   image: ^4.13.1
   flutter_contacts: ^2.6.4
+  cupertino_icons: ^1.0.9
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -49,6 +51,8 @@ flutter:
   assets:
     - assets/icons/
     - .env
+  shaders:
+    - shaders/liquid_glass.frag
   fonts:
     - family: Montserrat
       fonts:

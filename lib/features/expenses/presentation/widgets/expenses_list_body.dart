@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
@@ -31,6 +33,7 @@ class ExpensesListBody extends StatelessWidget {
     this.onOpenFilters,
     this.search,
     this.onSearchChanged,
+    this.onOpenReport,
   });
 
   final ExpensesState state;
@@ -44,6 +47,7 @@ class ExpensesListBody extends StatelessWidget {
   final VoidCallback? onOpenFilters;
   final TextEditingController? search;
   final ValueChanged<String>? onSearchChanged;
+  final VoidCallback? onOpenReport;
 
   @override
   Widget build(BuildContext context) {
@@ -68,11 +72,23 @@ class ExpensesListBody extends StatelessWidget {
         ),
         const SizedBox(height: 16),
       ],
-      Text(
-        section.title,
-        style: theme.textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              section.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (onOpenReport != null)
+            TextButton.icon(
+              onPressed: onOpenReport,
+              icon: const AppIcon(Icons.insert_chart_outlined_rounded),
+              label: const Text('Отчёт'),
+            ),
+        ],
       ),
       const SizedBox(height: 2),
       _Summary(ready: ready, loading: initialLoading || refreshing),
@@ -130,7 +146,7 @@ class ExpensesListBody extends StatelessWidget {
       else if (initialLoading || (refreshing && (ready?.items.isEmpty ?? true)))
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: AppSpinner()),
         )
       else if (state case ExpensesFailure(:final message))
         _EmptyPane(
@@ -162,7 +178,7 @@ class ExpensesListBody extends StatelessWidget {
           ),
     ];
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
       child: ResponsivePageBody(
         edgeToEdge: true,
@@ -249,7 +265,7 @@ class _SearchRow extends StatelessWidget {
         isDense: true,
         filled: true,
         fillColor: scheme.surface,
-        prefixIcon: const Icon(Icons.search_rounded, size: 21),
+        prefixIcon: const AppIcon(Icons.search_rounded, size: 21),
         suffixIcon: controller == null
             ? null
             : ValueListenableBuilder<TextEditingValue>(
@@ -258,7 +274,7 @@ class _SearchRow extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : IconButton(
                         tooltip: 'Очистить',
-                        icon: const Icon(Icons.close_rounded, size: 19),
+                        icon: const AppIcon(Icons.close_rounded, size: 19),
                         onPressed: () {
                           controller!.clear();
                           onChanged?.call('');
@@ -300,7 +316,7 @@ class _SearchRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            icon: Icon(
+            icon: AppIcon(
               Icons.tune_rounded,
               color: count > 0 ? scheme.primary : scheme.onSurfaceVariant,
             ),
@@ -413,7 +429,7 @@ class _ExpenseListTile extends StatelessWidget {
         if (payment != null)
           Tooltip(
             message: payment,
-            child: Icon(
+            child: AppIcon(
               expensePaymentIcon(expense.paymentMethod),
               size: 17,
               color: scheme.onSurfaceVariant,
@@ -491,7 +507,7 @@ class _ExpenseListTile extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 18),
-                              Icon(
+                              AppIcon(
                                 Icons.chevron_right_rounded,
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -551,7 +567,7 @@ class _EmptyPane extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
+          AppIcon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: 12),
           Text(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),

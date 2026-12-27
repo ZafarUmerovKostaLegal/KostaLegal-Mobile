@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/attendance_row.dart';
 import '../../domain/entities/attendance_status.dart';
 import '../../domain/utils/attendance_logic.dart';
@@ -54,7 +55,7 @@ class AttendanceRowTile extends StatelessWidget {
                           const SizedBox(width: 4),
                           Tooltip(
                             message: 'Есть объяснительная',
-                            child: Icon(
+                            child: AppIcon(
                               Icons.description_outlined,
                               size: 15,
                               color: scheme.primary,
@@ -65,7 +66,7 @@ class AttendanceRowTile extends StatelessWidget {
                           const SizedBox(width: 4),
                           Tooltip(
                             message: 'Не привязан к учётной записи',
-                            child: Icon(
+                            child: AppIcon(
                               Icons.link_off_rounded,
                               size: 15,
                               color: scheme.onSurfaceVariant,
@@ -258,7 +259,7 @@ class AttendanceSummaryTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Icon(
+                  AppIcon(
                     Icons.chevron_right_rounded,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -409,7 +410,7 @@ class _Tag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+            AppIcon(icon, size: 13, color: color),
             const SizedBox(width: 4),
           ],
           Text(

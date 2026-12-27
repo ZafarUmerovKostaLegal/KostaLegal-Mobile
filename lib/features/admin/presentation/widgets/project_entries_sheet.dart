@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -54,7 +55,7 @@ class _EntriesSheet extends StatelessWidget {
         }
         final rows = snapshot.data;
         if (rows == null) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppSpinner());
         }
         if (rows.isEmpty) {
           return const Center(child: AppHint('Записей за период нет'));

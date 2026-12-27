@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/invoice_registry.dart';
 import '../accounting_ui.dart';
@@ -53,7 +54,7 @@ class _InvoiceRegistryPageState extends State<InvoiceRegistryPage> {
         return ResponsivePageBody(
           edgeToEdge: true,
           top: 8,
-          child: RefreshIndicator(
+          child: RefreshIndicator.adaptive(
             onRefresh: cubit.refresh,
             child: CustomScrollView(
               slivers: [
@@ -197,12 +198,12 @@ class _Toolbar extends StatelessWidget {
           controller: search,
           hintText: 'Поиск по реестру',
           elevation: const WidgetStatePropertyAll(0),
-          leading: const Icon(Icons.search_rounded),
+          leading: const AppIcon(Icons.search_rounded),
           trailing: [
             if (search.text.isNotEmpty)
               IconButton(
                 tooltip: 'Очистить',
-                icon: const Icon(Icons.close_rounded),
+                icon: const AppIcon(Icons.close_rounded),
                 onPressed: () {
                   search.clear();
                   cubit.search('');
@@ -246,7 +247,7 @@ class _Toolbar extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ActionChip(
-                      avatar: const Icon(Icons.filter_alt_off_outlined),
+                      avatar: const AppIcon(Icons.filter_alt_off_outlined),
                       label: const Text('Сбросить'),
                       onPressed: cubit.clearFilters,
                     ),
@@ -327,7 +328,7 @@ class _Toolbar extends StatelessWidget {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: onAddRow,
-              icon: const Icon(Icons.add_rounded, size: 20),
+              icon: const AppIcon(Icons.add_rounded, size: 20),
               label: const Text('Добавить строку'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),
@@ -368,7 +369,7 @@ class _DropChip extends StatelessWidget {
               child: Text(label, overflow: TextOverflow.ellipsis),
             ),
             const SizedBox(width: 2),
-            const Icon(Icons.arrow_drop_down_rounded, size: 20),
+            const AppIcon(Icons.arrow_drop_down_rounded, size: 20),
           ],
         ),
         selected: selected,

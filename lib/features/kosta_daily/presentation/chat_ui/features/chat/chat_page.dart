@@ -6,6 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/liquid_glass.dart';
+import '../../../../../../core/platform/app_platform.dart';
+import '../../../../../../core/widgets/adaptive_controls.dart';
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../../../domain/entities/chat_entities.dart';
 import '../../../../domain/repositories/chat_repository.dart';
 import '../../core/adaptive.dart';
@@ -316,8 +320,45 @@ class _ChatPageState extends State<ChatPage> {
             _prefetchIfShort();
           }
 
+          final glass = AppPlatform.isCupertino;
+          final footer = !chat.canPost
+              ? _ChannelFooter(
+                  muted: chat.muted,
+                  onToggle: () => _cubit.toggleMute(chat.id),
+                )
+              : Composer(
+                  maxWidth: maxWidth,
+                  enterToSend: enterToSend,
+                  onSend: _send,
+                  onPickImages: () => _pick(images: true),
+                  onPickFiles: () => _pick(images: false),
+                  onSticker: (sticker) {
+                    _cubit.sendSticker(widget.chatId, sticker);
+                    _jumpDown();
+                  },
+                  onVoice: () =>
+                      _toast('Запись голосовых появится вместе с логикой'),
+                  replyTo: replyMessage,
+                  replyAuthor: replyMessage == null
+                      ? null
+                      : _authorName(state, replyMessage),
+                  onCancelReply: () => setState(() => _replyToId = null),
+                );
+
           return Scaffold(
             backgroundColor: colors.background,
+            resizeToAvoidBottomInset: !glass,
+            extendBody: glass,
+            bottomNavigationBar: glass
+                ? Builder(
+                    builder: (context) => Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: footer,
+                    ),
+                  )
+                : null,
             appBar: _buildAppBar(context, chat),
             body: Column(
               children: [
@@ -331,7 +372,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: Stack(
                     children: [
                       if (loading)
-                        const Center(child: CircularProgressIndicator())
+                        const Center(child: AppSpinner())
                       else
                         _buildMessages(
                           state,
@@ -340,24 +381,28 @@ class _ChatPageState extends State<ChatPage> {
                           textScale: textScale,
                           animations: animations,
                         ),
-                      Positioned(
-                        right: 14,
-                        bottom: 14,
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _showJumpDown,
-                          builder: (context, show, child) => AnimatedScale(
-                            scale: show ? 1 : 0,
-                            duration: Motion.medium,
-                            curve: show ? Curves.easeOutBack : Motion.exit,
-                            child: child,
-                          ),
-                          child: FloatingActionButton.small(
-                            heroTag: null,
-                            tooltip: 'К последним сообщениям',
-                            elevation: 2,
-                            onPressed: _jumpDown,
-                            child: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
+                      Builder(
+                        builder: (context) => Positioned(
+                          right: 14,
+                          bottom: glass
+                              ? 14 + MediaQuery.paddingOf(context).bottom
+                              : 14,
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _showJumpDown,
+                            builder: (context, show, child) => AnimatedScale(
+                              scale: show ? 1 : 0,
+                              duration: Motion.medium,
+                              curve: show ? Curves.easeOutBack : Motion.exit,
+                              child: child,
+                            ),
+                            child: AppFab.small(
+                              heroTag: null,
+                              tooltip: 'К последним сообщениям',
+                              elevation: 2,
+                              onPressed: _jumpDown,
+                              child: const AppIcon(
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
                             ),
                           ),
                         ),
@@ -365,30 +410,7 @@ class _ChatPageState extends State<ChatPage> {
                     ],
                   ),
                 ),
-                if (!chat.canPost)
-                  _ChannelFooter(
-                    muted: chat.muted,
-                    onToggle: () => _cubit.toggleMute(chat.id),
-                  )
-                else
-                  Composer(
-                    maxWidth: maxWidth,
-                    enterToSend: enterToSend,
-                    onSend: _send,
-                    onPickImages: () => _pick(images: true),
-                    onPickFiles: () => _pick(images: false),
-                    onSticker: (sticker) {
-                      _cubit.sendSticker(widget.chatId, sticker);
-                      _jumpDown();
-                    },
-                    onVoice: () =>
-                        _toast('Запись голосовых появится вместе с логикой'),
-                    replyTo: replyMessage,
-                    replyAuthor: replyMessage == null
-                        ? null
-                        : _authorName(state, replyMessage),
-                    onCancelReply: () => setState(() => _replyToId = null),
-                  ),
+                if (!glass) footer,
               ],
             ),
           );
@@ -467,19 +489,19 @@ class _ChatPageState extends State<ChatPage> {
         if (chat.type == ChatType.direct && !compact)
           IconButton(
             tooltip: 'Аудиозвонок',
-            icon: const Icon(Icons.call_outlined, size: 24),
+            icon: const AppIcon(Icons.call_outlined, size: 24),
             onPressed: () => _toast('Звонки появятся позже'),
           ),
         if (!compact)
           IconButton(
             tooltip: 'Поиск по чату',
-            icon: const Icon(Icons.search, size: 24),
+            icon: const AppIcon(Icons.search, size: 24),
             onPressed: () => _toast('Поиск по чату появится вместе с логикой'),
           ),
         Builder(
           builder: (buttonContext) => IconButton(
             tooltip: 'Действия',
-            icon: const Icon(Icons.more_vert_rounded, size: 24),
+            icon: const AppIcon(Icons.more_vert_rounded, size: 24),
             onPressed: () => _showChatActions(chat, buttonContext),
           ),
         ),
@@ -529,7 +551,14 @@ class _ChatPageState extends State<ChatPage> {
         return ListView.builder(
           controller: _scroll,
           reverse: true,
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: EdgeInsets.fromLTRB(
+            0,
+            12,
+            0,
+            AppPlatform.isCupertino
+                ? 12 + MediaQuery.paddingOf(context).bottom
+                : 12,
+          ),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           itemCount: messages.length + extra + older,
           itemBuilder: (context, i) {
@@ -540,7 +569,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: SizedBox(
                     width: 22,
                     height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppSpinner(strokeWidth: 2),
                   ),
                 ),
               );
@@ -736,6 +765,21 @@ class _ChannelFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (AppPlatform.isCupertino) {
+      return SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: LiquidGlass(
+          height: 50,
+          child: TextButton(
+            onPressed: onToggle,
+            child: Text(
+              muted ? 'Включить уведомления' : 'Отключить уведомления',
+            ),
+          ),
+        ),
+      );
+    }
     return Material(
       color: scheme.surface,
       child: DecoratedBox(

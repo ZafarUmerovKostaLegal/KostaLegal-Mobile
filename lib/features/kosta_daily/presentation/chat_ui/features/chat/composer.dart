@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../../core/widgets/press_scale.dart';
+import '../../../../../../core/widgets/liquid_glass.dart';
+import '../../../../../../core/platform/app_platform.dart';
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -132,8 +136,147 @@ class _ComposerState extends State<Composer> {
     if (result == 'file') widget.onPickFiles();
   }
 
+  Widget _glass(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final reply = widget.replyTo;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: widget.maxWidth),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 8,
+                  children: [
+                    Builder(
+                      builder: (buttonContext) => LiquidGlass(
+                        width: 46,
+                        height: 46,
+                        child: IconButton(
+                          tooltip: 'Прикрепить',
+                          icon: const AppIcon(Icons.add_rounded, size: 24),
+                          color: scheme.onSurface,
+                          onPressed: () => _attach(buttonContext),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: LiquidGlass(
+                        radius: 23,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (reply != null)
+                              _ReplyBar(
+                                author: widget.replyAuthor ?? '',
+                                text: reply.preview,
+                                onCancel: widget.onCancelReply,
+                              ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _controller,
+                                    focusNode: _focus,
+                                    minLines: 1,
+                                    maxLines: 6,
+                                    keyboardType: TextInputType.multiline,
+                                    textInputAction: TextInputAction.newline,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      letterSpacing: -0.4,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Сообщение',
+                                      isDense: true,
+                                      filled: false,
+                                      contentPadding: EdgeInsets.fromLTRB(
+                                        16,
+                                        13,
+                                        4,
+                                        13,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox.square(
+                                  dimension: 46,
+                                  child: IconButton(
+                                    tooltip: 'Эмодзи и стикеры',
+                                    icon: AppIcon(
+                                      _panelOpen
+                                          ? Icons.keyboard_outlined
+                                          : Icons.emoji_emotions_outlined,
+                                      size: 22,
+                                    ),
+                                    color: _panelOpen
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                    onPressed: _togglePanel,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    PressScale(
+                      scale: 1.08,
+                      child: LiquidGlass(
+                        width: 46,
+                        height: 46,
+                        color: _hasText ? scheme.primary : null,
+                        child: _hasText
+                            ? IconButton(
+                                key: const ValueKey('send'),
+                                tooltip: 'Отправить',
+                                icon: const AppIcon(Icons.send_rounded),
+                                color: scheme.onPrimary,
+                                onPressed: _send,
+                              )
+                            : IconButton(
+                                key: const ValueKey('mic'),
+                                tooltip: 'Голосовое сообщение',
+                                icon: const AppIcon(Icons.mic_none_rounded),
+                                color: scheme.onSurface,
+                                onPressed: widget.onVoice,
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_panelOpen)
+                  LiquidGlass(
+                    radius: 28,
+                    style: LiquidGlassStyle.thick,
+                    child: EmojiPanel(
+                      onEmoji: _insert,
+                      onSticker: widget.onSticker,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.isCupertino) return _glass(context);
     final scheme = Theme.of(context).colorScheme;
     final reply = widget.replyTo;
 
@@ -172,7 +315,7 @@ class _ComposerState extends State<Composer> {
                         Builder(
                           builder: (buttonContext) => IconButton(
                             tooltip: 'Прикрепить',
-                            icon: const Icon(Icons.attach_file),
+                            icon: const AppIcon(Icons.attach_file),
                             color: scheme.onSurfaceVariant,
                             onPressed: () => _attach(buttonContext),
                           ),
@@ -206,7 +349,7 @@ class _ComposerState extends State<Composer> {
                               suffixIcon: IconButton(
                                 tooltip: 'Эмодзи и стикеры',
                                 visualDensity: VisualDensity.compact,
-                                icon: Icon(
+                                icon: AppIcon(
                                   _panelOpen
                                       ? Icons.keyboard_outlined
                                       : Icons.emoji_emotions_outlined,
@@ -243,7 +386,7 @@ class _ComposerState extends State<Composer> {
                               ? IconButton.filled(
                                   key: const ValueKey('send'),
                                   tooltip: 'Отправить',
-                                  icon: const Icon(
+                                  icon: const AppIcon(
                                     Icons.send_rounded,
                                     size: 20,
                                   ),
@@ -259,7 +402,7 @@ class _ComposerState extends State<Composer> {
                               : IconButton(
                                   key: const ValueKey('mic'),
                                   tooltip: 'Голосовое сообщение',
-                                  icon: const Icon(Icons.mic_none_rounded),
+                                  icon: const AppIcon(Icons.mic_none_rounded),
                                   color: scheme.onSurfaceVariant,
                                   onPressed: widget.onVoice,
                                 ),
@@ -309,7 +452,7 @@ class _ReplyBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
       child: Row(
         children: [
-          Icon(Icons.reply, color: scheme.primary, size: 22),
+          AppIcon(Icons.reply, color: scheme.primary, size: 22),
           const SizedBox(width: 10),
           Container(width: 2, height: 34, color: scheme.primary),
           const SizedBox(width: 8),
@@ -342,7 +485,7 @@ class _ReplyBar extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Отменить ответ',
-            icon: const Icon(Icons.close, size: 20),
+            icon: const AppIcon(Icons.close, size: 20),
             onPressed: onCancel,
           ),
         ],

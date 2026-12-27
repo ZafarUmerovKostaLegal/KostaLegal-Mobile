@@ -125,6 +125,15 @@ class TimesheetWeekSubmitted extends TimesheetEvent {
   const TimesheetWeekSubmitted();
 }
 
+class TimesheetDayUnlocked extends TimesheetEvent {
+  const TimesheetDayUnlocked(this.workDate);
+
+  final String workDate;
+
+  @override
+  List<Object?> get props => [workDate];
+}
+
 class TimesheetTimerStarted extends TimesheetEvent {
   const TimesheetTimerStarted({
     this.description,

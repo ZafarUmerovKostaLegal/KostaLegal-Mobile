@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../accounting/domain/invoice_registry.dart';
@@ -95,7 +96,7 @@ class _ClientNameSheetState extends State<_ClientNameSheet> {
           'название останется прежним.',
         ),
         if (widget.sameCount > 1)
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _everywhere,
             onChanged: (value) => setState(() => _everywhere = value),
@@ -238,7 +239,7 @@ class _RowFormState extends State<_RowForm> {
             ? IconButton(
                 onPressed: () => _pickDate(field),
                 tooltip: 'Выбрать дату',
-                icon: const Icon(Icons.calendar_today_outlined, size: 19),
+                icon: const AppIcon(Icons.calendar_today_outlined, size: 19),
               )
             : null,
       ),

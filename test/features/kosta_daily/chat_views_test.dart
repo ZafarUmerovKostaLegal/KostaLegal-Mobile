@@ -236,22 +236,29 @@ void main() {
     expect(bloc.events, contains(const KostaDailyCreateDm(5)));
   });
 
-  testWidgets('экран чата отправляет сообщение', (tester) async {
-    bloc.set(_ready(active: 1));
-    await tester.pumpWidget(
-      app(
-        Routes.chat('1'),
-        (state) => ChatPage(chatId: state.pathParameters['chatId']!),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'экран чата отправляет сообщение',
+    (tester) async {
+      bloc.set(_ready(active: 1));
+      await tester.pumpWidget(
+        app(
+          Routes.chat('1'),
+          (state) => ChatPage(chatId: state.pathParameters['chatId']!),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Проверка'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), ' Ответ ');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Отправить'));
-    await tester.pump();
+      expect(find.text('Проверка'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), ' Ответ ');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Отправить'));
+      await tester.pump();
 
-    expect(bloc.events, contains(const KostaDailySendText('Ответ')));
-  });
+      expect(bloc.events, contains(const KostaDailySendText('Ответ')));
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 }

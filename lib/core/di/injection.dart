@@ -8,6 +8,7 @@ import '../network/api_client.dart';
 import '../theme/theme_controller.dart';
 import 'modules/auth_module.dart';
 import 'modules/chat_module.dart';
+import 'modules/notifications_module.dart';
 import 'modules/operations_module.dart';
 import 'modules/time_tracking_module.dart';
 
@@ -49,5 +50,12 @@ Future<void> initDependencies({GetIt? container}) async {
   registerContacts(registry);
   registerAdmin(registry);
   registerAccounting(registry);
+  registerNotifications(registry);
+  registerCallSchedule(registry);
+  registerCorrespondence(registry);
+  registerLegalHub(registry);
+  registerFileManager(registry);
+  registerHr(registry);
+  registerItSecurity(registry);
   registerTimeTracking(registry);
 }

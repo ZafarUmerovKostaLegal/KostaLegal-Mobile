@@ -5,17 +5,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_invoice.dart';
+import '../../domain/repositories/tt_invoice_printer.dart';
 import '../../domain/repositories/tt_invoices_repository.dart';
 import '../../domain/timesheet_description.dart';
 import '../../domain/tt_invoice_logic.dart';
 import '../../domain/tt_report_period.dart';
 import '../bloc/tt_invoice_detail_cubit.dart';
 import '../tt_invoice_ui.dart';
+import '../tt_pdf_viewer.dart';
 import '../tt_report_ui.dart';
 import '../widgets/tt_invoice_sheets.dart';
 
@@ -38,12 +41,14 @@ class TtInvoiceDetailPage extends StatefulWidget {
     super.key,
     required this.invoiceId,
     required this.invoices,
+    this.printer,
     this.save = saveTtReportFile,
     this.pickPdf = pickTtPdf,
   });
 
   final String invoiceId;
   final TtInvoicesRepository invoices;
+  final TtInvoicePrinter? printer;
   final TtReportFileSaver save;
   final TtPdfPicker pickPdf;
 
@@ -344,7 +349,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
                       : null,
                 ),
                 Expanded(
-                  child: RefreshIndicator(
+                  child: RefreshIndicator.adaptive(
                     onRefresh: _cubit.refresh,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -384,6 +389,10 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
       _Summary(state: state, invoice: invoice, lines: summary),
       const SizedBox(height: 10),
       _pdf(state, invoice),
+      if (widget.printer case final printer?) ...[
+        const SizedBox(height: 10),
+        _print(printer, invoice),
+      ],
       if (invoice.needsPaymentDocument ||
           invoice.paymentDocument.isNotEmpty) ...[
         const SizedBox(height: 10),
@@ -409,7 +418,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
       child: Row(
         children: [
-          const Icon(Icons.picture_as_pdf_outlined, color: ttReportRed),
+          const AppIcon(Icons.picture_as_pdf_outlined, color: ttReportRed),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -426,7 +435,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
                 ),
                 AppHint(
                   pdf == null
-                      ? 'Печатная форма создаётся в веб-версии'
+                      ? 'Загрузите готовый файл счёта'
                       : uploaded.isEmpty
                       ? 'Загруженный файл'
                       : 'Загружен $uploaded',
@@ -438,17 +447,45 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
             IconButton(
               onPressed: state.busy ? null : _downloadPdf,
               tooltip: 'Скачать PDF',
-              icon: const Icon(Icons.download_rounded),
+              icon: const AppIcon(Icons.download_rounded),
             ),
           IconButton(
             onPressed: state.busy ? null : () => _uploadPdf(invoice, pdf),
             tooltip: pdf == null ? 'Загрузить PDF' : 'Заменить PDF',
-            icon: const Icon(Icons.upload_file_rounded),
+            icon: const AppIcon(Icons.upload_file_rounded),
           ),
         ],
       ),
     );
   }
+
+  Widget _print(TtInvoicePrinter printer, TtInvoice invoice) => TtReportSurface(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: () => showTtPdf(
+            context,
+            name: 'Счёт ${invoice.number}.pdf',
+            build: () => printer.invoice(invoice),
+            save: widget.save,
+          ),
+          style: appButtonStyle,
+          icon: const AppIcon(Icons.print_outlined, size: 19),
+          label: const Text('Печатная форма'),
+        ),
+        const SizedBox(height: 8),
+        AppHint(
+          invoice.document?.combined == null
+              ? 'Страница счёта с реквизитами. Сопроводительное письмо и '
+                    'отчёт о времени добавляются в веб-версии'
+              : 'Страница счёта и общий отчёт. Сопроводительное письмо '
+                    'добавляется в веб-версии',
+        ),
+      ],
+    ),
+  );
 
   Widget _paymentDocument(TtInvoice invoice) {
     final document = invoice.paymentDocument;
@@ -512,7 +549,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
                         minimumSize: const Size.fromHeight(44),
                       ),
                     ),
-                    icon: Icon(primary.icon, size: 19),
+                    icon: AppIcon(primary.icon, size: 19),
                     label: Text(
                       primary.label,
                       maxLines: 1,
@@ -530,7 +567,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
                         minimumSize: const Size.fromHeight(44),
                       ),
                     ),
-                    icon: const Icon(Icons.more_horiz_rounded, size: 19),
+                    icon: const AppIcon(Icons.more_horiz_rounded, size: 19),
                     label: const Text('Действия'),
                   ),
                 )

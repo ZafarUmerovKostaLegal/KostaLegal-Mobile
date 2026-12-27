@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -178,7 +180,7 @@ class _BoardTile extends StatelessWidget {
                         child: CircleAvatar(
                           radius: 12,
                           backgroundColor: Colors.black45,
-                          child: Icon(
+                          child: AppIcon(
                             Icons.group_rounded,
                             size: 14,
                             color: Colors.white,
@@ -212,7 +214,7 @@ class _BoardTile extends StatelessWidget {
                           board.id,
                           board.displayTitle,
                         ),
-                        icon: Icon(
+                        icon: AppIcon(
                           Icons.edit_outlined,
                           size: 17,
                           color: scheme.onSurfaceVariant,
@@ -300,17 +302,17 @@ class _TodoBoardFormState extends State<TodoBoardForm> {
           ).copyWith(labelText: 'Название доски'),
         ),
         const SizedBox(height: 14),
-        SegmentedButton<bool>(
+        AppSegmentedControl<bool>(
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(
               value: false,
-              icon: Icon(Icons.lock_outline_rounded, size: 18),
+              icon: AppIcon(Icons.lock_outline_rounded, size: 18),
               label: Text('Личная'),
             ),
             ButtonSegment(
               value: true,
-              icon: Icon(Icons.group_outlined, size: 18),
+              icon: AppIcon(Icons.group_outlined, size: 18),
               label: Text('Общая'),
             ),
           ],
@@ -335,7 +337,7 @@ class _TodoBoardFormState extends State<TodoBoardForm> {
               if (!_members.remove(id)) _members.add(id);
             }),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: _instant,
             onChanged: (v) => setState(() => _instant = v),

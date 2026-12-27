@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -38,11 +40,13 @@ class TtInvoiceCreatePage extends StatefulWidget {
     required this.invoices,
     required this.reports,
     this.today,
+    this.preset,
   });
 
   final TtInvoicesRepository invoices;
   final TtReportsRepository reports;
   final DateTime? today;
+  final TtInvoicePreset? preset;
 
   @override
   State<TtInvoiceCreatePage> createState() => _TtInvoiceCreatePageState();
@@ -53,6 +57,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
     invoices: widget.invoices,
     reports: widget.reports,
     today: widget.today ?? DateTime.now(),
+    preset: widget.preset,
   );
   final _number = TextEditingController();
   final _fee = TextEditingController();
@@ -179,7 +184,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
       if (state.project != null) ...[
         gap,
         _period(state),
-        if (state.unpaid.isNotEmpty) ...[gap, _UnpaidNotice(state.unpaid)],
+        if (state.unpaid.isNotEmpty) ...[gap, TtUnpaidNotice(state.unpaid)],
         gap,
         if (state.loadingLines)
           const TtLoadingBlock()
@@ -264,7 +269,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
 
   Future<void> _pickPeriod(TtInvoiceCreateState state) async {
     final from = ttParseIsoDate(state.periodFrom) ?? _cubit.today;
-    final range = await showDateRangePicker(
+    final range = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(_cubit.today.year + 1, 12, 31),
@@ -315,13 +320,13 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
               ),
             ),
           if (!always)
-            _Toggle(
+            TtToggle(
               title: 'Этот счёт — без всех подписей',
               hint: 'Разово, настройки проекта не меняются',
               value: state.skipOnce,
               onChanged: busy ? null : _cubit.setSkipOnce,
             ),
-          _Toggle(
+          TtToggle(
             title: 'Проекту не нужны подписи партнёров',
             hint: 'Сохранится в проекте для всех будущих счетов',
             value: always,
@@ -403,7 +408,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Toggle(
+        TtToggle(
           title: 'Выставить свою сумму',
           hint: 'Отмеченное время закроется, а в счёт попадут ваши пункты',
           value: state.ownAmount,
@@ -411,7 +416,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
         ),
         if (state.ownAmount) ..._ownAmount(state),
         if (!state.ownAmount) ...[
-          _Toggle(
+          TtToggle(
             title: 'Добавить фиксированную сумму',
             hint: 'Отдельной строкой вместе с часами',
             value: state.withExtraFee,
@@ -470,7 +475,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
                     onPressed: () => _removeService(service),
                     visualDensity: VisualDensity.compact,
                     tooltip: 'Удалить пункт',
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: const AppIcon(Icons.close_rounded, size: 18),
                   ),
               ],
             ),
@@ -492,7 +497,7 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
     OutlinedButton.icon(
       onPressed: () => setState(() => _services.add(_ServiceFields())),
       style: appButtonStyle,
-      icon: const Icon(Icons.add_rounded, size: 19),
+      icon: const AppIcon(Icons.add_rounded, size: 19),
       label: const Text('Добавить пункт'),
     ),
     const SizedBox(height: 10),
@@ -524,126 +529,13 @@ class _TtInvoiceCreatePageState extends State<TtInvoiceCreatePage> {
     return expenses == null ? '$amount + расходы' : amount;
   }
 
-  Widget _footer(TtInvoiceCreateState state) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([
-                    _fee,
-                    for (final s in _services) s.amount,
-                  ]),
-                  builder: (context, _) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const AppHint('Итого'),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _total(state),
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: scheme.onSurface,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                flex: 2,
-                child: FilledButton(
-                  onPressed: state.submitting || state.loadingLines
-                      ? null
-                      : _submit,
-                  style: appButtonStyle.merge(
-                    FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                  ),
-                  child: state.submitting
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Создать счёт',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Toggle extends StatelessWidget {
-  const _Toggle({
-    required this.title,
-    required this.hint,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String title;
-  final String hint;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-    contentPadding: EdgeInsets.zero,
-    value: value,
-    onChanged: onChanged,
-    title: Text(
-      title,
-      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-    ),
-    subtitle: AppHint(hint),
-  );
-}
-
-class _UnpaidNotice extends StatelessWidget {
-  const _UnpaidNotice(this.expenses);
-
-  static const _limit = 5;
-
-  final List<TtBlockingExpense> expenses;
-
-  @override
-  Widget build(BuildContext context) => TtNotice(
-    color: ttReportRed,
-    icon: Icons.block_rounded,
-    title: 'Сначала закройте расходы проекта: ${expenses.length}',
-    text: [
-      'Счёт нельзя создать, пока возмещаемые расходы не оплачены.',
-      for (final e in expenses.take(_limit))
-        '• ${e.id}, ${ttExpenseStatusLabel(e.status)}'
-            '${e.description.isEmpty ? '' : ' — ${e.description}'}'
-            ', ${ttFormatMoney(e.amountUzs, 'UZS')}',
-      if (expenses.length > _limit) '… и ещё ${expenses.length - _limit}',
-    ].join('\n'),
-    action: OutlinedButton(
-      onPressed: () => context.push(AppRoutes.expenses),
-      style: appButtonStyle,
-      child: const Text('Открыть расходы'),
+  Widget _footer(TtInvoiceCreateState state) => TtInvoiceFooter(
+    label: 'Создать счёт',
+    busy: state.submitting,
+    onPressed: state.loadingLines ? null : _submit,
+    total: ListenableBuilder(
+      listenable: Listenable.merge([_fee, for (final s in _services) s.amount]),
+      builder: (context, _) => TtTotalText(_total(state)),
     ),
   );
 }
@@ -702,7 +594,7 @@ class _PickerState extends State<_Picker> {
         children: [
           Row(
             children: [
-              Checkbox(
+              Checkbox.adaptive(
                 tristate: true,
                 value: all ? true : (count == 0 ? false : null),
                 onChanged: (_) => widget.onAll(!all),
@@ -732,7 +624,7 @@ class _PickerState extends State<_Picker> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Checkbox(
+                  Checkbox.adaptive(
                     value: widget.picked.contains(row.id),
                     onChanged: (_) => widget.onToggle(row.id),
                   ),

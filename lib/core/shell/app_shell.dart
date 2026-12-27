@@ -155,17 +155,21 @@ String _titleForLocation(String location, User? user, {bool loading = false}) {
   if (location == AppRoutes.home || location == '/') {
     return 'Kosta Legal';
   }
-  if (location == AppRoutes.kostaLegalAi ||
-      location.startsWith('${AppRoutes.kostaLegalAi}/')) {
-    return 'Kosta Legal AI';
-  }
 
   if (location == AppRoutes.timeTracking) return 'Время';
+  if (location == AppRoutes.timeTrackingNewProject) return 'Новый проект';
+  if (location.startsWith('${AppRoutes.timeTracking}/project/')) {
+    return location.endsWith('/duplicates') ? 'Дубликаты записей' : 'Проект';
+  }
   if (location == AppRoutes.timeTrackingNewInvoice) return 'Новый счёт';
+  if (location == AppRoutes.timeTrackingCombinedInvoice) return 'Общий счёт';
   if (location.startsWith('${AppRoutes.timeTrackingInvoices}/')) return 'Счёт';
   if (location == AppRoutes.accountingInvoices) return 'Инвойсы';
   if (location == AppRoutes.accountingCard) return 'Корпоративная карта';
-  if (location == AppRoutes.accountingReport) return 'Отчётность';
+  if (location == AppRoutes.accountingReport ||
+      location == AppRoutes.expensesReport) {
+    return 'Отчётность';
+  }
 
   for (final item in getVisibleAppNavItems(user, loading: loading)) {
     if (navItemMatchesLocation(item, location)) return item.label;

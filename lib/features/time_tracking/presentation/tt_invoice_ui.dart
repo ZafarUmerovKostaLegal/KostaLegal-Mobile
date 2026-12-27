@@ -2,11 +2,17 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_routes.dart';
+import '../../../core/widgets/adaptive_controls.dart';
+import '../../../core/widgets/adaptive_pickers.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_search_sheet.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/entities/tt_invoice.dart';
+import '../domain/tt_invoice_logic.dart';
 import '../domain/tt_report_period.dart';
 import 'tt_report_ui.dart';
 
@@ -126,7 +132,7 @@ Future<String?> pickTtDate(
   final from = ttParseIsoDate(first) ?? DateTime(2000);
   final last = DateTime(2100, 12, 31);
   final start = ttParseIsoDate(initial) ?? DateTime.now();
-  final picked = await showDatePicker(
+  final picked = await showAppDatePicker(
     context: context,
     initialDate: start.isBefore(from) ? from : start,
     firstDate: from,
@@ -203,7 +209,7 @@ class TtInfoRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Flexible(
+          Expanded(
             child: Text(
               value,
               textAlign: TextAlign.end,
@@ -251,7 +257,7 @@ class TtNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: ink),
+          AppIcon(icon, size: 20, color: ink),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -278,6 +284,147 @@ class TtNotice extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class TtToggle extends StatelessWidget {
+  const TtToggle({
+    super.key,
+    required this.title,
+    required this.hint,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String hint;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+    contentPadding: EdgeInsets.zero,
+    value: value,
+    onChanged: onChanged,
+    title: Text(
+      title,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    ),
+    subtitle: AppHint(hint),
+  );
+}
+
+class TtUnpaidNotice extends StatelessWidget {
+  const TtUnpaidNotice(this.expenses, {super.key, this.project = ''});
+
+  static const _limit = 5;
+
+  final List<TtBlockingExpense> expenses;
+  final String project;
+
+  @override
+  Widget build(BuildContext context) => TtNotice(
+    color: ttReportRed,
+    icon: Icons.block_rounded,
+    title: project.isEmpty
+        ? 'Сначала закройте расходы проекта: ${expenses.length}'
+        : '$project: сначала закройте расходы (${expenses.length})',
+    text: [
+      'Счёт нельзя создать, пока возмещаемые расходы не оплачены.',
+      for (final e in expenses.take(_limit))
+        '• ${e.id}, ${ttExpenseStatusLabel(e.status)}'
+            '${e.description.isEmpty ? '' : ' — ${e.description}'}'
+            ', ${ttFormatMoney(e.amountUzs, 'UZS')}',
+      if (expenses.length > _limit) '… и ещё ${expenses.length - _limit}',
+    ].join('\n'),
+    action: OutlinedButton(
+      onPressed: () => context.push(AppRoutes.expenses),
+      style: appButtonStyle,
+      child: const Text('Открыть расходы'),
+    ),
+  );
+}
+
+class TtTotalText extends StatelessWidget {
+  const TtTotalText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+      color: Theme.of(context).colorScheme.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
+  );
+}
+
+class TtInvoiceFooter extends StatelessWidget {
+  const TtInvoiceFooter({
+    super.key,
+    required this.total,
+    required this.label,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final Widget total;
+  final String label;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const AppHint('Итого'),
+                    FittedBox(fit: BoxFit.scaleDown, child: total),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton(
+                  onPressed: busy ? null : onPressed,
+                  style: appButtonStyle.merge(
+                    FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  ),
+                  child: busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: AppSpinner(strokeWidth: 2),
+                        )
+                      : Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

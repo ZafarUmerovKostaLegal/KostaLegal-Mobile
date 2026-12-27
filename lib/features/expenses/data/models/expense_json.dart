@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_report.dart';
 
 List<Expense> decodeExpenseList(String body) {
   const message = 'Некорректный список расходов';
@@ -93,6 +94,8 @@ Object? _decode(String body, String message) {
 
 Expense parseExpense(Map<String, dynamic> json) {
   final createdBy = _asMap(json['createdBy']) ?? _asMap(json['created_by']);
+  final partner =
+      _asMap(json['partnerUser']) ?? _asMap(json['partner_user']) ?? const {};
   final project = _asMap(json['project']);
   final author =
       _str(createdBy ?? const {}, const [
@@ -148,8 +151,24 @@ Expense parseExpense(Map<String, dynamic> json) {
       'expenseCategoryId',
       'expense_category_id',
     ]),
+    authorEmail: _str(createdBy ?? const {}, _emailKeys),
+    partnerName: _str(partner, const [
+      'displayName',
+      'display_name',
+      'name',
+      'fullName',
+      'full_name',
+    ]),
+    partnerEmail: _str(partner, _emailKeys),
+    partnerUserId:
+        _int(json, const ['partnerUserId', 'partner_user_id']) ??
+        _int(partner, const ['id']),
+    businessPurpose: _str(json, const ['businessPurpose', 'business_purpose']),
+    createdAt: _date(json, const ['createdAt', 'created_at']),
   );
 }
+
+const _emailKeys = ['email', 'mail', 'userPrincipalName'];
 
 List<ExpenseCategoryOption> decodeExpenseCategories(String body) {
   final decoded = _decode(body, 'Некорректный список категорий');
@@ -253,4 +272,27 @@ double? _numOrNull(Map<String, dynamic> json, List<String> keys) {
 DateTime? _date(Map<String, dynamic> json, List<String> keys) {
   final raw = _str(json, keys);
   return raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+}
+
+ExpenseProjectLabels decodeExpenseProjectLabels(String body) {
+  final decoded = _decode(body, 'Некорректный список проектов');
+  final list = decoded is List
+      ? decoded
+      : decoded is Map && decoded['items'] is List
+      ? decoded['items'] as List
+      : const [];
+  final labels = <String, ExpenseProjectLabel>{};
+  for (final raw in list.whereType<Map>()) {
+    final row = Map<String, dynamic>.from(raw);
+    final id = _str(row, const ['id']);
+    if (id == null) continue;
+    labels[id] = ExpenseProjectLabel(
+      project: _str(row, const ['name']) ?? '',
+      client:
+          _str(row, const ['clientName', 'client_name']) ??
+          _str(_asMap(row['client']) ?? const {}, const ['name']) ??
+          '',
+    );
+  }
+  return labels;
 }

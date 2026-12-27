@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../features/auth/domain/entities/user.dart';
+import '../../../features/notifications/presentation/widgets/notifications_bell.dart';
 import '../../constants/assets.dart';
 import '../../i18n/app_strings.dart';
 import '../../router/app_routes.dart';
@@ -130,15 +131,7 @@ class HeaderToolbarActions extends StatelessWidget {
             );
           },
         ),
-        HeaderActionButton(
-          icon: Icons.notifications_none_outlined,
-          tooltip: s.notifications,
-          onPressed: () {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(s.notificationsSoon)));
-          },
-        ),
+        const NotificationsBell(),
         const SizedBox(width: 4),
         HeaderUserMenu(user: user, loading: loading),
       ],

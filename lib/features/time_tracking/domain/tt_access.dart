@@ -6,6 +6,7 @@ enum TimeTrackingTab {
   timesheet,
   expenses,
   reports,
+  statistics,
   invoices,
   clients,
   projects,
@@ -69,6 +70,12 @@ bool canOverrideWeeklyLock(User? user) {
   return false;
 }
 
+bool canGrantEditUnlock(User? viewer, int targetId) =>
+    viewer != null &&
+    canOverrideWeeklyLock(viewer) &&
+    (viewer.id != targetId ||
+        canManageTimeManagerClients(viewer.role, viewer.position));
+
 List<TimeTrackingTab> getVisibleTimeTrackingTabs(User? user) {
   if (user == null) return const [];
   if (isScheduleOnlyAccount(user.email)) {
@@ -79,7 +86,9 @@ List<TimeTrackingTab> getVisibleTimeTrackingTabs(User? user) {
   if (hasFullTimeTrackingTabs(user)) {
     final all = [...kTimeTrackingAllTabs];
     if (!canViewTimeTrackingReports(user)) {
-      all.remove(TimeTrackingTab.reports);
+      all
+        ..remove(TimeTrackingTab.reports)
+        ..remove(TimeTrackingTab.statistics);
     }
     if (!canManageInvoices(user)) all.remove(TimeTrackingTab.invoices);
     return all;
@@ -95,6 +104,8 @@ String timeTrackingTabLabel(TimeTrackingTab tab) {
       return 'Расходы';
     case TimeTrackingTab.reports:
       return 'Отчёты';
+    case TimeTrackingTab.statistics:
+      return 'Статистика';
     case TimeTrackingTab.invoices:
       return 'Счета';
     case TimeTrackingTab.clients:

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/equipment_score.dart';
 import '../../domain/inventory_models.dart';
 import '../../domain/laptop_ram.dart';
@@ -81,7 +82,7 @@ class InventoryItemTile extends StatelessWidget {
                         const SizedBox(height: 3),
                         Row(
                           children: [
-                            Icon(
+                            AppIcon(
                               assigned
                                   ? Icons.person_rounded
                                   : Icons.person_off_outlined,
@@ -124,7 +125,7 @@ class InventoryItemTile extends StatelessWidget {
                           if (item.description.trim().isNotEmpty)
                             Tooltip(
                               message: 'Есть заметки',
-                              child: Icon(
+                              child: AppIcon(
                                 Icons.sticky_note_2_outlined,
                                 size: 16,
                                 color: scheme.onSurfaceVariant,

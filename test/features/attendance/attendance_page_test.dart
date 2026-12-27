@@ -11,14 +11,14 @@ import 'package:kosta_legal/features/auth/presentation/bloc/auth_state.dart';
 import 'attendance_bloc_test.dart';
 
 class _Authenticated extends Cubit<AuthState> implements AuthBloc {
-  _Authenticated()
+  _Authenticated([String role = 'администратор'])
     : super(
-        const AuthAuthenticated(
+        AuthAuthenticated(
           User(
             id: 5,
             email: 'admin@example.test',
             displayName: 'Admin',
-            role: 'администратор',
+            role: role,
           ),
         ),
       );
@@ -28,6 +28,55 @@ class _Authenticated extends Cubit<AuthState> implements AuthBloc {
 }
 
 void main() {
+  testWidgets('an office manager only views and explains their own row', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(430, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = FakeAttendance()
+      ..rows = [
+        lateRow,
+        row(
+          'Mine',
+          status: AttendanceStatus.late,
+          appUserId: 5,
+          first: DateTime(2026, 1, 2, 9, 50),
+        ),
+      ];
+    final bloc = AttendanceBloc(
+      repository: repo,
+      today: () => day,
+      now: () => DateTime(2026, 1, 2, 20),
+    );
+    final auth = _Authenticated('Офис менеджер');
+    addTearDown(bloc.close);
+    addTearDown(auth.close);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: auth),
+          BlocProvider<AttendanceBloc>.value(value: bloc),
+        ],
+        child: const MaterialApp(home: Scaffold(body: AttendancePage())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Настройки рабочего дня'), findsNothing);
+
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Опоздал'), findsOneWidget);
+    expect(find.text('Загрузить объяснительную'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mine'));
+    await tester.pumpAndSettle();
+    expect(find.text('Загрузить объяснительную'), findsOneWidget);
+  });
+
   testWidgets('day, filters, details sheet and month summary', (tester) async {
     tester.view
       ..physicalSize = const Size(430, 1400)

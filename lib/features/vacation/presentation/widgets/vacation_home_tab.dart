@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/vacation_models.dart';
@@ -27,7 +28,7 @@ class VacationHomeTab extends StatelessWidget {
     final awaitingMe = state.awaitingMe.length;
     final recent = state.mine.take(3).toList();
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -56,7 +57,7 @@ class VacationHomeTab extends StatelessWidget {
             VacationCard(
               child: Row(
                 children: [
-                  Icon(
+                  AppIcon(
                     Icons.wb_sunny_outlined,
                     color: Theme.of(context).colorScheme.outline,
                   ),
@@ -114,7 +115,7 @@ class VacationHomeTab extends StatelessWidget {
             onTap: () => showVacationPolicySheet(context),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   Icons.menu_book_outlined,
                   color: Theme.of(context).colorScheme.primary,
                 ),
@@ -134,7 +135,7 @@ class VacationHomeTab extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                const AppIcon(Icons.chevron_right_rounded),
               ],
             ),
           ),
@@ -159,7 +160,7 @@ class _InboxBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Icon(Icons.how_to_reg_outlined, color: color),
+          AppIcon(Icons.how_to_reg_outlined, color: color),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -168,7 +169,7 @@ class _InboxBanner extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: color),
+          AppIcon(Icons.chevron_right_rounded, color: color),
         ],
       ),
     );
@@ -295,7 +296,7 @@ class _BalanceCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    AppIcon(
                       Icons.info_outline_rounded,
                       size: 18,
                       color: context.readableInk(violet),
@@ -323,7 +324,7 @@ class _BalanceCard extends StatelessWidget {
               ),
             ),
             onPressed: onPlan,
-            icon: const Icon(Icons.beach_access_rounded),
+            icon: const AppIcon(Icons.beach_access_rounded),
             label: const Text('Запланировать отпуск'),
           ),
         ],
@@ -494,7 +495,7 @@ class _TeamToday extends StatelessWidget {
       child: Row(
         children: [
           if (n == 0)
-            Icon(
+            AppIcon(
               Icons.groups_rounded,
               color: toneColor(LeaveTone.positive),
               size: 28,
@@ -554,7 +555,7 @@ class _TeamToday extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: scheme.outline),
+          AppIcon(Icons.chevron_right_rounded, color: scheme.outline),
         ],
       ),
     );

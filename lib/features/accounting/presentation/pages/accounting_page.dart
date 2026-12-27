@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -181,7 +182,7 @@ class _HubTile extends StatelessWidget {
                       : scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
+                child: AppIcon(
                   icon,
                   color: muted
                       ? scheme.onSurfaceVariant
@@ -223,7 +224,10 @@ class _HubTile extends StatelessWidget {
                 ),
               ],
               const SizedBox(width: 4),
-              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+              AppIcon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),

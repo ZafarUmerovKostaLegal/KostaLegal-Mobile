@@ -17,6 +17,7 @@ void main() {
   group('доступ', () {
     test('править технику могут четыре роли, как в вебе', () {
       for (final role in [
+        'Главный администратор',
         'Администратор',
         'IT отдел',
         'Партнёр',
@@ -32,6 +33,10 @@ void main() {
 
     test('категориями управляют администратор и IT отдел', () {
       expect(InventoryAccess.forRole('IT отдел').canManageCategories, isTrue);
+      expect(
+        InventoryAccess.forRole('Главный администратор').canManageCategories,
+        isTrue,
+      );
       expect(
         InventoryAccess.forRole('Администратор').canManageCategories,
         isTrue,

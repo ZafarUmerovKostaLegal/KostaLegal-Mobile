@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/auth/org_roles.dart';
 import 'entities/expense.dart';
 import 'entities/expense_sections.dart';
 
@@ -19,6 +20,8 @@ class ExpenseViewer extends Equatable {
   final String? position;
 
   bool get canModerate => ExpenseAccess.canModerate(role, position);
+
+  bool get isViewOnly => ExpenseAccess.isViewOnlyManager(role, position);
 
   bool get isPaymentConfirmer =>
       isExpensePaymentConfirmer(email, displayName: displayName);
@@ -84,14 +87,46 @@ List<ExpenseAction> allowedExpenseActions(Expense e, ExpenseViewer viewer) {
         !blockedForOwn) ...[
       ExpenseAction.approve,
       ExpenseAction.reject,
+      ExpenseAction.revise,
     ],
     if (e.status == ExpenseStatus.approved &&
         !blockedForOwn &&
         canConfirmExpensePayout(e, viewer))
       ExpenseAction.pay,
-    if (author && !_withdrawForbidden.contains(e.status))
+    if (e.status == ExpenseStatus.paid &&
+        !blockedForOwn &&
+        canConfirmExpensePayout(e, viewer))
+      ExpenseAction.unpay,
+    if (e.status == ExpenseStatus.approved &&
+        !blockedForOwn &&
+        viewer.canModerate)
+      ExpenseAction.unapprove,
+    if (author && !viewer.isViewOnly && !_withdrawForbidden.contains(e.status))
       ExpenseAction.withdraw,
   ];
+}
+
+bool canEditExpense(Expense e, ExpenseViewer viewer) =>
+    (e.status == ExpenseStatus.draft ||
+        e.status == ExpenseStatus.revisionRequired) &&
+    (viewer.canModerate || isExpenseAuthor(e, viewer));
+
+const _authorDeletable = {
+  ExpenseStatus.draft,
+  ExpenseStatus.revisionRequired,
+  ExpenseStatus.pendingApproval,
+  ExpenseStatus.withdrawn,
+  ExpenseStatus.rejected,
+};
+
+bool canDeleteExpense(Expense e, ExpenseViewer viewer) {
+  if (canAccessAdminOnlyModules(viewer.role)) return true;
+  if (viewer.canModerate) {
+    return e.status != ExpenseStatus.paid && e.status != ExpenseStatus.closed;
+  }
+  if (!isExpenseAuthor(e, viewer)) return false;
+  if (viewer.isViewOnly) return e.status == ExpenseStatus.draft;
+  return _authorDeletable.contains(e.status);
 }
 
 bool showOwnPendingModerationHint(Expense e, ExpenseViewer viewer) {

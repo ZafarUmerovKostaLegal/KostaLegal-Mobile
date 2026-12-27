@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/invoice_registry.dart';
 import '../accounting_ui.dart';
@@ -80,7 +82,7 @@ class _MultiSelectState extends State<_MultiSelect> {
                 decoration: accountingFieldDecoration(
                   context,
                   hint: 'Поиск…',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
                 ),
               ),
             ),
@@ -102,7 +104,7 @@ class _MultiSelectState extends State<_MultiSelect> {
                       final on = _selected.contains(o);
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 1),
-                        child: CheckboxListTile(
+                        child: CheckboxListTile.adaptive(
                           value: on,
                           dense: true,
                           selected: on,
@@ -197,7 +199,7 @@ class _PeriodSheetState extends State<_PeriodSheet> {
 
   Future<void> _pickRange() async {
     final now = DateTime.now();
-    final range = await showDateRangePicker(
+    final range = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2018),
       lastDate: DateTime(now.year + 2, 12, 31),
@@ -255,7 +257,7 @@ class _PeriodSheetState extends State<_PeriodSheet> {
             decoration: accountingFieldDecoration(
               context,
               hint: 'Номер инвойса или №',
-              prefixIcon: const Icon(Icons.tag_rounded, size: 20),
+              prefixIcon: const AppIcon(Icons.tag_rounded, size: 20),
             ),
           ),
           AccountingFieldLabel(
@@ -285,7 +287,7 @@ class _PeriodSheetState extends State<_PeriodSheet> {
               child: InputDecorator(
                 decoration: accountingFieldDecoration(
                   context,
-                  suffixIcon: Icon(
+                  suffixIcon: AppIcon(
                     Icons.calendar_today_outlined,
                     size: 18,
                     color: scheme.onSurfaceVariant,

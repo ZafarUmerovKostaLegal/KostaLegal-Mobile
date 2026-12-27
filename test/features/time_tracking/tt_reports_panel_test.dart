@@ -76,6 +76,27 @@ void main() {
           ),
         ),
         GoRoute(
+          path: AppRoutes.timeTrackingNewInvoice,
+          builder: (context, state) => Scaffold(
+            body: Column(
+              children: [
+                Text('новый ${state.uri.queryParameters.values.join(' ')}'),
+                TextButton(
+                  onPressed: () => context.pop('inv9'),
+                  child: const Text('готово'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '${AppRoutes.timeTrackingInvoices}/:id',
+          builder: (_, state) => Scaffold(
+            appBar: AppBar(),
+            body: Text('счёт ${state.pathParameters['id']}'),
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.timeTrackingReportPreview,
           builder: (_, state) => Scaffold(
             appBar: AppBar(),
@@ -312,6 +333,73 @@ void main() {
       await tester.tap(find.byTooltip('Сохранить'));
       await tester.pumpAndSettle();
       expect(reports.calls.last, startsWith('edit a'));
+    });
+
+    testWidgets('archive folds reports into months', (tester) async {
+      reports.confirmed = [
+        for (final (id, name, to) in [
+          ('a', 'Сделка Альфа', '2026-11-30'),
+          ('b', 'Спор Бета', '2025-03-31'),
+        ])
+          confirmation(
+            id,
+            name: name,
+            to: to,
+            status: 'fully_confirmed',
+            signed: const [3],
+            waiting: const [],
+          ),
+      ];
+      await pump(tester);
+      await openSection(tester, 'Подтверждённые');
+      await tapText(tester, 'Архив по месяцам');
+      expect(find.text('2025'), findsOneWidget);
+      expect(find.text('Спор Бета'), findsNothing);
+      await tapText(tester, 'Март');
+      expect(find.text('Спор Бета'), findsOneWidget);
+      expect(find.text('Сделка Альфа'), findsNothing);
+      await tapText(tester, 'Март');
+      expect(find.text('Спор Бета'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'альфа');
+      await tester.pumpAndSettle();
+      expect(find.text('Сделка Альфа'), findsOneWidget);
+      expect(find.text('Март'), findsNothing);
+    });
+
+    testWidgets('menu opens the history and the invoice', (tester) async {
+      reports.confirmed = [
+        for (final (id, invoice) in [('a', ''), ('b', 'inv7')])
+          confirmation(
+            id,
+            status: 'fully_confirmed',
+            signed: const [3],
+            waiting: const [],
+            invoiceId: invoice,
+          ),
+      ];
+      await pump(tester);
+      await openSection(tester, 'Подтверждённые');
+      await tester.tap(find.byTooltip('Действия').first);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'История проверки');
+      expect(reports.calls, ['history a']);
+      expect(find.text('Событий пока нет'), findsOneWidget);
+      await tester.tapAt(const Offset(200, 10));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Действия').first);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Создать счёт');
+      expect(find.text('новый p1 2026-12-01 2026-12-31'), findsOneWidget);
+      await tapText(tester, 'готово');
+      expect(find.text('счёт inv9'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Действия').last);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Открыть счёт');
+      expect(find.text('счёт inv7'), findsOneWidget);
     });
 
     testWidgets('revokes a signature of a confirmed report', (tester) async {

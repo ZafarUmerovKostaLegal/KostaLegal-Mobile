@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../domain/inventory_logic.dart';
 import '../../domain/inventory_models.dart';
@@ -65,7 +66,7 @@ class _PersonTile extends StatelessWidget {
               style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
             ),
       trailing: selected
-          ? Icon(Icons.check_rounded, color: scheme.primary)
+          ? AppIcon(Icons.check_rounded, color: scheme.primary)
           : null,
       onTap: onTap,
     );

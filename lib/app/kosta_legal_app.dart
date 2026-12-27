@@ -13,10 +13,12 @@ import '../core/router/app_routes.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/system_ui.dart';
 import '../core/theme/theme_controller.dart';
+import '../core/widgets/app_scroll_behavior.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/bloc/auth_state.dart';
 import '../features/kosta_daily/presentation/chat_unread_controller.dart';
 import '../features/kosta_daily/presentation/settings/chat_settings_cubit.dart';
+import '../features/notifications/presentation/bloc/notifications_cubit.dart';
 import '../features/time_tracking/presentation/tt_global_timer_controller.dart';
 import '../features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import '../features/time_tracking/presentation/tt_timer_pip_service.dart';
@@ -35,6 +37,7 @@ class KostaLegalApp extends StatefulWidget {
     required this.pipService,
     required this.chatSettings,
     required this.chatUnread,
+    required this.inbox,
     required this.startNotifications,
     required this.stopNotifications,
     required this.setNotificationRouteHandler,
@@ -50,6 +53,7 @@ class KostaLegalApp extends StatefulWidget {
   final TtTimerPipService pipService;
   final ChatSettingsCubit chatSettings;
   final ChatUnreadController chatUnread;
+  final NotificationsCubit inbox;
   final Future<void> Function(int userId) startNotifications;
 
   final Future<void> Function({bool signedOut}) stopNotifications;
@@ -84,9 +88,11 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
     if (state is AuthAuthenticated) {
       unawaited(widget.startNotifications(state.user.id));
       unawaited(widget.chatUnread.start());
+      unawaited(widget.inbox.start(state.user));
       unawaited(widget.globalTimer.bindUser(state.user.id));
     } else if (state is AuthUnauthenticated || state is AuthFailureState) {
       unawaited(widget.stopNotifications(signedOut: true));
+      unawaited(widget.inbox.stop());
       unawaited(widget.globalTimer.bindUser(null));
     }
   }
@@ -117,6 +123,7 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
         providers: [
           BlocProvider.value(value: widget.authBloc),
           BlocProvider.value(value: widget.chatSettings),
+          BlocProvider.value(value: widget.inbox),
         ],
         child: ListenableBuilder(
           listenable: _settings,
@@ -130,6 +137,7 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
               child: MaterialApp.router(
                 title: 'Kosta Legal',
                 debugShowCheckedModeBanner: false,
+                scrollBehavior: const AppScrollBehavior(),
                 theme: AppTheme.light,
                 darkTheme: AppTheme.dark,
                 themeMode: locked ? ThemeMode.dark : mode,

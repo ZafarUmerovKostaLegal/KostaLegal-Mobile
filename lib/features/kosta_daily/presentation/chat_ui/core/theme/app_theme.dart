@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../../core/theme/cupertino_theme.dart';
+import '../../../../../../core/platform/app_platform.dart';
 import '../adaptive.dart';
 
 @immutable
@@ -64,7 +66,7 @@ class ChatColors extends ThemeExtension<ChatColors> {
 abstract final class AppTheme {
   static const Color navy = Color(0xFF1F3A5F);
 
-  static const double radius = 10;
+  static double get radius => AppPlatform.isCupertino ? 20 : 10;
 
   static ThemeData light([Color accent = navy]) =>
       _build(Brightness.light, accent);
@@ -130,7 +132,7 @@ abstract final class AppTheme {
       borderRadius: BorderRadius.circular(radius),
     );
 
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
@@ -202,5 +204,7 @@ abstract final class AppTheme {
       ),
       extensions: [chat],
     );
+    if (!AppPlatform.isCupertino) return theme;
+    return CupertinoAppTheme.shape(theme);
   }
 }

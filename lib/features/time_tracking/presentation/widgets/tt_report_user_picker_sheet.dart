@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_report_models.dart';
@@ -110,7 +111,7 @@ class _TtReportUserPickerSheetState extends State<TtReportUserPickerSheet> {
                             : user.email,
                         selected: _selected.contains(user.id),
                         trailing: _many
-                            ? Icon(
+                            ? AppIcon(
                                 _selected.contains(user.id)
                                     ? Icons.check_circle_rounded
                                     : Icons.circle_outlined,

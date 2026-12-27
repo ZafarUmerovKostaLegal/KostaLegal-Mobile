@@ -42,7 +42,7 @@ class _MemoryTimerRepo implements TimeTrackingRepository {
   }) => Future.value(const Right(null));
 
   @override
-  Future<Either<Failure, void>> grantEditUnlock({
+  Future<Either<Failure, DateTime?>> grantEditUnlock({
     required int authUserId,
     required String workDate,
   }) => Future.value(const Right(null));

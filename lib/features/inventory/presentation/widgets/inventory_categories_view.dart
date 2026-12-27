@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/inventory_logic.dart';
@@ -130,7 +132,7 @@ class _InventoryCategoriesViewState extends State<InventoryCategoriesView> {
   Widget _list(BuildContext context, InventoryState state) {
     final gutter = PageInsets.gutterOf(context);
     final error = state.categoriesError;
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: context.inventory.load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -147,7 +149,7 @@ class _InventoryCategoriesViewState extends State<InventoryCategoriesView> {
             state.loadingCategories
                 ? const Padding(
                     padding: EdgeInsets.only(top: 72),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: AppSpinner()),
                   )
                 : AppEmptyState(
                     icon: Icons.category_outlined,
@@ -251,7 +253,7 @@ class _CategoryTile extends StatelessWidget {
               IconButton(
                 onPressed: onMenu,
                 tooltip: 'Действия с категорией',
-                icon: Icon(
+                icon: AppIcon(
                   Icons.more_vert_rounded,
                   size: 21,
                   color: scheme.onSurfaceVariant,

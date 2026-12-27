@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
@@ -107,7 +109,7 @@ class _TimesheetPageState extends State<TimesheetPage>
   }
 
   Future<void> _pickDate(TimesheetReady state) async {
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: state.anchorDate,
       firstDate: DateTime(2020),
@@ -306,7 +308,7 @@ class _TimesheetPageState extends State<TimesheetPage>
         },
         builder: (context, state) {
           if (state is TimesheetLoading || state is TimesheetInitial) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppSpinner());
           }
           if (state is TimesheetFailure) {
             return _ErrorBody(
@@ -319,7 +321,7 @@ class _TimesheetPageState extends State<TimesheetPage>
           }
           final auth = context.watch<AuthBloc>().state;
           if (auth is! AuthAuthenticated || auth.user.id != state.authUserId) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppSpinner());
           }
           final bloc = context.read<TimesheetBloc>();
           if (state.viewMode == TimesheetViewMode.calendar ||
@@ -354,6 +356,8 @@ class _TimesheetPageState extends State<TimesheetPage>
             onEdit: (entry) => _openEditor(context, state, entry: entry),
             onDelete: (entry) => bloc.add(TimesheetEntryDeleted(entry.id)),
             onStartTimer: (entry) => _onStartFromEntry(context, state, entry),
+            onUnlocked: () =>
+                bloc.add(TimesheetDayUnlocked(state.activeDayYmd)),
             outlook: _outlook,
             onAddFromOutlook: (event, day) =>
                 _openFromOutlook(context, state, event, day),

@@ -1,3 +1,4 @@
+import '../entities/tt_combined_invoice.dart';
 import '../entities/tt_invoice.dart';
 import '../entities/tt_report_models.dart';
 
@@ -13,6 +14,12 @@ abstract interface class TtInvoicesRepository {
   Future<TtInvoice> getInvoice(String id);
 
   Future<TtInvoice> create(TtInvoiceDraft draft);
+
+  Future<TtInvoice> createCombined(CombinedDraft draft);
+
+  Future<void> saveCombinedReport(String id, CombinedReport report);
+
+  Future<List<CombinedStaff>> staff();
 
   Future<void> edit(String id, TtInvoiceEdit edit);
 

@@ -83,6 +83,8 @@ class _Api implements ApiClient {
     String? fileField,
     String? filePath,
     String? fileName,
+    List<ApiFile> files = const [],
+    List<ApiContent> contents = const [],
     Duration timeout = const Duration(seconds: 60),
   }) async {
     uploads.add((method, path, fields, fileField, filePath, fileName));

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../widgets/app_icon.dart';
 import '../../../features/auth/domain/entities/user.dart';
 import '../../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../../features/auth/presentation/bloc/auth_event.dart';
 import '../../i18n/app_strings.dart';
+import '../../platform/app_platform.dart';
+import '../../widgets/liquid_glass.dart';
 import '../../locale/app_locale_controller.dart';
 import '../../widgets/app_sheet.dart';
 
@@ -182,11 +185,13 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
                 followerAnchor: Alignment.topRight,
                 offset: const Offset(0, 8),
                 child: FadeTransition(
-                  opacity: _fade,
+                  opacity: AppPlatform.isCupertino
+                      ? kAlwaysCompleteAnimation
+                      : _fade,
                   child: SlideTransition(
                     position: _slide,
                     child: ScaleTransition(
-                      scale: _scale,
+                      scale: AppPlatform.isCupertino ? _fade : _scale,
                       alignment: Alignment.topRight,
                       child: _UserMenuPanel(
                         fullName: fullName,
@@ -214,17 +219,19 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
                 curve: Curves.easeOut,
                 constraints: const BoxConstraints(maxWidth: 200, minHeight: 44),
                 padding: EdgeInsets.fromLTRB(showText ? 6 : 4, 4, 8, 4),
-                decoration: BoxDecoration(
-                  color: highlighted
-                      ? scheme.onSurface.withValues(alpha: 0.03)
-                      : scheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(
-                      alpha: highlighted ? 0.95 : 0.75,
-                    ),
-                  ),
-                ),
+                decoration: AppPlatform.isCupertino
+                    ? null
+                    : BoxDecoration(
+                        color: highlighted
+                            ? scheme.onSurface.withValues(alpha: 0.03)
+                            : scheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: scheme.outlineVariant.withValues(
+                            alpha: highlighted ? 0.95 : 0.75,
+                          ),
+                        ),
+                      ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -267,7 +274,7 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: const Duration(milliseconds: 180),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.expand_more_rounded,
                         size: 18,
                         color: scheme.onSurfaceVariant,
@@ -282,6 +289,18 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
       ),
     );
   }
+}
+
+class _MenuSurface extends StatelessWidget {
+  const _MenuSurface({required this.decoration, required this.child});
+
+  final BoxDecoration decoration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppPlatform.isCupertino
+      ? LiquidGlass(radius: 26, style: LiquidGlassStyle.thick, child: child)
+      : DecoratedBox(decoration: decoration, child: child);
 }
 
 class _UserMenuPanel extends StatelessWidget {
@@ -311,7 +330,7 @@ class _UserMenuPanel extends StatelessWidget {
       color: Colors.transparent,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 248, maxWidth: 280),
-        child: DecoratedBox(
+        child: _MenuSurface(
           decoration: BoxDecoration(
             color: scheme.surface,
             borderRadius: BorderRadius.circular(16),
@@ -476,7 +495,7 @@ class _LogoutRowState extends State<_LogoutRow> {
           ),
           child: Row(
             children: [
-              Icon(Icons.logout_rounded, size: 18, color: danger),
+              AppIcon(Icons.logout_rounded, size: 18, color: danger),
               const SizedBox(width: 10),
               Text(
                 widget.label,
@@ -523,7 +542,7 @@ class _Avatar extends StatelessWidget {
                 color: scheme.primary,
               ),
             )
-          : Icon(
+          : AppIcon(
               Icons.person_outline,
               size: size * 0.55,
               color: scheme.onSurfaceVariant,

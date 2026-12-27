@@ -16,9 +16,6 @@ class AppStrings {
   String get themeLight => _en ? 'Light theme' : 'Светлая тема';
   String get themeDark => _en ? 'Dark theme' : 'Тёмная тема';
   String get notifications => _en ? 'Notifications' : 'Уведомления';
-  String get notificationsSoon => _en
-      ? 'Chat alerts appear as system notifications'
-      : 'Уведомления чата приходят как системные';
 
   String get language => _en ? 'Interface language' : 'Язык интерфейса';
   String get languageRu => _en ? 'Russian' : 'Русский';

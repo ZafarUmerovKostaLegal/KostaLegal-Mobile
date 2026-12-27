@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_icon.dart';
+import '../platform/app_platform.dart';
 import 'glass_surface.dart';
 
 const double kFloatingNavBarHeight = 64;
@@ -23,7 +25,7 @@ class FloatingNavItem {
   final int badgeCount;
 }
 
-class FloatingNavBar extends StatelessWidget {
+class FloatingNavBar extends StatefulWidget {
   const FloatingNavBar({
     super.key,
     required this.items,
@@ -35,9 +37,45 @@ class FloatingNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
+  @override
+  State<FloatingNavBar> createState() => _FloatingNavBarState();
+}
+
+class _FloatingNavBarState extends State<FloatingNavBar> {
+  double? _drag;
+
+  List<FloatingNavItem> get items => widget.items;
+  int get selectedIndex => widget.selectedIndex;
+
   void _select(int index) {
     HapticFeedback.selectionClick();
-    onSelected(index);
+    widget.onSelected(index);
+  }
+
+  void _onDrag(Offset position, double width) {
+    final slot = width / items.length;
+    final next = (position.dx / slot - 0.5).clamp(0.0, items.length - 1.0);
+    if (_drag?.round() != next.round()) HapticFeedback.selectionClick();
+    setState(() => _drag = next);
+  }
+
+  void _onDragEnd() {
+    final target = _drag?.round();
+    setState(() => _drag = null);
+    if (target != null && target != selectedIndex) widget.onSelected(target);
+  }
+
+  Widget _draggable(Widget child) {
+    if (!AppPlatform.isCupertino) return child;
+    return LayoutBuilder(
+      builder: (context, constraints) => GestureDetector(
+        onHorizontalDragUpdate: (details) =>
+            _onDrag(details.localPosition, constraints.maxWidth),
+        onHorizontalDragEnd: (_) => _onDragEnd(),
+        onHorizontalDragCancel: _onDragEnd,
+        child: child,
+      ),
+    );
   }
 
   @override
@@ -60,28 +98,32 @@ class FloatingNavBar extends StatelessWidget {
               height: kFloatingNavBarHeight,
               child: Padding(
                 padding: const EdgeInsets.all(_kInset),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: _Indicator(
-                        index: selectedIndex,
-                        count: items.length,
+                child: _draggable(
+                  Stack(
+                    children: [
+                      Positioned.fill(
+                        child: _Indicator(
+                          dragging: _drag != null,
+                          index: _drag ?? selectedIndex.toDouble(),
+                          count: items.length,
+                        ),
                       ),
-                    ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Expanded(
-                            child: _NavButton(
-                              item: items[i],
-                              selected: i == selectedIndex,
-                              onTap: () => _select(i),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < items.length; i++)
+                            Expanded(
+                              child: _NavButton(
+                                item: items[i],
+                                selected:
+                                    i == (_drag?.round() ?? selectedIndex),
+                                onTap: () => _select(i),
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -93,9 +135,14 @@ class FloatingNavBar extends StatelessWidget {
 }
 
 class _Indicator extends StatelessWidget {
-  const _Indicator({required this.index, required this.count});
+  const _Indicator({
+    required this.index,
+    required this.count,
+    required this.dragging,
+  });
 
-  final int index;
+  final double index;
+  final bool dragging;
   final int count;
 
   @override
@@ -103,8 +150,14 @@ class _Indicator extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedAlign(
-      duration: _kDuration,
-      curve: Curves.easeOutCubic,
+      duration: dragging
+          ? const Duration(milliseconds: 60)
+          : AppPlatform.isCupertino
+          ? const Duration(milliseconds: 420)
+          : _kDuration,
+      curve: AppPlatform.isCupertino && !dragging
+          ? Curves.easeOutBack
+          : Curves.easeOutCubic,
       alignment: AlignmentDirectional(-1 + 2 * index / (count - 1), 0),
       child: FractionallySizedBox(
         widthFactor: 1 / count,
@@ -113,15 +166,21 @@ class _Indicator extends StatelessWidget {
           duration: _kDuration,
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
-            borderRadius: BorderRadiusDirectional.horizontal(
-              start: Radius.circular(
-                index == 0 ? kFloatingNavBarHeight / 2 - _kInset : 20,
-              ),
-              end: Radius.circular(
-                index == count - 1 ? kFloatingNavBarHeight / 2 - _kInset : 20,
-              ),
-            ),
+            color: AppPlatform.isCupertino
+                ? scheme.onSurface.withValues(alpha: dark ? 0.14 : 0.07)
+                : scheme.primary.withValues(alpha: dark ? 0.20 : 0.10),
+            borderRadius: AppPlatform.isCupertino
+                ? BorderRadius.circular(kFloatingNavBarHeight / 2 - _kInset)
+                : BorderRadiusDirectional.horizontal(
+                    start: Radius.circular(
+                      index == 0 ? kFloatingNavBarHeight / 2 - _kInset : 20,
+                    ),
+                    end: Radius.circular(
+                      index == count - 1
+                          ? kFloatingNavBarHeight / 2 - _kInset
+                          : 20,
+                    ),
+                  ),
           ),
         ),
       ),
@@ -164,7 +223,7 @@ class _NavButton extends StatelessWidget {
                 textColor: scheme.onError,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
-                  child: Icon(
+                  child: AppIcon(
                     selected ? item.selectedIcon : item.icon,
                     key: ValueKey(selected),
                     size: 22,

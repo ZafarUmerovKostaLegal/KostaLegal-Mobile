@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../../core/widgets/adaptive_controls.dart';
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/files/file_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -99,7 +101,7 @@ class SettingsSectionPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: SegmentedButton<ThemeMode>(
+            child: AppSegmentedControl<ThemeMode>(
               showSelectedIcon: false,
               segments: const [
                 ButtonSegment(
@@ -145,7 +147,7 @@ class SettingsSectionPage extends StatelessWidget {
                           ),
                         ),
                         child: s.accentIndex == i
-                            ? const Icon(
+                            ? const AppIcon(
                                 Icons.check_rounded,
                                 color: Colors.white,
                                 size: 22,
@@ -167,7 +169,7 @@ class SettingsSectionPage extends StatelessWidget {
               const SizedBox(width: 20),
               const Text('А', style: TextStyle(fontSize: 14)),
               Expanded(
-                child: Slider(
+                child: Slider.adaptive(
                   value: s.textScale,
                   min: 0.85,
                   max: 1.4,
@@ -285,7 +287,7 @@ class SettingsSectionPage extends StatelessWidget {
             ListTile(
               title: Text(e.value),
               trailing: e.key == current
-                  ? const Icon(Icons.check_rounded, size: 24)
+                  ? const AppIcon(Icons.check_rounded, size: 24)
                   : null,
               onTap: () => cubit.set(K.lastSeen, e.key),
             ),
@@ -328,7 +330,7 @@ class SettingsSectionPage extends StatelessWidget {
         title: 'Сброс',
         children: [
           ListTile(
-            leading: Icon(
+            leading: AppIcon(
               Icons.settings_backup_restore_rounded,
               color: scheme.error,
             ),
@@ -414,7 +416,7 @@ class _ProfileFormState extends State<_ProfileForm> {
             ? TextCapitalization.words
             : TextCapitalization.none,
         decoration: InputDecoration(
-          icon: Icon(icon, size: 24),
+          icon: AppIcon(icon, size: 24),
           labelText: label,
           hintText: hint,
           border: InputBorder.none,
@@ -450,7 +452,7 @@ class _ProfileFormState extends State<_ProfileForm> {
                 bottom: 0,
                 child: IconButton.filled(
                   tooltip: 'Выбрать фото',
-                  icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                  icon: const AppIcon(Icons.photo_camera_outlined, size: 20),
                   onPressed: () async {
                     final file = await FileService.pickImage();
                     if (file != null) cubit.set(K.profileAvatar, file.path);
@@ -558,7 +560,7 @@ class _FoldersEditor extends StatelessWidget {
                     index: i,
                     child: const MouseRegion(
                       cursor: SystemMouseCursors.grab,
-                      child: Icon(Icons.drag_indicator_rounded, size: 25),
+                      child: AppIcon(Icons.drag_indicator_rounded, size: 25),
                     ),
                   ),
                   title: Text(order[i].label),

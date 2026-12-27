@@ -4,6 +4,7 @@ import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
 import '../../domain/entities/tt_report_models.dart';
+import '../../domain/entities/tt_review_event.dart';
 import '../../domain/repositories/tt_admin_repositories.dart';
 import 'tt_confirmations_parser.dart';
 import 'tt_reports_parser.dart';
@@ -150,6 +151,18 @@ class TtAdminGateway implements TtReportsRepository, TtOverviewRepository {
   @override
   Future<void> revokeSignature(String id, int partnerId) async {
     await _api.delete('${_confirmation(id)}/signatures/$partnerId');
+  }
+
+  @override
+  Future<List<TtReviewEvent>> listHistory(String id) async {
+    final response = await _api.get(
+      '${_confirmation(id)}/history',
+      allowErrorStatuses: const {404, 405},
+    );
+    if (response.statusCode >= 400) {
+      throw const ServerException('Сервер пока не отдаёт историю этого отчёта');
+    }
+    return parseTtReviewEvents(response.body);
   }
 
   @override

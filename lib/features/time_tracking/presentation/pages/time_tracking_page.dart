@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
+import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/tt_access.dart';
@@ -14,6 +15,7 @@ import '../panels/tt_expenses_tab.dart';
 import '../panels/tt_invoices_panel.dart';
 import '../panels/tt_projects_panel.dart';
 import '../panels/tt_reports_panel.dart';
+import '../panels/tt_statistics_panel.dart';
 import '../panels/tt_users_panel.dart';
 import '../settings/time_tracking_settings_panel.dart';
 import '../widgets/time_tracking_sections_sheet.dart';
@@ -26,6 +28,7 @@ const _kPrimaryTabs = [
 ];
 
 const _kMoreTabs = [
+  TimeTrackingTab.statistics,
   TimeTrackingTab.clients,
   TimeTrackingTab.projects,
   TimeTrackingTab.users,
@@ -119,6 +122,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
             activeTab,
             canManage: canManage,
             canOpenReports: tabs.contains(TimeTrackingTab.reports),
+            user: user,
           ),
         );
       },
@@ -157,6 +161,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
     TimeTrackingTab tab, {
     required bool canManage,
     required bool canOpenReports,
+    required User? user,
   }) {
     switch (tab) {
       case TimeTrackingTab.timesheet:
@@ -176,6 +181,13 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
             }
           },
         );
+      case TimeTrackingTab.statistics:
+        final deps = TimeTrackingRouteDependencies.of(context);
+        return TtStatisticsPanel(
+          repository: deps.statistics!,
+          tracking: deps.tracking,
+          userId: user?.id ?? 0,
+        );
       case TimeTrackingTab.invoices:
         return TtInvoicesPanel(
           onOpenReports: canOpenReports
@@ -183,11 +195,11 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
               : null,
         );
       case TimeTrackingTab.clients:
-        return const TtClientsPanel();
+        return TtClientsPanel(canManage: canManage);
       case TimeTrackingTab.projects:
-        return const TtProjectsPanel();
+        return TtProjectsPanel(canManage: canManage);
       case TimeTrackingTab.users:
-        return const TtUsersPanel();
+        return TtUsersPanel(viewer: user);
       case TimeTrackingTab.settings:
         return TimeTrackingSettingsPanel(canManage: canManage);
     }
@@ -227,6 +239,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
     TimeTrackingTab.timesheet => Icons.schedule_outlined,
     TimeTrackingTab.expenses => Icons.credit_card_outlined,
     TimeTrackingTab.reports => Icons.description_outlined,
+    TimeTrackingTab.statistics => Icons.insights_outlined,
     TimeTrackingTab.invoices => Icons.receipt_long_outlined,
     TimeTrackingTab.clients => Icons.business_outlined,
     TimeTrackingTab.projects => Icons.folder_outlined,

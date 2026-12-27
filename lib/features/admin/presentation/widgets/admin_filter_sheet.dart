@@ -56,7 +56,7 @@ class _FilterSheetState extends State<_FilterSheet> {
         _roleRow(null),
         for (final role in adminRoles) _roleRow(role),
         const AppSheetDivider(),
-        SwitchListTile(
+        SwitchListTile.adaptive(
           value: _archived,
           onChanged: (value) => setState(() => _archived = value),
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),

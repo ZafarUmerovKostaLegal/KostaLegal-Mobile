@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/app_icon.dart';
+
 class InfoMailLink extends StatelessWidget {
   const InfoMailLink({
     super.key,
@@ -26,7 +28,7 @@ class InfoMailLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: () => _open(context),
-    icon: const Icon(Icons.mail_outline_rounded, size: 18),
+    icon: const AppIcon(Icons.mail_outline_rounded, size: 18),
     label: Text(email),
     style: TextButton.styleFrom(
       foregroundColor: color,

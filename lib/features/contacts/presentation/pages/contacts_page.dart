@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -111,7 +112,7 @@ class _ContactsPageState extends State<ContactsPage> {
                       ),
                     ),
                     Expanded(
-                      child: RefreshIndicator(
+                      child: RefreshIndicator.adaptive(
                         onRefresh: _reload,
                         child: _list(context, state, section),
                       ),
@@ -232,7 +233,7 @@ class _ContactsPageState extends State<ContactsPage> {
     if (section.loading || (_clients && state.loadingPeople)) {
       return const Padding(
         padding: EdgeInsets.only(top: 72),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
     if (_query.trim().isNotEmpty) {

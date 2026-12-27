@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
+
 class TicketDetailEntrance extends StatefulWidget {
   const TicketDetailEntrance({
     super.key,
@@ -87,7 +89,7 @@ class TicketDetailPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+              AppIcon(icon, size: 16, color: scheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Text(
                 title,
@@ -133,7 +135,7 @@ class TicketDetailChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          AppIcon(icon, size: 13, color: color),
           const SizedBox(width: 5),
           Text(
             label,

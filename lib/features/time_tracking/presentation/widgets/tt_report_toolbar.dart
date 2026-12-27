@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_report_filters.dart';
@@ -234,7 +235,11 @@ class _DropButton extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(Icons.arrow_drop_down_rounded, size: 20, color: ink),
+                    AppIcon(
+                      Icons.arrow_drop_down_rounded,
+                      size: 20,
+                      color: ink,
+                    ),
                   ],
                 ),
               ),

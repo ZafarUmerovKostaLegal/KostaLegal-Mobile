@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -235,7 +236,7 @@ class _TtReportCommentsSheetState extends State<TtReportCommentsSheet> {
           IconButton(
             onPressed: () => _edit(comment),
             tooltip: 'Изменить',
-            icon: const Icon(Icons.edit_outlined, size: 18),
+            icon: const AppIcon(Icons.edit_outlined, size: 18),
           ),
       ],
     );

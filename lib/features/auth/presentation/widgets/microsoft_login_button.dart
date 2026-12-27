@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/adaptive_controls.dart';
 import 'microsoft_logo.dart';
 
 class MicrosoftLoginButton extends StatelessWidget {
@@ -18,21 +20,26 @@ class MicrosoftLoginButton extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
+    final cupertino = AppPlatform.isCupertino;
     return Material(
-      color: colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.9 : 1),
-        ),
-      ),
+      color: cupertino ? colorScheme.primary : colorScheme.surface,
+      shape: cupertino
+          ? const StadiumBorder()
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: colorScheme.outlineVariant.withValues(
+                  alpha: isDark ? 0.9 : 1,
+                ),
+              ),
+            ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: isLoading ? null : onPressed,
         child: SizedBox(
           width: double.infinity,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: BoxConstraints(minHeight: cupertino ? 52 : 44),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Center(
@@ -40,9 +47,11 @@ class MicrosoftLoginButton extends StatelessWidget {
                     ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
+                        child: AppSpinner(
                           strokeWidth: 2,
-                          color: colorScheme.primary,
+                          color: cupertino
+                              ? colorScheme.onPrimary
+                              : colorScheme.primary,
                         ),
                       )
                     : Row(
@@ -54,10 +63,14 @@ class MicrosoftLoginButton extends StatelessWidget {
                             child: Text(
                               'Войти через Microsoft',
                               style: theme.textTheme.labelLarge?.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 0.1,
-                                color: colorScheme.onSurface,
+                                fontSize: cupertino ? 17 : 14,
+                                fontWeight: cupertino
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                letterSpacing: cupertino ? -0.4 : 0.1,
+                                color: cupertino
+                                    ? colorScheme.onPrimary
+                                    : colorScheme.onSurface,
                               ),
                               textAlign: TextAlign.center,
                             ),

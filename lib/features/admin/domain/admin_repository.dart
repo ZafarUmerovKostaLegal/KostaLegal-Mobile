@@ -29,7 +29,7 @@ abstract class AdminRepository {
   Future<String?> changeRateFrom(
     int userId,
     RateDraft draft, {
-    required String sourceRateId,
+    required String? sourceRateId,
   });
   Future<void> deleteRate(int userId, String rateId);
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
@@ -173,7 +174,7 @@ class _AddColumn extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(
+                  AppIcon(
                     Icons.add_rounded,
                     size: 20,
                     color: scheme.onSurfaceVariant,
@@ -351,7 +352,7 @@ class _ColumnState extends State<_Column> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppIcon(
                 Icons.keyboard_double_arrow_right_rounded,
                 size: 20,
                 color: scheme.onSurfaceVariant,
@@ -425,7 +426,7 @@ class _ColumnState extends State<_Column> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               child: Row(
                 children: [
-                  Icon(Icons.add_rounded, size: 19, color: scheme.primary),
+                  AppIcon(Icons.add_rounded, size: 19, color: scheme.primary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -519,7 +520,7 @@ class _ColumnState extends State<_Column> {
                 label: 'Перетащить карточку',
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(0, 1, 8, 10),
-                  child: Icon(
+                  child: AppIcon(
                     Icons.drag_indicator_rounded,
                     size: 20,
                     color: context.todoScheme.onSurfaceVariant.withValues(

@@ -1,13 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../config/api_config.dart';
 import '../error/exceptions.dart';
 import 'api_http_client_stub.dart'
     if (dart.library.io) 'api_http_client_io.dart';
 import 'session_token_access.dart';
+
+typedef ApiFile = ({String field, String path, String name});
+
+typedef ApiContent = ({
+  String field,
+  String name,
+  String type,
+  Uint8List bytes,
+});
 
 class ApiClient {
   ApiClient({
@@ -86,13 +97,47 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
     Duration timeout = const Duration(seconds: 60),
+    Set<int> allowErrorStatuses = const {},
   }) {
     return _request(
       method: method.toUpperCase(),
       path: path,
       body: body,
       timeout: timeout,
+      allowErrorStatuses: allowErrorStatuses,
     );
+  }
+
+  Uri resolve(String path) => Uri.parse(_gatewayBase()).resolve(path);
+
+  Future<http.Response> putBytes(
+    String path,
+    List<int> bytes, {
+    Duration timeout = const Duration(minutes: 5),
+    Set<int> allowErrorStatuses = const {},
+  }) async {
+    final token = await _requireAccessToken();
+    try {
+      final response = await _httpClient
+          .put(
+            Uri.parse('${_gatewayBase()}$path'),
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/octet-stream',
+            },
+            body: bytes,
+          )
+          .timeout(timeout);
+      return await _validateResponse(
+        response,
+        allowErrorStatuses: allowErrorStatuses,
+      );
+    } on TimeoutException {
+      throw const NetworkException('Превышено время ожидания ответа сервера');
+    } on http.ClientException {
+      throw const NetworkException();
+    }
   }
 
   Future<http.Response> multipart(
@@ -102,6 +147,8 @@ class ApiClient {
     String? fileField,
     String? filePath,
     String? fileName,
+    List<ApiFile> files = const [],
+    List<ApiContent> contents = const [],
     Duration timeout = const Duration(seconds: 60),
   }) async {
     final token = await _requireAccessToken();
@@ -117,6 +164,27 @@ class ApiClient {
           fileField,
           filePath,
           filename: fileName,
+        ),
+      );
+    }
+
+    for (final file in files) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          file.field,
+          file.path,
+          filename: file.name,
+        ),
+      );
+    }
+
+    for (final content in contents) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          content.field,
+          content.bytes,
+          filename: content.name,
+          contentType: MediaType.parse(content.type),
         ),
       );
     }

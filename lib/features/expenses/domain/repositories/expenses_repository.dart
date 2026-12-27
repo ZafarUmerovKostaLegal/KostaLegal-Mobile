@@ -17,6 +17,13 @@ abstract class ExpensesRepository {
 
   Future<Either<Failure, Expense>> create(CreateExpenseParams params);
 
+  Future<Either<Failure, Expense>> update(
+    String id,
+    UpdateExpenseParams params,
+  );
+
+  Future<Either<Failure, void>> delete(String id);
+
   Future<Either<Failure, Expense>> submitAction({
     required String id,
     required ExpenseAction action,

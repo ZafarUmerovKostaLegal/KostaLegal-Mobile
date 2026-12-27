@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/admin_logic.dart';
@@ -11,7 +12,7 @@ import 'project_picker.dart';
 
 Future<String?> pickRateDay(BuildContext context, String? current) async {
   final now = context.read<UserCardCubit>().today;
-  final date = await showDatePicker(
+  final date = await showAppDatePicker(
     context: context,
     initialDate: DateTime.tryParse(current ?? '') ?? now,
     firstDate: DateTime(2000),
@@ -232,7 +233,7 @@ class _RateFormState extends State<RateForm> {
             ],
           ),
           if (closing != null)
-            SwitchListTile(
+            SwitchListTile.adaptive(
               value: _closePrevious,
               onChanged: (value) => setState(() {
                 _closePrevious = value;

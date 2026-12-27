@@ -109,6 +109,31 @@ void main() {
     expect(added, 0);
   });
 
+  test('an unlocked day is open while its neighbours stay closed', () {
+    final state = _state(
+      DateTime(2026, 12, 9),
+    ).copyWith(unlockedDays: {'2026-12-09'});
+    final now = DateTime.utc(2026, 12, 15, 9);
+    expect(state.isDayClosed('2026-12-09', now), isFalse);
+    expect(state.isDayClosed('2026-12-10', now), isTrue);
+    expect(state.editsBlocked, isFalse);
+    expect(
+      state.copyWith(anchorDate: DateTime(2026, 12, 10)).editsBlocked,
+      isTrue,
+    );
+  });
+
+  testWidgets('an employee can say the day was opened', (t) async {
+    var unlocked = 0;
+    await _pump(t, _state(DateTime(2024, 2, 28)), onUnlocked: () => unlocked++);
+    await t.tap(find.byTooltip('День закрыт'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Мне открыли день'));
+    await t.pumpAndSettle();
+    expect(unlocked, 1);
+    expect(find.text('Почему дни жёлтые'), findsNothing);
+  });
+
   testWidgets('people who may override see that and can still add', (t) async {
     var added = 0;
     await _pump(
@@ -127,6 +152,7 @@ Future<void> _pump(
   TimesheetReady state, {
   ThemeData? theme,
   VoidCallback? onAdd,
+  VoidCallback? onUnlocked,
 }) async {
   t.view
     ..physicalSize = const Size(390, 844)
@@ -151,6 +177,7 @@ Future<void> _pump(
           onViewChanged: (_) {},
           onRefresh: () async {},
           onAdd: onAdd ?? () {},
+          onUnlocked: onUnlocked,
           onEdit: (_) {},
           onDelete: (_) {},
           onStartTimer: (_) {},

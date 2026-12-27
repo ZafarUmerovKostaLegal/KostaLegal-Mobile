@@ -54,11 +54,27 @@ void main() {
     );
     expect(
       canManageTicket(
-        role: 'Office Manager',
+        role: 'Сотрудник',
+        position: 'IT specialist',
         currentUserId: null,
         ticketAuthorId: 8,
       ),
       isTrue,
     );
+    for (final role in ['IT отдел', 'Администратор', 'Партнёр']) {
+      expect(hasFullTicketAccessRole(role), isTrue, reason: role);
+    }
+    expect(hasFullTicketAccessRole('Офис менеджер'), isFalse);
+    expect(hasFullTicketAccessRole(null), isFalse);
+  });
+
+  test('an office manager sees attendance and edits internal numbers', () {
+    expect(isOfficeManagerRole(' Офис-Менеджер '), isTrue);
+    expect(isOfficeManagerRole('Сотрудник'), isFalse);
+    expect(canAccessAttendance('Офис менеджер'), isTrue);
+    expect(canManageInternalExtensions('Офис-менеджер'), isTrue);
+    expect(canManageInternalExtensions('IT отдел'), isTrue);
+    expect(canManageInternalExtensions('Сотрудник', 'Partner'), isTrue);
+    expect(canManageInternalExtensions('Сотрудник'), isFalse);
   });
 }

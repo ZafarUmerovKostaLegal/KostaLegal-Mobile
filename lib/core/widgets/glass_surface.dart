@@ -2,6 +2,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../platform/app_platform.dart';
+import 'liquid_glass.dart';
+
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -16,6 +19,9 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.isCupertino) {
+      return LiquidGlass(width: width, height: height, child: child);
+    }
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(height / 2);
@@ -70,7 +76,9 @@ class BottomFade extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: [
               background.withValues(alpha: 0),
-              background.withValues(alpha: 0.92),
+              background.withValues(
+                alpha: AppPlatform.isCupertino ? 0.6 : 0.92,
+              ),
             ],
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/inventory_logic.dart';
 import '../../domain/inventory_models.dart';
@@ -175,7 +176,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
     final bottom = 24 + MediaQuery.paddingOf(context).bottom;
     return NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
-      child: RefreshIndicator(
+      child: RefreshIndicator.adaptive(
         onRefresh: context.inventory.load,
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -219,9 +220,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
                           child: Center(
                             child: SizedBox.square(
                               dimension: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                              ),
+                              child: AppSpinner(strokeWidth: 2.4),
                             ),
                           ),
                         )
@@ -263,7 +262,7 @@ class _InventoryItemsViewState extends State<InventoryItemsView> {
     if (state.loadingItems) {
       return const Padding(
         padding: EdgeInsets.only(top: 72),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
     if (state.itemsError != null) return const SizedBox.shrink();

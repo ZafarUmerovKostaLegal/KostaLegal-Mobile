@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -79,7 +81,7 @@ class _TodoArchiveSheetState extends State<TodoArchiveSheet> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<bool>(
+            AppSegmentedControl<bool>(
               showSelectedIcon: false,
               segments: [
                 ButtonSegment(
@@ -186,7 +188,7 @@ class _TodoArchiveSheetState extends State<TodoArchiveSheet> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.delete_sweep_outlined, size: 19),
+                  icon: const AppIcon(Icons.delete_sweep_outlined, size: 19),
                   label: Text(
                     _clearing ? 'Удаление…' : 'Очистить архив (${all.length})',
                   ),
@@ -246,7 +248,7 @@ class _ArchiveRow extends StatelessWidget {
             IconButton(
               tooltip: 'Восстановить',
               onPressed: onRestore,
-              icon: Icon(
+              icon: AppIcon(
                 Icons.unarchive_outlined,
                 size: 20,
                 color: scheme.primary,
@@ -256,7 +258,7 @@ class _ArchiveRow extends StatelessWidget {
             IconButton(
               tooltip: 'Удалить',
               onPressed: onDelete,
-              icon: Icon(
+              icon: AppIcon(
                 Icons.delete_outline_rounded,
                 size: 20,
                 color: scheme.error,

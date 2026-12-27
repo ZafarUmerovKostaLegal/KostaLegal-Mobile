@@ -1,11 +1,14 @@
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/tt_combined_invoice.dart';
 import '../../domain/entities/tt_invoice.dart';
 import '../../domain/entities/tt_report_models.dart';
 import '../../domain/repositories/tt_invoices_repository.dart';
 import '../../domain/tt_invoice_logic.dart';
 import '../../domain/tt_report_period.dart';
+import 'tt_invoice_document_codec.dart';
 import 'tt_invoices_parser.dart';
+import 'tt_reports_parser.dart';
 
 class TtInvoicesGateway implements TtInvoicesRepository {
   const TtInvoicesGateway(this._api, {DateTime Function()? now}) : _now = now;
@@ -127,6 +130,73 @@ class TtInvoicesGateway implements TtInvoicesRepository {
       },
     );
     return parseTtInvoice(response.body);
+  }
+
+  @override
+  Future<TtInvoice> createCombined(CombinedDraft draft) async {
+    final response = await _api.send(
+      'POST',
+      _base,
+      body: {
+        'clientId': draft.clientId,
+        'issueDate': draft.issueDate,
+        'dueDate': draft.dueDate,
+        'invoiceNumber': _textOrNull(draft.number),
+        'currency': draft.currency,
+        if (draft.main) ...{
+          'skipPartnerInvoiceConfirmation': true,
+          'deferPartnerConfirmation': true,
+          'partnerBillingPeriodFrom': draft.periodFrom,
+          'partnerBillingPeriodTo': draft.periodTo,
+          'timeEntryIds': draft.timeIds,
+          'expenseIds': draft.expenseIds,
+          'billedIncludesExpenses': true,
+        },
+        'billedAmount': draft.amount,
+        'serviceDescription': draft.serviceDescription,
+        'clientNote': draft.clientNote,
+        'internalNote': draft.internalNote,
+        'taxPercent': 0,
+        'tax2Percent': 0,
+        'discountPercent': 0,
+      },
+      timeout: const Duration(seconds: 90),
+    );
+    return parseTtInvoice(response.body);
+  }
+
+  @override
+  Future<void> saveCombinedReport(String id, CombinedReport report) =>
+      _api.patch(
+        _invoice(id),
+        body: {
+          'documentOverrides': {
+            'v': 1,
+            'reportLayout': 'combined',
+            'combinedReport': combinedReportJson(report),
+          },
+        },
+      );
+
+  @override
+  Future<List<CombinedStaff>> staff() async {
+    final (users, initials) = await ttBoth(
+      _api.get('$_root/users'),
+      _storedInitials(),
+    );
+    return parseCombinedStaff(users.body, initials);
+  }
+
+  Future<Map<int, String>> _storedInitials() async {
+    try {
+      final response = await _api.get('$_root/reports/users-for-filter');
+      return {
+        for (final user in parseTtReportFilterUsers(response.body))
+          user.id: user.initials,
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   @override

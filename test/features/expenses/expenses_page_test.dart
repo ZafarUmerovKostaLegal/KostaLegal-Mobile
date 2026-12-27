@@ -34,6 +34,20 @@ void main() {
     expect(find.byType(ExpenseCreateSheet), findsOneWidget);
   });
 
+  testWidgets('a moderator gets a link to the report', (tester) async {
+    final auth = await _pumpPage(
+      tester,
+      FakeExpensesRepository(),
+      const ExpensesPage(),
+    );
+    auth.add(const AuthCheckRequested());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Отчёт'), findsOneWidget);
+    await tester.tap(find.text('За клиентов'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextButton, 'Отчёт'), findsNothing);
+  });
+
   testWidgets(
     'creation validates, stays open on API failure, and closes on retry',
     (tester) async {
@@ -127,6 +141,74 @@ void main() {
       expect(find.text('Отказано'), findsWidgets);
     },
   );
+
+  testWidgets('a draft is edited and then deleted from its page', (
+    tester,
+  ) async {
+    final repository = FakeExpensesRepository();
+    final auth = await _pumpPage(tester, repository, const ExpensesPage());
+    auth.add(const AuthCheckRequested());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Travel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExpenseDetailPage), findsOneWidget);
+
+    final edit = find.widgetWithText(OutlinedButton, 'Изменить');
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('Изменить расход'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '14000'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), 'Taxi');
+    await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Изменить расход'), findsNothing);
+    expect(repository.updates.single.$1, 'existing');
+    expect(repository.updates.single.$2.amount, 14000);
+    expect(repository.updates.single.$2.description, 'Taxi');
+    expect(find.text('Taxi'), findsWidgets);
+
+    repository.onList = (_) async => const Right([]);
+    final delete = find.widgetWithText(OutlinedButton, 'Удалить');
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Удалить'));
+    await tester.pumpAndSettle();
+    expect(repository.deletes, ['existing']);
+    expect(find.byType(ExpenseDetailPage), findsNothing);
+    expect(find.byType(ExpensesPage), findsOneWidget);
+    expect(find.text('Расход удалён'), findsOneWidget);
+  });
+
+  testWidgets('returning for revision sends the comment', (tester) async {
+    final pending = draft.copyWith(status: ExpenseStatus.pendingApproval);
+    final repository = FakeExpensesRepository()
+      ..onDetail = ((_) async => Right(pending))
+      ..onAction = (_, _, _) async =>
+          Right(pending.copyWith(status: ExpenseStatus.revisionRequired));
+    final auth = await _pumpPage(
+      tester,
+      repository,
+      const ExpenseDetailPage(expenseId: 'existing'),
+    );
+    auth.add(const AuthCheckRequested());
+    await tester.pumpAndSettle();
+    final revise = find.widgetWithText(OutlinedButton, 'На доработку');
+    await tester.ensureVisible(revise);
+    await tester.tap(revise);
+    await tester.pumpAndSettle();
+    expect(find.text('Вернуть на доработку'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Приложите чек');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Вернуть'));
+    await tester.pumpAndSettle();
+    expect(repository.actions.single, (
+      'existing',
+      ExpenseAction.revise,
+      'Приложите чек',
+    ));
+  });
 }
 
 Future<AuthBloc> _pumpPage(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../model/info_content.dart';
 import 'info_mail_link.dart';
 
@@ -52,7 +53,7 @@ class InfoHero extends StatelessWidget {
               color: scheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: scheme.primary, size: 22),
+            child: AppIcon(icon, color: scheme.primary, size: 22),
           ),
           const SizedBox(height: 14),
           Text(
@@ -162,7 +163,7 @@ class _InfoContentCardTileState extends State<InfoContentCardTile>
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(color: tones.border),
                 ),
-                child: Icon(widget.card.icon, size: 20, color: tones.fg),
+                child: AppIcon(widget.card.icon, size: 20, color: tones.fg),
               ),
               const SizedBox(height: 12),
               if (showQa) ...[

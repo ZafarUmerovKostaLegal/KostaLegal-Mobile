@@ -27,6 +27,19 @@ Flutter-приложение корпоративного портала Kosta L
 
 Автоматическая проверка границ: `test/architecture/layer_boundaries_test.dart`.
 
+## iOS-оформление
+
+На iOS приложение использует отдельный Cupertino-вид, на остальных платформах —
+Material. Выбор делает `AppPlatform.isCupertino` (`lib/core/platform`).
+
+- `core/theme/cupertino_theme.dart` — системный шрифт, цвета и формы iOS.
+- `core/widgets/liquid_glass.dart` и `shaders/liquid_glass.frag` — жидкое
+  стекло. Преломление работает на Impeller, без него остаётся размытие.
+- В экранах вместо Material-виджетов берите `AppIcon`, `AppSpinner`, `AppFab`,
+  `AppSegmentedControl`, `showAppDatePicker`, `showAppDateRangePicker`,
+  `showAppTimePicker` и конструкторы `.adaptive`. Новую иконку `Icons.*`
+  добавляйте в соответствия `app_icon.dart`, иначе на iOS останется Material.
+
 ## Проверки
 
 ```shell

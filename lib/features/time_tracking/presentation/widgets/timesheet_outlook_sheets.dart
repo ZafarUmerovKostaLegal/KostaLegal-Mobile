@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
 import '../../domain/timesheet_dates.dart';
@@ -31,7 +32,7 @@ Future<void> showOutlookDayAgenda({
               hint: OutlookCalendarHelpers.formatStartTime(ev).isEmpty
                   ? 'Весь день'
                   : OutlookCalendarHelpers.formatStartTime(ev),
-              trailing: Icon(
+              trailing: AppIcon(
                 Icons.add_circle_outline_rounded,
                 size: 20,
                 color: Theme.of(ctx).colorScheme.primary,

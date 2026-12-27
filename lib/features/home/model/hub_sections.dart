@@ -24,7 +24,6 @@ const hubSections = <HubSectionDef>[
   HubSectionDef(
     id: HubSectionId.daily,
     tileIds: [
-      'kostaLegalAi',
       'legalHub',
       'timeTracking',
       'kostaDaily',

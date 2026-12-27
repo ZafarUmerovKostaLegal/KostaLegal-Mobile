@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/time_entry.dart';
 import '../../domain/timesheet_dates.dart';
@@ -155,7 +156,7 @@ class TimesheetEntryCard extends StatelessWidget {
                           minHeight: 32,
                         ),
                         onPressed: () => _openActions(context),
-                        icon: Icon(
+                        icon: AppIcon(
                           Icons.more_horiz_rounded,
                           color: scheme.onSurfaceVariant,
                         ),

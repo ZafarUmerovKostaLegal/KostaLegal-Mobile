@@ -1,4 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart'
+    show CupertinoAlertDialog, CupertinoDialogAction, showCupertinoDialog;
 import 'package:flutter/material.dart';
+
+import 'adaptive_controls.dart';
+import 'app_icon.dart';
+import '../platform/app_platform.dart';
+import 'liquid_glass.dart';
 
 const double kAppSheetMaxWidth = 640;
 
@@ -12,14 +21,16 @@ Future<T?> showAppSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
-    useRootNavigator: useRootNavigator,
+    useRootNavigator: useRootNavigator || AppPlatform.isCupertino,
     isScrollControlled: true,
     useSafeArea: true,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
     elevation: 0,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withValues(alpha: 0.35),
+    barrierColor: Colors.black.withValues(
+      alpha: AppPlatform.isCupertino ? 0.24 : 0.35,
+    ),
     constraints: const BoxConstraints(maxWidth: kAppSheetMaxWidth),
     builder: (ctx) => AppSheetFrame(expand: expand, child: builder(ctx)),
   );
@@ -31,8 +42,55 @@ class AppSheetFrame extends StatelessWidget {
   final Widget child;
   final bool expand;
 
+  Widget _glass(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    final bottom = keyboard > 0
+        ? 8.0
+        : math.max(8.0, media.padding.bottom - 14);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(8, 8, 8, keyboard + bottom),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxHeight = constraints.maxHeight.isFinite
+              ? constraints.maxHeight
+              : media.size.height * 0.9;
+          return ConstrainedBox(
+            constraints: expand
+                ? BoxConstraints.tightFor(height: maxHeight)
+                : BoxConstraints(maxHeight: maxHeight),
+            child: LiquidGlass(
+              radius: 34,
+              style: LiquidGlassStyle.thick,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: child,
+                    ),
+                    const Positioned(
+                      top: 6,
+                      left: 0,
+                      right: 0,
+                      child: _SheetGrabber(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (AppPlatform.isCupertino) return _glass(context);
     final scheme = Theme.of(context).colorScheme;
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
@@ -81,6 +139,26 @@ class AppSheetFrame extends StatelessWidget {
   }
 }
 
+class _SheetGrabber extends StatelessWidget {
+  const _SheetGrabber();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Center(
+      child: Container(
+        width: 36,
+        height: 5,
+        decoration: BoxDecoration(
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    ),
+  );
+}
+
 class AppSheetLayout extends StatelessWidget {
   const AppSheetLayout({
     super.key,
@@ -99,6 +177,7 @@ class AppSheetLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cupertino = AppPlatform.isCupertino;
     final scheme = Theme.of(context).colorScheme;
     final divider = Divider(
       height: 1,
@@ -112,10 +191,12 @@ class AppSheetLayout extends StatelessWidget {
         children: [
           if (header != null) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              padding: cupertino
+                  ? const EdgeInsets.fromLTRB(20, 12, 14, 8)
+                  : const EdgeInsets.fromLTRB(14, 14, 14, 12),
               child: header,
             ),
-            divider,
+            if (!cupertino) divider,
           ],
           Flexible(
             fit: constraints.hasTightHeight ? FlexFit.tight : FlexFit.loose,
@@ -125,7 +206,9 @@ class AppSheetLayout extends StatelessWidget {
           ),
           if (footer != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+              padding: cupertino
+                  ? const EdgeInsets.fromLTRB(16, 6, 16, 16)
+                  : const EdgeInsets.fromLTRB(14, 4, 14, 12),
               child: footer,
             ),
         ],
@@ -155,10 +238,14 @@ class AppSheetIconTile extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.18)),
+        borderRadius: BorderRadius.circular(
+          AppPlatform.isCupertino ? size * 0.3 : 10,
+        ),
+        border: AppPlatform.isCupertino
+            ? null
+            : Border.all(color: accent.withValues(alpha: 0.18)),
       ),
-      child: Icon(icon, size: size / 2, color: accent),
+      child: AppIcon(icon, size: size / 2, color: accent),
     );
   }
 }
@@ -188,6 +275,7 @@ class AppSheetHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final cupertino = AppPlatform.isCupertino;
     final caption = this.caption?.trim();
     final subtitle = this.subtitle?.trim();
     return Row(
@@ -196,7 +284,7 @@ class AppSheetHeader extends StatelessWidget {
         if (leading != null) ...[
           leading!,
           const SizedBox(width: 12),
-        ] else if (icon != null) ...[
+        ] else if (icon != null && !cupertino) ...[
           AppSheetIconTile(icon: icon!, color: iconColor),
           const SizedBox(width: 12),
         ],
@@ -206,11 +294,11 @@ class AppSheetHeader extends StatelessWidget {
             children: [
               if (caption != null && caption.isNotEmpty) ...[
                 Text(
-                  caption.toUpperCase(),
+                  cupertino ? caption : caption.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.7,
+                    fontSize: cupertino ? 13 : 10.5,
+                    fontWeight: cupertino ? FontWeight.w400 : FontWeight.w700,
+                    letterSpacing: cupertino ? -0.1 : 0.7,
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
                   ),
                 ),
@@ -221,9 +309,9 @@ class AppSheetHeader extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: cupertino ? 20 : 15,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
+                  letterSpacing: cupertino ? -0.45 : -0.2,
                   color: scheme.onSurface,
                 ),
               ),
@@ -234,8 +322,8 @@ class AppSheetHeader extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontSize: cupertino ? 13 : 12,
+                    fontWeight: cupertino ? FontWeight.w400 : FontWeight.w500,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -262,7 +350,12 @@ class AppSheetHeader extends StatelessWidget {
               padding: EdgeInsets.zero,
               tooltip: 'Закрыть',
               onPressed: onClose,
-              icon: Icon(
+              style: cupertino
+                  ? IconButton.styleFrom(
+                      backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
+                    )
+                  : null,
+              icon: AppIcon(
                 Icons.close_rounded,
                 size: 20,
                 color: scheme.onSurfaceVariant,
@@ -304,6 +397,7 @@ class AppSheetAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final cupertino = AppPlatform.isCupertino;
     final muted = scheme.onSurface.withValues(alpha: 0.38);
     final strong = emphasize || selected;
     final accent = !enabled
@@ -334,10 +428,10 @@ class AppSheetAction extends StatelessWidget {
         color: selected
             ? scheme.primary.withValues(alpha: 0.05)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(cupertino ? 16 : 12),
         child: InkWell(
           onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(cupertino ? 16 : 12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Row(
@@ -347,12 +441,18 @@ class AppSheetAction extends StatelessWidget {
                       width: 34,
                       height: 34,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: iconBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: iconBorder),
+                      decoration: cupertino
+                          ? null
+                          : BoxDecoration(
+                              color: iconBg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: iconBorder),
+                            ),
+                      child: AppIcon(
+                        icon,
+                        size: cupertino ? 23 : 18,
+                        color: accent,
                       ),
-                      child: Icon(icon, size: 18, color: accent),
                     ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -364,9 +464,11 @@ class AppSheetAction extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          letterSpacing: -0.1,
+                          fontWeight: cupertino
+                              ? FontWeight.w400
+                              : FontWeight.w700,
+                          fontSize: cupertino ? 17 : 14,
+                          letterSpacing: cupertino ? -0.4 : -0.1,
                           color: accent,
                         ),
                       ),
@@ -377,8 +479,10 @@ class AppSheetAction extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
+                            fontSize: cupertino ? 13 : 11.5,
+                            fontWeight: cupertino
+                                ? FontWeight.w400
+                                : FontWeight.w500,
                             color: enabled
                                 ? scheme.onSurfaceVariant
                                 : scheme.onSurfaceVariant.withValues(
@@ -390,18 +494,20 @@ class AppSheetAction extends StatelessWidget {
                     ],
                   ),
                 ),
-                trailing ??
-                    Icon(
-                      selected
-                          ? Icons.check_rounded
-                          : Icons.chevron_right_rounded,
-                      size: 20,
-                      color: selected
-                          ? scheme.primary
-                          : scheme.outlineVariant.withValues(
-                              alpha: enabled ? 1 : 0.5,
-                            ),
-                    ),
+                if (trailing != null)
+                  trailing!
+                else if (selected || !cupertino)
+                  AppIcon(
+                    selected
+                        ? Icons.check_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: selected
+                        ? scheme.primary
+                        : scheme.outlineVariant.withValues(
+                            alpha: enabled ? 1 : 0.5,
+                          ),
+                  ),
               ],
             ),
           ),
@@ -441,6 +547,25 @@ class AppSheetCancelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (AppPlatform.isCupertino) {
+      return SizedBox(
+        height: 50,
+        child: FilledButton(
+          onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
+            foregroundColor: scheme.onSurface,
+            shape: const StadiumBorder(),
+            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontSize: 17,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.4,
+            ),
+          ),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+        ),
+      );
+    }
     return SizedBox(
       height: 42,
       child: OutlinedButton(
@@ -485,9 +610,10 @@ class AppSheetFooterButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    );
+    final cupertino = AppPlatform.isCupertino;
+    final OutlinedBorder shape = cupertino
+        ? const StadiumBorder()
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
     return Row(
       children: [
         Expanded(
@@ -502,7 +628,7 @@ class AppSheetFooterButtons extends StatelessWidget {
         Expanded(
           flex: primaryFlex,
           child: SizedBox(
-            height: 42,
+            height: cupertino ? 50 : 42,
             child: FilledButton(
               onPressed: busy ? null : onPrimary,
               style: FilledButton.styleFrom(
@@ -510,15 +636,16 @@ class AppSheetFooterButtons extends StatelessWidget {
                 backgroundColor: danger ? scheme.error : null,
                 foregroundColor: danger ? scheme.onError : null,
                 textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
+                  fontWeight: cupertino ? FontWeight.w600 : FontWeight.w700,
+                  fontSize: cupertino ? 17 : 14,
+                  letterSpacing: cupertino ? -0.4 : null,
                 ),
               ),
               child: busy
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: AppSpinner(strokeWidth: 2),
                     )
                   : Text(
                       primaryLabel,
@@ -630,8 +757,8 @@ class AppSheetEditorFooter extends StatelessWidget {
       children: [
         if (onDelete != null) ...[
           SizedBox(
-            width: 42,
-            height: 42,
+            width: AppPlatform.isCupertino ? 50 : 42,
+            height: AppPlatform.isCupertino ? 50 : 42,
             child: OutlinedButton(
               onPressed: busy ? null : onDelete,
               style: OutlinedButton.styleFrom(
@@ -639,11 +766,13 @@ class AppSheetEditorFooter extends StatelessWidget {
                 foregroundColor: scheme.error,
                 backgroundColor: scheme.error.withValues(alpha: 0.06),
                 side: BorderSide(color: scheme.error.withValues(alpha: 0.3)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: AppPlatform.isCupertino
+                    ? const CircleBorder()
+                    : RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
               ),
-              child: const Icon(Icons.delete_outline_rounded, size: 20),
+              child: const AppIcon(Icons.delete_outline_rounded, size: 20),
             ),
           ),
           const SizedBox(width: 10),
@@ -672,6 +801,28 @@ Future<bool> showAppConfirmSheet({
   bool danger = false,
   bool useRootNavigator = false,
 }) async {
+  if (AppPlatform.isCupertino) {
+    final ok = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: Text(title),
+        content: message == null ? null : Text(message),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelLabel),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: !danger,
+            isDestructiveAction: danger,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
   final ok = await showAppSheet<bool>(
     context: context,
     useRootNavigator: useRootNavigator,
@@ -804,9 +955,12 @@ class _AppTextPromptState extends State<_AppTextPrompt> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = _controller.text.trim();
+    final cupertino = AppPlatform.isCupertino;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: scheme.outlineVariant),
+      borderSide: cupertino
+          ? BorderSide.none
+          : BorderSide(color: scheme.outlineVariant),
     );
     return AppSheetLayout(
       header: AppSheetHeader(
@@ -844,16 +998,20 @@ class _AppTextPromptState extends State<_AppTextPrompt> {
             decoration: InputDecoration(
               hintText: widget.hint,
               filled: true,
-              fillColor: scheme.surface,
+              fillColor: cupertino
+                  ? Theme.of(context).inputDecorationTheme.fillColor
+                  : scheme.surface,
               isDense: true,
               counterText: '',
               contentPadding: const EdgeInsets.all(14),
               border: border,
               enabledBorder: border,
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: scheme.primary, width: 1.4),
-              ),
+              focusedBorder: cupertino
+                  ? border
+                  : OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: scheme.primary, width: 1.4),
+                    ),
               hintStyle: TextStyle(
                 color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                 fontWeight: FontWeight.w500,

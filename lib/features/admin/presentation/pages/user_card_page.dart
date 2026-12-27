@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
@@ -106,7 +107,7 @@ class _UserCardPageState extends State<UserCardPage> {
   Widget _waiting(UserCardState state) => Scaffold(
     body: Center(
       child: state.loading
-          ? const CircularProgressIndicator()
+          ? const AppSpinner()
           : AppEmptyState(
               icon: Icons.person_off_outlined,
               title: 'Не удалось открыть карточку',

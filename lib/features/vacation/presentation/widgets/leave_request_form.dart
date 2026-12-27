@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_models.dart';
 import '../../domain/utils/vacation_logic.dart';
@@ -102,7 +104,7 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
 
   Future<void> _pickDates() async {
     final now = vacationParseYmd(_cubit.state.today);
-    final range = await showDateRangePicker(
+    final range = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 2, 12, 31),
@@ -311,7 +313,7 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
+                AppIcon(
                   Icons.error_outline_rounded,
                   size: 18,
                   color: scheme.error,
@@ -395,7 +397,7 @@ class _KindChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(absenceIcon(key), size: 18, color: color),
+              AppIcon(absenceIcon(key), size: 18, color: color),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -438,7 +440,7 @@ class _PickerTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          Icon(icon, color: scheme.primary),
+          AppIcon(icon, color: scheme.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -466,7 +468,7 @@ class _PickerTile extends StatelessWidget {
             ),
           ),
           if (onTap != null)
-            Icon(Icons.chevron_right_rounded, color: scheme.outline),
+            AppIcon(Icons.chevron_right_rounded, color: scheme.outline),
         ],
       ),
     );
@@ -496,7 +498,7 @@ class _BalanceHint extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
+              AppIcon(
                 Icons.account_balance_wallet_outlined,
                 size: 18,
                 color: color,
@@ -558,7 +560,11 @@ class _Overlap extends StatelessWidget {
     if (names.isEmpty) {
       return Row(
         children: [
-          Icon(Icons.groups_outlined, size: 16, color: scheme.onSurfaceVariant),
+          AppIcon(
+            Icons.groups_outlined,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 6),
           Text(
             'В эти даты по графику никто не отсутствует',
@@ -573,7 +579,7 @@ class _Overlap extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
+        AppIcon(
           Icons.groups_outlined,
           size: 16,
           color: toneColor(LeaveTone.pending),
@@ -634,7 +640,7 @@ class _PartnerPickerState extends State<_PartnerPicker> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: 'Поиск партнёра',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AppIcon(Icons.search_rounded),
                 filled: true,
                 isDense: true,
                 border: OutlineInputBorder(
@@ -664,7 +670,7 @@ class _PartnerPickerState extends State<_PartnerPicker> {
                               : p.position ?? p.email ?? 'Партнёр',
                         ),
                         trailing: p.userId == widget.selected?.userId
-                            ? Icon(
+                            ? AppIcon(
                                 Icons.check_rounded,
                                 color: Theme.of(context).colorScheme.primary,
                               )

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -104,7 +105,7 @@ class _VacationCalendarTabState extends State<VacationCalendarTab> {
     List<AbsenceKey> keys,
   ) {
     final year = state.year;
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -216,7 +217,7 @@ class _MonthBar extends StatelessWidget {
             IconButton(
               tooltip: 'Предыдущий месяц',
               onPressed: () => onStep(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const AppIcon(Icons.chevron_left_rounded),
             ),
             Expanded(
               child: InkWell(
@@ -237,7 +238,7 @@ class _MonthBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(
+                    AppIcon(
                       Icons.expand_more_rounded,
                       size: 18,
                       color: scheme.onSurfaceVariant,
@@ -249,7 +250,7 @@ class _MonthBar extends StatelessWidget {
             IconButton(
               tooltip: 'Следующий месяц',
               onPressed: () => onStep(1),
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const AppIcon(Icons.chevron_right_rounded),
             ),
           ],
         ),
@@ -559,7 +560,7 @@ Future<void> showAbsenceDaySheet(BuildContext context, String ymd) {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       Icons.event_available_outlined,
                       color: toneColor(LeaveTone.positive),
                     ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_catalog.dart';
 import '../../domain/repositories/tt_settings_repository.dart';
@@ -189,15 +191,15 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
                             child: SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppSpinner(strokeWidth: 2),
                             ),
                           )
-                        : const Icon(Icons.expand_more_rounded),
+                        : const AppIcon(Icons.expand_more_rounded),
                   ),
                   child: Text(_client?.name ?? 'Не выбран'),
                 ),
               ),
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Показать архивные'),
                 value: _includeArchived,
@@ -213,7 +215,7 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _client == null ? null : () => _openEditor(),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const AppIcon(Icons.add_rounded),
                     label: const Text('Новая категория'),
                   ),
                 ),
@@ -233,7 +235,7 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
         else if (_loadingItems)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           )
         else if (_items.isEmpty)
           ttEmptyState('Нет категорий')
@@ -253,7 +255,7 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
                     : null,
                 trailing: widget.canManage
                     ? IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        icon: const AppIcon(Icons.edit_outlined, size: 20),
                         onPressed: () => _openEditor(existing: item),
                       )
                     : null,
@@ -393,7 +395,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
               border: OutlineInputBorder(),
             ),
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Цена за единицу'),
             value: _hasUnit,
@@ -402,7 +404,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
                 : null,
           ),
           if (widget.existing != null)
-            SwitchListTile(
+            SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: const Text('В архиве'),
               value: _archived,

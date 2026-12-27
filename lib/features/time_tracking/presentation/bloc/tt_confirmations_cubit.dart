@@ -310,9 +310,7 @@ class TtConfirmedReportsCubit extends TtConfirmationsCubit {
     emit(state.copyWith(loading: true, error: () => null));
     try {
       final items = state.archive
-          ? await reports.listConfirmedConfirmations(
-              before: ttYearToDate(today).archiveBefore,
-            )
+          ? await reports.listConfirmedConfirmations()
           : await reports.listConfirmedConfirmations(
               dateFrom: state.from,
               dateTo: state.to,

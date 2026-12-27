@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/equipment_score.dart';
@@ -238,7 +239,7 @@ class InventoryThumb extends StatelessWidget {
     final placeholder = ColoredBox(
       color: context.invFill,
       child: Center(
-        child: Icon(
+        child: AppIcon(
           Icons.devices_other_rounded,
           size: size * 0.46,
           color: context.invScheme.onSurfaceVariant.withValues(alpha: 0.7),

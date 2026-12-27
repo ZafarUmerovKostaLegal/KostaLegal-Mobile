@@ -76,6 +76,30 @@ class ExpensesCreateSubmitted extends ExpensesEvent {
   List<Object?> get props => [amount, description, date, requestId];
 }
 
+class ExpensesUpdateSubmitted extends ExpensesEvent {
+  const ExpensesUpdateSubmitted({
+    required this.id,
+    required this.params,
+    this.requestId,
+  });
+
+  final String id;
+  final UpdateExpenseParams params;
+  final Object? requestId;
+
+  @override
+  List<Object?> get props => [id, params, requestId];
+}
+
+class ExpensesDeleteSubmitted extends ExpensesEvent {
+  const ExpensesDeleteSubmitted(this.id);
+
+  final String id;
+
+  @override
+  List<Object?> get props => [id];
+}
+
 class ExpensesActionSubmitted extends ExpensesEvent {
   const ExpensesActionSubmitted({
     required this.id,

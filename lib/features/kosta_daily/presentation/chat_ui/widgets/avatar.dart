@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/app_icon.dart';
 import '../core/theme/app_theme.dart';
 import '../models/models.dart';
 
@@ -59,7 +60,7 @@ class Avatar extends StatelessWidget {
 
     final Widget fallback = Center(
       child: icon != null
-          ? Icon(icon, color: Colors.white, size: size * 0.48)
+          ? AppIcon(icon, color: Colors.white, size: size * 0.48)
           : Text(
               initialsOf(label),
               style: TextStyle(

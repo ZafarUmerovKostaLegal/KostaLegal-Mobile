@@ -329,7 +329,7 @@ class FakeAdminRepository implements AdminRepository {
   Future<String?> changeRateFrom(
     int userId,
     RateDraft draft, {
-    required String sourceRateId,
+    required String? sourceRateId,
   }) => _run('change $sourceRateId ${_draft(draft)}', () => changedRateId);
 
   @override

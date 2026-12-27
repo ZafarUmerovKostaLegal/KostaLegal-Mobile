@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_icon.dart';
 import '../domain/invoice_registry.dart';
 
 class ToneColors {
@@ -91,7 +92,7 @@ class AccountingMessage extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.outline),
+          AppIcon(icon, size: 48, color: theme.colorScheme.outline),
           const SizedBox(height: 12),
           Text(
             title,

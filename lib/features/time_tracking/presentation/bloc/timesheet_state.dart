@@ -31,6 +31,7 @@ class TimesheetReady extends TimesheetState {
     this.weekSubmitted = false,
     this.periodLocked = false,
     this.canOverrideLock = false,
+    this.unlockedDays = const {},
     this.runningTimer,
     this.timerElapsedSeconds = 0,
     this.actionError,
@@ -46,6 +47,7 @@ class TimesheetReady extends TimesheetState {
   final bool weekSubmitted;
   final bool periodLocked;
   final bool canOverrideLock;
+  final Set<String> unlockedDays;
   final RunningTimer? runningTimer;
   final int timerElapsedSeconds;
   final String? actionError;
@@ -54,7 +56,8 @@ class TimesheetReady extends TimesheetState {
 
   String get activeDayYmd => TimesheetDates.ymd(anchorDate);
 
-  bool get editsBlocked => periodLocked && !canOverrideLock;
+  bool get editsBlocked =>
+      periodLocked && !canOverrideLock && !unlockedDays.contains(activeDayYmd);
 
   List<TimeEntry> get dayEntries => weekEntries
       .where((e) => e.workDate == activeDayYmd)
@@ -77,6 +80,7 @@ class TimesheetReady extends TimesheetState {
     bool? weekSubmitted,
     bool? periodLocked,
     bool? canOverrideLock,
+    Set<String>? unlockedDays,
     RunningTimer? runningTimer,
     bool clearTimer = false,
     int? timerElapsedSeconds,
@@ -95,6 +99,7 @@ class TimesheetReady extends TimesheetState {
       weekSubmitted: weekSubmitted ?? this.weekSubmitted,
       periodLocked: periodLocked ?? this.periodLocked,
       canOverrideLock: canOverrideLock ?? this.canOverrideLock,
+      unlockedDays: unlockedDays ?? this.unlockedDays,
       runningTimer: clearTimer ? null : (runningTimer ?? this.runningTimer),
       timerElapsedSeconds: timerElapsedSeconds ?? this.timerElapsedSeconds,
       actionError: clearError ? null : (actionError ?? this.actionError),
@@ -106,6 +111,7 @@ class TimesheetReady extends TimesheetState {
   }
 
   bool isDayClosed(String workDateYmd, [DateTime? now]) =>
+      !unlockedDays.contains(workDateYmd) &&
       TimesheetWorkflow.isLocked(
         workDateYmd,
         now: now ?? DateTime.now().toUtc(),
@@ -127,6 +133,7 @@ class TimesheetReady extends TimesheetState {
     weekSubmitted,
     periodLocked,
     canOverrideLock,
+    unlockedDays,
     runningTimer,
     timerElapsedSeconds,
     actionError,

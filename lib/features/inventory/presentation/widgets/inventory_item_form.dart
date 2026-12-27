@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/equipment_score.dart';
 import '../../domain/inventory_logic.dart';
@@ -144,7 +146,7 @@ class _InventoryItemFormState extends State<InventoryItemForm> {
     ValueChanged<DateTime> onPicked,
   ) async {
     final now = DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: current ?? now,
       firstDate: DateTime(1990),
@@ -320,7 +322,10 @@ class _InventoryItemFormState extends State<InventoryItemForm> {
                   suffix: IconButton(
                     onPressed: _scan,
                     tooltip: 'Сканировать QR',
-                    icon: const Icon(Icons.qr_code_scanner_rounded, size: 21),
+                    icon: const AppIcon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 21,
+                    ),
                   ),
                 ),
               ),
@@ -538,7 +543,7 @@ class _PhotoField extends StatelessWidget {
 
   Widget _preview(BuildContext context) {
     final empty = Center(
-      child: Icon(
+      child: AppIcon(
         Icons.add_a_photo_outlined,
         size: 24,
         color: context.invScheme.onSurfaceVariant,
@@ -612,7 +617,7 @@ class _PhotoField extends StatelessWidget {
                 IconButton(
                   onPressed: onRemove,
                   tooltip: 'Убрать фото',
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const AppIcon(Icons.close_rounded, size: 20),
                 ),
             ],
           ),

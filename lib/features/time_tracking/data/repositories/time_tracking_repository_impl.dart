@@ -139,7 +139,7 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
   }
 
   @override
-  Future<Either<Failure, void>> grantEditUnlock({
+  Future<Either<Failure, DateTime?>> grantEditUnlock({
     required int authUserId,
     required String workDate,
   }) {

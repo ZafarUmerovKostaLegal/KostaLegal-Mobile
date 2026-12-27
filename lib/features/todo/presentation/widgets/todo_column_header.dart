@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -57,7 +58,7 @@ class TodoColumnHeader extends StatelessWidget {
         padding: EdgeInsets.zero,
         tooltip: tooltip,
         onPressed: onTap,
-        icon: Icon(
+        icon: AppIcon(
           icon,
           size: 19,
           color: active ? scheme.primary : scheme.onSurfaceVariant,

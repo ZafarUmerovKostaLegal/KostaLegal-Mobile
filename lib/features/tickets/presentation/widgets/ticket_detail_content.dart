@@ -123,7 +123,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
     final existing = ready.ticket.attachmentPath;
     final hasAttachment =
         existing != null && existing.trim().isNotEmpty && !_removeAttachment;
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: () async {
         if (!_editing) await widget.onRefresh();
       },

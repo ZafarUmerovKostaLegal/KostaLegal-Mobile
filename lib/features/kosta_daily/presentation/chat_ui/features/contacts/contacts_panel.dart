@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/router/app_router.dart';
 import '../../state/chats_cubit.dart';
 import '../../widgets/adaptive_panel.dart';
@@ -62,7 +63,7 @@ class _ContactsPanelState extends State<ContactsPanel> {
                   filled: true,
                   fillColor: scheme.surfaceContainerHighest,
                   contentPadding: EdgeInsets.zero,
-                  prefixIcon: const Icon(Icons.search, size: 21),
+                  prefixIcon: const AppIcon(Icons.search, size: 21),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(21),
                     borderSide: BorderSide.none,

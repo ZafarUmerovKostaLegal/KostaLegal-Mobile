@@ -95,6 +95,7 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
     TimesheetEntryUpdated e => _onEntryUpdated(e, emit),
     TimesheetEntryDeleted e => _onEntryDeleted(e, emit),
     TimesheetWeekSubmitted e => _onWeekSubmitted(e, emit),
+    TimesheetDayUnlocked e => _onDayUnlocked(e, emit),
     TimesheetTimerStarted e => _onTimerStarted(e, emit),
     TimesheetTimerStopped e => _onTimerStopped(e, emit),
     _ => null,
@@ -233,23 +234,28 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
     );
   }
 
+  Future<void> _onDayUnlocked(
+    TimesheetDayUnlocked event,
+    Emitter<TimesheetState> emit,
+  ) async {
+    final current = state;
+    if (current is! TimesheetReady) return;
+    emit(
+      current.copyWith(
+        unlockedDays: {...current.unlockedDays, event.workDate},
+        clearError: true,
+        clearMessage: true,
+      ),
+    );
+  }
+
   bool _editsBlocked(TimesheetReady current, [String? workDate]) {
     if (current.canOverrideLock) return false;
     final activeDay = current.activeDayYmd;
     final targetDay = workDate ?? activeDay;
     final now = _now();
-    return TimesheetWorkflow.isLocked(
-          activeDay,
-          now: now,
-          weekSubmitted: current.weekSubmitted,
-        ) ||
-        TimesheetWorkflow.isLocked(
-          targetDay,
-          now: now,
-          weekSubmitted:
-              current.weekSubmitted &&
-              TimesheetWorkflow.sameReportingWeek(activeDay, targetDay),
-        );
+    return current.isDayClosed(activeDay, now) ||
+        current.isDayClosed(targetDay, now);
   }
 
   String? _workDateOf(TimesheetReady current, String entryId) {
@@ -681,6 +687,7 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
             weekSubmitted: period.weekSubmitted,
             periodLocked: period.periodLocked,
             canOverrideLock: canOverride,
+            unlockedDays: previous?.unlockedDays ?? const {},
             runningTimer: runningTimer,
             timerElapsedSeconds: runningTimer?.elapsedSeconds(_now()) ?? 0,
             actionMessage: actionMessage,

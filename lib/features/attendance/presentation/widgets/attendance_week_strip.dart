@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/utils/attendance_logic.dart';
 
 class AttendanceWeekStrip extends StatelessWidget {
@@ -28,7 +29,7 @@ class AttendanceWeekStrip extends StatelessWidget {
           tooltip: 'Предыдущая неделя',
           visualDensity: VisualDensity.compact,
           onPressed: () => onShift(-1),
-          icon: const Icon(Icons.chevron_left_rounded),
+          icon: const AppIcon(Icons.chevron_left_rounded),
         ),
         for (final day in days)
           Expanded(
@@ -44,7 +45,7 @@ class AttendanceWeekStrip extends StatelessWidget {
           tooltip: 'Следующая неделя',
           visualDensity: VisualDensity.compact,
           onPressed: canForward ? () => onShift(1) : null,
-          icon: const Icon(Icons.chevron_right_rounded),
+          icon: const AppIcon(Icons.chevron_right_rounded),
         ),
       ],
     );

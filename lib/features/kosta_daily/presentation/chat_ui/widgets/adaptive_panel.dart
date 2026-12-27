@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/app_sheet.dart';
+import '../../../../../core/platform/app_platform.dart';
 import '../core/adaptive.dart';
 import '../kosta_daily_scope.dart';
 
@@ -37,6 +39,18 @@ Future<String?> showTextPrompt(
   String hint = '',
   int maxLines = 1,
 }) {
+  if (AppPlatform.isCupertino) {
+    return showAppTextPromptSheet(
+      context: context,
+      title: title,
+      confirmLabel: 'Сохранить',
+      caption: '',
+      hint: hint,
+      initialValue: initial,
+      minLines: 1,
+      maxLines: maxLines,
+    );
+  }
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -77,6 +91,15 @@ Future<bool> confirmAction(
   required String confirmLabel,
   bool destructive = true,
 }) async {
+  if (AppPlatform.isCupertino) {
+    return showAppConfirmSheet(
+      context: context,
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      danger: destructive,
+    );
+  }
   final scheme = Theme.of(context).colorScheme;
   final result = await showDialog<bool>(
     context: context,

@@ -111,10 +111,29 @@ void main() {
     test('доступ к согласованию и кассе', () {
       expect(ExpenseAccess.visibleSections('Сотрудник', 'Associate'), [
         ExpenseSection.company,
+        ExpenseSection.clients,
+      ]);
+      expect(ExpenseAccess.visibleSections('Офис менеджер', null), [
+        ExpenseSection.company,
         ExpenseSection.corporateCard,
         ExpenseSection.partners,
         ExpenseSection.clients,
+        ExpenseSection.approvals,
       ]);
+      expect(ExpenseAccess.canViewShared('IT отдел', null), isTrue);
+      expect(ExpenseAccess.canViewShared(null, null), isFalse);
+      expect(
+        ExpenseAccess.canSeeCompanyExpenses('Сотрудник', null, 'u@x.test'),
+        isFalse,
+      );
+      expect(
+        ExpenseAccess.canSeeCompanyExpenses(
+          'Сотрудник',
+          null,
+          ' OIdrisova@kostalegal.com',
+        ),
+        isTrue,
+      );
       expect(
         ExpenseAccess.visibleSections('Администратор', null),
         contains(ExpenseSection.approvals),
@@ -151,7 +170,7 @@ void main() {
 
     test('карта офиса уходит из «Компании» в свой раздел', () async {
       final company = await settle(
-        const ExpensesStarted(authUserId: 1, role: 'Сотрудник'),
+        const ExpensesStarted(authUserId: 1, role: 'Юрист'),
       );
       expect(company.items.map((e) => e.id), ['card-client', 'cash']);
       expect(company.total, 2);
@@ -164,6 +183,22 @@ void main() {
       expect(card.items.map((e) => e.id), ['card']);
       expect(repository.queries.last.paymentMethod, 'card');
     });
+
+    test(
+      'сотрудник без раздела карты видит свои расходы в «Компании»',
+      () async {
+        final company = await settle(
+          const ExpensesStarted(
+            authUserId: 1,
+            role: 'Сотрудник',
+            section: ExpenseSection.corporateCard,
+          ),
+        );
+        expect(company.section, ExpenseSection.company);
+        expect(company.items.map((e) => e.id), ['card', 'card-client', 'cash']);
+        expect(company.total, 3);
+      },
+    );
 
     test('партнёр видит счётчик согласования и кассу', () async {
       repository.onCash = (search) async => Right(

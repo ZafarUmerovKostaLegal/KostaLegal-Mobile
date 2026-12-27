@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/expense_permissions.dart';
@@ -13,6 +14,8 @@ class ExpenseDetailBody extends StatelessWidget {
     required this.loading,
     required this.onRefresh,
     required this.onAction,
+    required this.onEdit,
+    required this.onDelete,
     this.error,
   });
 
@@ -21,6 +24,8 @@ class ExpenseDetailBody extends StatelessWidget {
   final bool loading;
   final Future<void> Function() onRefresh;
   final ValueChanged<ExpenseAction> onAction;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
   final String? error;
 
   bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
@@ -35,6 +40,8 @@ class ExpenseDetailBody extends StatelessWidget {
         ? 'Вы'
         : 'Пользователь #${expense.createdByUserId}';
     final actions = allowedExpenseActions(expense, viewer);
+    final editable = canEditExpense(expense, viewer);
+    final deletable = canDeleteExpense(expense, viewer);
     final ownPendingHint = showOwnPendingModerationHint(expense, viewer);
     final statusColor = expenseStatusColor(expense.status);
     final rows = <({IconData icon, String label, String value, Color? accent})>[
@@ -91,7 +98,7 @@ class ExpenseDetailBody extends StatelessWidget {
         ),
     ];
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: onRefresh,
       child: ResponsivePageBody(
         edgeToEdge: true,
@@ -156,7 +163,7 @@ class ExpenseDetailBody extends StatelessWidget {
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ],
-              if (actions.isNotEmpty) ...[
+              if (actions.isNotEmpty || editable || deletable) ...[
                 const SizedBox(height: 16),
                 _Panel(
                   title: 'Действия',
@@ -168,6 +175,19 @@ class ExpenseDetailBody extends StatelessWidget {
                         _ActionButton(
                           action: action,
                           onPressed: loading ? null : () => onAction(action),
+                        ),
+                      if (editable)
+                        OutlinedButton(
+                          onPressed: loading ? null : onEdit,
+                          child: const Text('Изменить'),
+                        ),
+                      if (deletable)
+                        OutlinedButton(
+                          onPressed: loading ? null : onDelete,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: scheme.error,
+                          ),
+                          child: const Text('Удалить'),
                         ),
                     ],
                   ),
@@ -200,7 +220,11 @@ class _ActionButton extends StatelessWidget {
       ),
       child: Text(action.label),
     ),
-    ExpenseAction.withdraw || ExpenseAction.close => OutlinedButton(
+    ExpenseAction.withdraw ||
+    ExpenseAction.close ||
+    ExpenseAction.revise ||
+    ExpenseAction.unpay ||
+    ExpenseAction.unapprove => OutlinedButton(
       onPressed: onPressed,
       child: Text(action.label),
     ),
@@ -303,7 +327,7 @@ class _SummaryCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    AppIcon(
                       expenseStatusIcon(expense.status),
                       size: 14,
                       color: statusColor,
@@ -323,7 +347,7 @@ class _SummaryCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AppIcon(
                     Icons.calendar_today_rounded,
                     size: 13,
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
@@ -356,7 +380,7 @@ class _SummaryCard extends StatelessWidget {
                   color: scheme.primary.withValues(alpha: dark ? 0.18 : 0.10),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(
+                child: AppIcon(
                   expensePaymentIcon(expense.paymentMethod),
                   size: 20,
                   color: scheme.primary,
@@ -432,7 +456,7 @@ class _CommentCard extends StatelessWidget {
                   color: scheme.primary.withValues(alpha: dark ? 0.18 : 0.10),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(
+                child: AppIcon(
                   Icons.chat_bubble_outline_rounded,
                   size: 15,
                   color: scheme.primary,
@@ -525,7 +549,11 @@ class _InfoRow extends StatelessWidget {
                     ),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 15, color: tint ?? scheme.onSurfaceVariant),
+            child: AppIcon(
+              icon,
+              size: 15,
+              color: tint ?? scheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(width: 10),
           Padding(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../domain/entities/vacation_models.dart';
 import '../domain/utils/vacation_logic.dart';
@@ -77,7 +78,7 @@ class LeaveStatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(toneIcon(tone), size: dense ? 12 : 14, color: ink),
+          AppIcon(toneIcon(tone), size: dense ? 12 : 14, color: ink),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -113,7 +114,7 @@ class AbsenceKindBadge extends StatelessWidget {
         color: vacationSoft(context, color),
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: Icon(
+      child: AppIcon(
         absenceIcon(kindKey),
         size: size * 0.5,
         color: context.readableInk(color),

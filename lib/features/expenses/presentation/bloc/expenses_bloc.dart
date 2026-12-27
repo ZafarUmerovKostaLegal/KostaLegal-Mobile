@@ -35,7 +35,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     Emitter<ExpensesState> emit,
   ) async {
     final writing =
-        event is ExpensesCreateSubmitted || event is ExpensesActionSubmitted;
+        event is ExpensesCreateSubmitted ||
+        event is ExpensesUpdateSubmitted ||
+        event is ExpensesDeleteSubmitted ||
+        event is ExpensesActionSubmitted;
     if (writing && _writePending) return;
     if (writing) _writePending = true;
     final previous = _lastOperation;
@@ -57,6 +60,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
           await _onFilters(event, emit);
         case ExpensesCreateSubmitted():
           await _onCreate(event, emit);
+        case ExpensesUpdateSubmitted():
+          await _onUpdate(event, emit);
+        case ExpensesDeleteSubmitted():
+          await _onDelete(event, emit);
         case ExpensesActionSubmitted():
           await _onAction(event, emit);
         case ExpensesDetailRequested():
@@ -260,14 +267,16 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     );
   }
 
-  static (List<Expense>, int) _scoped(
+  (List<Expense>, int) _scoped(
     ExpenseSection section,
     ExpensesListResult page,
   ) {
     final List<Expense> items;
     switch (section) {
       case ExpenseSection.company:
-        items = page.items.where((e) => !belongsToCorporateCard(e)).toList();
+        items = ExpenseAccess.canViewShared(_role, _position)
+            ? page.items.where((e) => !belongsToCorporateCard(e)).toList()
+            : page.items;
       case ExpenseSection.corporateCard:
         items = page.items.where(belongsToCorporateCard).toList();
       default:
@@ -304,6 +313,53 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     createRequestId: event.requestId,
     selectResult: false,
   );
+
+  Future<void> _onUpdate(
+    ExpensesUpdateSubmitted event,
+    Emitter<ExpensesState> emit,
+  ) => _write(
+    emit,
+    run: () => _workflow.update(event.id, event.params),
+    message: 'Изменения сохранены',
+    createRequestId: event.requestId,
+    selectResult: true,
+  );
+
+  Future<void> _onDelete(
+    ExpensesDeleteSubmitted event,
+    Emitter<ExpensesState> emit,
+  ) async {
+    final current = state;
+    if (current is! ExpensesReady) return;
+    final pending = current.copyWith(
+      busy: true,
+      clearError: true,
+      clearMessage: true,
+      clearCreateRequestId: true,
+    );
+    emit(pending);
+    final result = await _repository.delete(event.id);
+    await result.fold(
+      (f) async => emit(pending.copyWith(busy: false, actionError: f.message)),
+      (_) async {
+        final listed = await _reloadItems(current);
+        emit(
+          pending.copyWith(
+            items: [
+              for (final item in listed ?? current.items)
+                if (item.id != event.id) item,
+            ],
+            clearSelected: true,
+            clearDetailError: true,
+            busy: false,
+            actionMessage: 'Расход удалён',
+            deletedId: event.id,
+          ),
+        );
+      },
+    );
+    await _applyApprovalsCount(emit, _fetchApprovalsCount());
+  }
 
   Future<void> _onAction(
     ExpensesActionSubmitted event,

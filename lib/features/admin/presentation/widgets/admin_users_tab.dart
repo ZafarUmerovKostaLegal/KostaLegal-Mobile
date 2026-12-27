@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/admin_models.dart';
@@ -82,7 +83,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
             ),
             ProgressSlot(active: state.loading && state.users.isNotEmpty),
             Expanded(
-              child: RefreshIndicator(
+              child: RefreshIndicator.adaptive(
                 onRefresh: _cubit.refresh,
                 child: NotificationListener<ScrollNotification>(
                   onNotification: _onScroll,
@@ -163,7 +164,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         ? const Center(
             child: SizedBox.square(
               dimension: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
+              child: AppSpinner(strokeWidth: 2.5),
             ),
           )
         : null,
@@ -197,7 +198,7 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
     if (state.loading) {
       return const Padding(
         padding: EdgeInsets.only(top: 72),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
     if (state.error != null) return const SizedBox.shrink();

@@ -24,6 +24,13 @@ void main() {
     expect(canAccessLegalHub('user@example.test'), isTrue);
     expect(canAccessLegalHub('smallmeetingroom@kostalegal.com'), isFalse);
     expect(canAccessLegalHub(' '), isFalse);
+    bool office([String? position]) => canAccessLegalHub(
+      'user@example.test',
+      role: 'Офис менеджер',
+      position: position,
+    );
+    expect(office(), isFalse);
+    expect(office('Partner'), isTrue);
     expect(canAccessLegalHub(null), isFalse);
   });
 }

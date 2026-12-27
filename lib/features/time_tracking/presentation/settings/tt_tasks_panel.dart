@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_catalog.dart';
 import '../../domain/repositories/tt_settings_repository.dart';
@@ -248,7 +250,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
                     onPressed: _project == null
                         ? null
                         : () => _openTaskEditor(),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const AppIcon(Icons.add_rounded),
                     label: const Text('Новая задача'),
                   ),
                 ),
@@ -269,7 +271,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
         else if (_loadingTasks)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           )
         else if (_tasks.isEmpty)
           ttEmptyState('Нет задач')
@@ -293,7 +295,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
                     : null,
                 trailing: widget.canManage
                     ? IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        icon: const AppIcon(Icons.edit_outlined, size: 20),
                         onPressed: () => _openTaskEditor(existing: task),
                       )
                     : null,
@@ -334,10 +336,10 @@ class _PickerButton extends StatelessWidget {
                   child: SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: AppSpinner(strokeWidth: 2),
                   ),
                 )
-              : const Icon(Icons.expand_more_rounded),
+              : const AppIcon(Icons.expand_more_rounded),
         ),
         child: Text(
           value ?? 'Не выбран',
@@ -478,7 +480,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
             ),
           ),
           const SizedBox(height: 10),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Биллируемая по умолчанию'),
             value: _billable,
@@ -486,7 +488,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
                 ? (v) => setState(() => _billable = v)
                 : null,
           ),
-          SwitchListTile(
+          SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Фиксированная оплата'),
             value: _flatFee,

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -213,7 +215,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    icon: const Icon(Icons.archive_outlined, size: 18),
+                    icon: const AppIcon(Icons.archive_outlined, size: 18),
                     label: const Text('Архивировать'),
                   ),
                 )
@@ -285,7 +287,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
           for (final l in card.labels) TodoLabelChip(l),
           if (dates.isNotEmpty)
             _Pill(
-              icon: const Icon(
+              icon: const AppIcon(
                 Icons.calendar_today_outlined,
                 size: 14,
                 color: Color(0xFF92400E),
@@ -362,7 +364,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
                 child: Row(
                   children: [
                     if (_uploading == null)
-                      Icon(
+                      AppIcon(
                         Icons.upload_file_rounded,
                         size: 20,
                         color: scheme.primary,
@@ -371,7 +373,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
                       const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppSpinner(strokeWidth: 2),
                       ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -418,7 +420,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
               child: TodoMediaImage(
                 path: a.mediaUrl!,
                 fit: BoxFit.contain,
-                placeholder: const Center(child: CircularProgressIndicator()),
+                placeholder: const Center(child: AppSpinner()),
               ),
             ),
           ),
@@ -485,7 +487,7 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
                   : IconButton(
                       tooltip: 'Отправить',
                       onPressed: _sending ? null : () => _send(card),
-                      icon: Icon(
+                      icon: AppIcon(
                         Icons.send_rounded,
                         size: 20,
                         color: scheme.primary,
@@ -581,7 +583,7 @@ class _Header extends StatelessWidget {
                       ),
                     ),
                     if (onColumn != null)
-                      Icon(
+                      AppIcon(
                         Icons.expand_more_rounded,
                         size: 18,
                         color: scheme.primary,
@@ -598,12 +600,12 @@ class _Header extends StatelessWidget {
           IconButton(
             tooltip: 'Прикрепить файл',
             onPressed: onAttach,
-            icon: const Icon(Icons.attach_file_rounded, size: 20),
+            icon: const AppIcon(Icons.attach_file_rounded, size: 20),
           ),
         IconButton(
           tooltip: 'Закрыть',
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.close_rounded, size: 20),
+          icon: const AppIcon(Icons.close_rounded, size: 20),
         ),
       ],
     );
@@ -621,7 +623,7 @@ class _Tool extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.todoScheme;
     return ActionChip(
-      avatar: Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+      avatar: AppIcon(icon, size: 16, color: scheme.onSurfaceVariant),
       label: Text(label),
       labelStyle: TextStyle(
         fontSize: 13,
@@ -743,7 +745,7 @@ class _AttachmentRow extends StatelessWidget {
               IconButton(
                 tooltip: 'Удалить вложение',
                 onPressed: onDelete,
-                icon: Icon(
+                icon: AppIcon(
                   Icons.close_rounded,
                   size: 18,
                   color: scheme.onSurfaceVariant,

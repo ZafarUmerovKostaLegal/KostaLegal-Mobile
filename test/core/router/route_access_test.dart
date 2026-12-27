@@ -52,7 +52,6 @@ void main() {
       AppRoutes.inventory,
       AppRoutes.callSchedule,
       AppRoutes.ticketDetailPath('uuid'),
-      AppRoutes.kostaLegalAi,
     ]) {
       expect(routeAccessRedirect(employee, path), isNull, reason: path);
     }
@@ -75,6 +74,25 @@ void main() {
     expect(routeAccessRedirect(_user(), '/expenses/42'), AppRoutes.home);
   });
 
+  test('shared expense pages are closed to a plain employee', () {
+    final employee = _user(role: 'Сотрудник');
+    final partner = _user(role: 'Сотрудник', position: 'Partner');
+    final office = _user(role: 'Офис менеджер');
+    for (final path in [
+      AppRoutes.expensesPartners,
+      AppRoutes.expensesCorporateCard,
+    ]) {
+      expect(routeAccessRedirect(employee, path), AppRoutes.expenses);
+      expect(routeAccessRedirect(partner, path), isNull);
+      expect(routeAccessRedirect(office, path), isNull);
+    }
+    expect(routeAccessRedirect(employee, '/expenses/clients'), isNull);
+    expect(routeAccessRedirect(office, AppRoutes.expensesRequests), isNull);
+    for (final path in [AppRoutes.expensesReport, AppRoutes.expensesCash]) {
+      expect(routeAccessRedirect(office, path), AppRoutes.expenses);
+    }
+  });
+
   test('time tracking pages check their own permissions', () {
     final manager = _user(role: 'Сотрудник', tt: 'manager');
     final noReports = _user(
@@ -94,6 +112,7 @@ void main() {
       AppRoutes.timeTrackingNewInvoice,
       AppRoutes.timeTrackingInvoicePath('inv/1'),
       AppRoutes.timeTrackingNewProject,
+      '/time-tracking/project/p1/duplicates',
     ]) {
       expect(routeAccessRedirect(manager, path), AppRoutes.timeTracking);
       expect(routeAccessRedirect(noReports, path), isNull);
@@ -122,7 +141,6 @@ void main() {
     for (final path in [
       AppRoutes.tickets,
       AppRoutes.ticketDetailPath('uuid'),
-      AppRoutes.kostaLegalAi,
       AppRoutes.kostaDailyRoomPath(3),
     ]) {
       expect(routeAccessRedirect(room, path), AppRoutes.home);

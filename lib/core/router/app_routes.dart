@@ -8,10 +8,12 @@ abstract final class AppRoutes {
   static const vacationSchedule = '/vacation-schedule';
   static const inventory = '/inventory';
   static const timeTracking = '/time-tracking';
+  static const clientParam = 'client';
   static const timeTrackingNewProject = '/time-tracking/projects/new';
   static const timeTrackingReportPreview = '/time-tracking/reports/preview';
   static const timeTrackingInvoices = '/time-tracking/invoices';
   static const timeTrackingNewInvoice = '/time-tracking/invoices/new';
+  static const timeTrackingCombinedInvoice = '/time-tracking/invoices/combined';
   static const projectDetail = '/time-tracking/project/:id';
   static const todo = '/todo';
   static const admin = '/admin';
@@ -19,6 +21,9 @@ abstract final class AppRoutes {
   static const expenses = '/expenses';
   static const expensesRequests = '/expenses/requests';
   static const expensesReport = '/expenses/report';
+  static const expensesPartnersReport = '/expenses/report?scope=partner';
+  static const expensesPartners = '/expenses/partners';
+  static const expensesCorporateCard = '/expenses/corporate-card';
   static const expensesCash = '/expenses/cash';
   static const expenseDetail = '/expenses/:id';
   static const rules = '/rules';
@@ -30,7 +35,6 @@ abstract final class AppRoutes {
   static const accountingCard = '/accounting/card';
   static const accountingReport = '/accounting/report';
   static const kostaDaily = '/kosta-daily';
-  static const kostaLegalAi = '/kosta-legal-ai';
   static const contacts = '/contacts';
   static const legalHub = '/legal-hub';
   static const fileManager = '/files';
@@ -43,8 +47,30 @@ abstract final class AppRoutes {
   static String inventoryTag(String code) =>
       '$inventory/tag/${Uri.encodeComponent(code)}';
   static String userEditPath(int id) => '/admin/user/$id';
-  static String projectDetailPath(String projectId) =>
-      '/time-tracking/project/${Uri.encodeComponent(projectId)}';
+  static String newProjectPath({String? clientId}) => clientId == null
+      ? timeTrackingNewProject
+      : '$timeTrackingNewProject?${_clientQuery(clientId)}';
+
+  static String projectDetailPath(String projectId, {String? clientId}) =>
+      '/time-tracking/project/${Uri.encodeComponent(projectId)}'
+      '${clientId == null ? '' : '?${_clientQuery(clientId)}'}';
+  static String projectDuplicatesPath(
+    String projectId, {
+    required String clientId,
+    required String from,
+    required String to,
+  }) =>
+      '/time-tracking/project/${Uri.encodeComponent(projectId)}/duplicates'
+      '?${_clientQuery(clientId)}&from=$from&to=$to';
+  static String newInvoicePath({
+    required String projectId,
+    required String from,
+    required String to,
+  }) =>
+      '$timeTrackingNewInvoice?project=${Uri.encodeQueryComponent(projectId)}'
+      '&from=$from&to=$to';
+  static String _clientQuery(String id) =>
+      '$clientParam=${Uri.encodeQueryComponent(id)}';
   static String timeTrackingInvoicePath(String id) =>
       '$timeTrackingInvoices/${Uri.encodeComponent(id)}';
   static String expenseDetailPath(String id) =>

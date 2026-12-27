@@ -141,20 +141,20 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _admin);
-      expect(find.text('Kosta Legal AI'), findsOneWidget);
+      expect(find.text('Legal Hub'), findsOneWidget);
       expect(find.byTooltip('Очистить поиск'), findsNothing);
       expect(find.byType(LongPressDraggable<HubNavTile>), findsWidgets);
 
       await tester.enterText(find.byType(TextField), 'расх');
       await tester.pumpAndSettle();
       expect(find.text('Расходы'), findsOneWidget);
-      expect(find.text('Kosta Legal AI'), findsNothing);
+      expect(find.text('Legal Hub'), findsNothing);
       expect(find.text('Команда и ресурсы'), findsNothing);
       expect(find.byType(LongPressDraggable<HubNavTile>), findsNothing);
 
       await tester.tap(find.byTooltip('Очистить поиск'));
       await tester.pumpAndSettle();
-      expect(find.text('Kosta Legal AI'), findsOneWidget);
+      expect(find.text('Legal Hub'), findsOneWidget);
     });
 
     testWidgets('shows an empty state that resets the search', (tester) async {
@@ -165,7 +165,7 @@ void main() {
 
       await tester.tap(find.text('Показать все'));
       await tester.pumpAndSettle();
-      expect(find.text('Kosta Legal AI'), findsOneWidget);
+      expect(find.text('Legal Hub'), findsOneWidget);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         isEmpty,
@@ -183,7 +183,7 @@ void main() {
 
       router.pop();
       await tester.pumpAndSettle();
-      expect(find.text('Kosta Legal AI'), findsOneWidget);
+      expect(find.text('Legal Hub'), findsOneWidget);
     });
 
     testWidgets('submit with several matches stays on the home page', (
@@ -239,7 +239,7 @@ void main() {
     testWidgets('meeting rooms have no search bar', (tester) async {
       await _pump(tester, _room);
       expect(find.byType(HomeSearchBar), findsNothing);
-      expect(find.text('Kosta Legal AI'), findsNothing);
+      expect(find.text('Legal Hub'), findsNothing);
     });
 
     testWidgets('the last tile scrolls clear of the bar', (tester) async {

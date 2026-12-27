@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/utils/attendance_logic.dart';
@@ -118,7 +119,7 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: 'Поиск по имени или должности',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AppIcon(Icons.search_rounded),
                 isDense: true,
                 filled: true,
                 border: OutlineInputBorder(
@@ -142,7 +143,7 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
                     itemBuilder: (context, i) {
                       final e = list[i];
                       final checked = _selected.contains(e.key);
-                      return CheckboxListTile(
+                      return CheckboxListTile.adaptive(
                         value: checked,
                         onChanged: (_) => setState(() {
                           checked

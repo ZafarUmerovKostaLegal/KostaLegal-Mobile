@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/tt_report_models.dart';
 import '../../domain/tt_report_logic.dart';
@@ -126,7 +128,10 @@ class _TtReportRowCardState extends State<TtReportRowCard> {
                       icon: AnimatedRotation(
                         turns: _expanded ? 0.5 : 0,
                         duration: const Duration(milliseconds: 180),
-                        child: const Icon(Icons.expand_more_rounded, size: 18),
+                        child: const AppIcon(
+                          Icons.expand_more_rounded,
+                          size: 18,
+                        ),
                       ),
                       label: Text(
                         ttPlural(
@@ -146,9 +151,9 @@ class _TtReportRowCardState extends State<TtReportRowCard> {
                       icon: widget.submitting
                           ? const SizedBox.square(
                               dimension: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppSpinner(strokeWidth: 2),
                             )
-                          : const Icon(Icons.send_outlined, size: 16),
+                          : const AppIcon(Icons.send_outlined, size: 16),
                       label: const Text('На согласование'),
                     ),
                 ],
@@ -222,7 +227,7 @@ class _TtReportRowCardState extends State<TtReportRowCard> {
             SizedBox(
               width: 20,
               child: hasLog && open != null
-                  ? Icon(
+                  ? AppIcon(
                       Icons.chevron_right_rounded,
                       size: 18,
                       color: scheme.outline,

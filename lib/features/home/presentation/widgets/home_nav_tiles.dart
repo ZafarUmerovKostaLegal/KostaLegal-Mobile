@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/press_scale.dart';
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/shell/app_nav_config.dart';
 import '../../../kosta_daily/presentation/chat_unread_controller.dart';
@@ -222,7 +225,7 @@ class _ReorderableHubTile extends StatelessWidget {
       feedback: Material(
         color: Colors.transparent,
         elevation: 8,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(_tileRadius),
         child: SizedBox(
           width: MediaQuery.sizeOf(context).width * 0.42,
           height: 108,
@@ -255,7 +258,7 @@ class _ReorderableHubTile extends StatelessWidget {
           return AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(_tileRadius),
               boxShadow: hovering
                   ? [
                       BoxShadow(
@@ -302,6 +305,8 @@ class _HubTileCard extends StatefulWidget {
   State<_HubTileCard> createState() => _HubTileCardState();
 }
 
+double get _tileRadius => AppPlatform.isCupertino ? 24 : 14;
+
 class _HubTileCardState extends State<_HubTileCard> {
   bool _pressed = false;
 
@@ -312,94 +317,101 @@ class _HubTileCardState extends State<_HubTileCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final active = _pressed || widget.highlighted || widget.dragging;
 
-    return Material(
-      color: scheme.surface,
-      elevation: widget.dragging ? 6 : 0,
-      shadowColor: Colors.black.withValues(alpha: 0.18),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: active
-              ? Color.lerp(widget.accent, scheme.outlineVariant, 0.4)!
-              : scheme.outlineVariant.withValues(alpha: isDark ? 0.75 : 0.9),
+    return PressScale(
+      enabled: !widget.dragging,
+      child: Material(
+        color: scheme.surface,
+        elevation: widget.dragging ? 6 : 0,
+        shadowColor: Colors.black.withValues(alpha: 0.18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_tileRadius),
+          side: AppPlatform.isCupertino && !widget.highlighted
+              ? BorderSide.none
+              : BorderSide(
+                  color: active
+                      ? Color.lerp(widget.accent, scheme.outlineVariant, 0.4)!
+                      : scheme.outlineVariant.withValues(
+                          alpha: isDark ? 0.75 : 0.9,
+                        ),
+                ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: widget.dragging ? null : () => widget.onOpen(tile),
-        onHighlightChanged: widget.dragging
-            ? null
-            : (value) => setState(() => _pressed = value),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: widget.accentSoft,
-                      borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(_tileRadius),
+          onTap: widget.dragging ? null : () => widget.onOpen(tile),
+          onHighlightChanged: widget.dragging
+              ? null
+              : (value) => setState(() => _pressed = value),
+          child: Padding(
+            padding: EdgeInsets.all(AppPlatform.isCupertino ? 14 : 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: widget.accentSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: AppIcon(tile.icon, size: 18, color: widget.accent),
                     ),
-                    child: Icon(tile.icon, size: 18, color: widget.accent),
-                  ),
-                  const Spacer(),
-                  if (tile.id == AppNavId.kostaDaily.name)
-                    Consumer<ChatUnreadController>(
-                      builder: (context, unread, _) {
-                        if (unread.total <= 0) {
-                          return const SizedBox.shrink();
-                        }
-                        return Container(
-                          constraints: const BoxConstraints(minWidth: 20),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: widget.accent,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            unread.total > 99 ? '99+' : '${unread.total}',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onPrimary,
+                    const Spacer(),
+                    if (tile.id == AppNavId.kostaDaily.name)
+                      Consumer<ChatUnreadController>(
+                        builder: (context, unread, _) {
+                          if (unread.total <= 0) {
+                            return const SizedBox.shrink();
+                          }
+                          return Container(
+                            constraints: const BoxConstraints(minWidth: 20),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(
-                    tile.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: true,
-                    textAlign: TextAlign.start,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                      letterSpacing: -0.15,
-                      color: scheme.onSurface,
+                            decoration: BoxDecoration(
+                              color: widget.accent,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              unread.total > 99 ? '99+' : '${unread.total}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onPrimary,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      tile.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                        letterSpacing: -0.15,
+                        color: scheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

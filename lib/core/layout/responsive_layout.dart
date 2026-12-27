@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
@@ -44,7 +46,11 @@ class PageInsets extends InheritedWidget {
   }
 
   static double bottomOf(BuildContext context, {bool fab = false}) =>
-      MediaQuery.viewPaddingOf(context).bottom + (fab ? 88 : 16);
+      math.max(
+        MediaQuery.viewPaddingOf(context).bottom,
+        MediaQuery.paddingOf(context).bottom,
+      ) +
+      (fab ? 88 : 16);
 
   static EdgeInsets horizontal(BuildContext context) =>
       EdgeInsets.symmetric(horizontal: gutterOf(context));

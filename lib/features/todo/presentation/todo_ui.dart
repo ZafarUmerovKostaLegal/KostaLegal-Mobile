@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/todo_logic.dart';
 import '../domain/todo_models.dart';
@@ -86,7 +87,7 @@ InputDecoration todoField(
     fillColor: scheme.surface,
     counterText: '',
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    prefixIcon: icon == null ? null : Icon(icon, size: 19),
+    prefixIcon: icon == null ? null : AppIcon(icon, size: 19),
     prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
     suffixIcon: suffix,
     border: border(scheme.outlineVariant),
@@ -115,7 +116,7 @@ class TodoSectionTitle extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            AppIcon(icon, size: 18, color: scheme.onSurfaceVariant),
             const SizedBox(width: 8),
           ],
           Expanded(
@@ -383,7 +384,7 @@ class _TodoPeoplePickerState extends State<TodoPeoplePicker> {
                       return TodoPersonTile(
                         person: people[i],
                         onTap: () => widget.onToggle(people[i].id),
-                        trailing: Icon(
+                        trailing: AppIcon(
                           on
                               ? Icons.check_circle_rounded
                               : Icons.circle_outlined,

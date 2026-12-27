@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../tt_palette.dart';
 
 typedef TtSelectLabelBuilder<T> = Widget Function(T item);
@@ -225,7 +226,7 @@ class _TtSearchableSelectState<T> extends State<TtSearchableSelect<T>> {
                 ),
               ),
               focusedBorder: border,
-              suffixIcon: Icon(
+              suffixIcon: AppIcon(
                 _open
                     ? Icons.keyboard_arrow_up_rounded
                     : Icons.keyboard_arrow_down_rounded,
@@ -397,7 +398,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
                         decoration: InputDecoration(
                           hintText: 'Поиск…',
                           isDense: true,
-                          prefixIcon: Icon(
+                          prefixIcon: AppIcon(
                             Icons.search_rounded,
                             size: 20,
                             color: scheme.onSurfaceVariant,

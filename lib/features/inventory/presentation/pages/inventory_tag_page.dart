@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/inventory_models.dart';
@@ -28,7 +29,7 @@ class InventoryTagPage extends StatelessWidget {
               if (state.loading)
                 const Padding(
                   padding: EdgeInsets.only(top: 96),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AppSpinner()),
                 )
               else
                 Container(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -120,7 +122,7 @@ class UserRatesTab extends StatelessWidget {
             children: [
               ProgressSlot(active: section.loading && !empty),
               Expanded(
-                child: RefreshIndicator(
+                child: RefreshIndicator.adaptive(
                   onRefresh: cubit.loadRates,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -139,7 +141,7 @@ class UserRatesTab extends StatelessWidget {
                       if (section.loading && empty)
                         const Padding(
                           padding: EdgeInsets.only(top: 72),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: Center(child: AppSpinner()),
                         )
                       else if (section.error == null || !empty) ...[
                         ..._section(context, state, RateKind.billable),
@@ -178,7 +180,7 @@ class UserRatesTab extends StatelessWidget {
             TextButton.icon(
               onPressed: () => _edit(context, kind),
               style: adminLinkStyle,
-              icon: const Icon(Icons.add_rounded, size: 19),
+              icon: const AppIcon(Icons.add_rounded, size: 19),
               label: const Text('Добавить'),
             ),
         ],

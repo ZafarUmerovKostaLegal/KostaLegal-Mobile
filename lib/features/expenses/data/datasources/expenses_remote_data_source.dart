@@ -20,6 +20,10 @@ abstract class ExpensesRemoteDataSource {
 
   Future<Expense> create(CreateExpenseParams params);
 
+  Future<Expense> update(String id, UpdateExpenseParams params);
+
+  Future<void> delete(String id);
+
   Future<Expense> submitAction({
     required String id,
     required ExpenseAction action,
@@ -110,13 +114,13 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     return decodeExpense(res.body);
   }
 
+  static String _ymd(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
   @override
   Future<Expense> create(CreateExpenseParams params) async {
-    final date = params.date;
-    final ymd =
-        '${date.year.toString().padLeft(4, '0')}-'
-        '${date.month.toString().padLeft(2, '0')}-'
-        '${date.day.toString().padLeft(2, '0')}';
     final card = (params.reimbursementCardNumber ?? '').replaceAll(
       RegExp(r'\D'),
       '',
@@ -124,7 +128,7 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     String? text(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
     final body = <String, dynamic>{
       'description': params.description.trim(),
-      'expenseDate': ymd,
+      'expenseDate': _ymd(params.date),
       'amountUzs': params.amount,
       'exchangeRate': params.exchangeRate,
       'expenseType': params.expenseType,
@@ -142,6 +146,24 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
   }
 
   @override
+  Future<Expense> update(String id, UpdateExpenseParams params) async {
+    final res = await _api.put(
+      '$_base/${Uri.encodeComponent(id)}',
+      body: {
+        'description': params.description.trim(),
+        'amountUzs': params.amount,
+        if (params.date case final date?) 'expenseDate': _ymd(date),
+        'comment': params.comment.trim(),
+      },
+    );
+    return decodeExpense(res.body);
+  }
+
+  @override
+  Future<void> delete(String id) =>
+      _api.delete('$_base/${Uri.encodeComponent(id)}');
+
+  @override
   Future<Expense> submitAction({
     required String id,
     required ExpenseAction action,
@@ -149,12 +171,12 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
   }) async {
     final path = '$_base/${Uri.encodeComponent(id)}/${action.path}';
     final Map<String, dynamic>? body;
-    if (action == ExpenseAction.reject) {
+    if (action.needsReason) {
       final trimmed = (reason ?? '').trim();
       if (trimmed.isEmpty) {
-        throw const ServerException(ExpensesWorkflow.missingRejectionReason);
+        throw ServerException(ExpensesWorkflow.missingReason(action));
       }
-      body = {'reason': trimmed};
+      body = {action.reasonField: trimmed};
     } else {
       body = null;
     }

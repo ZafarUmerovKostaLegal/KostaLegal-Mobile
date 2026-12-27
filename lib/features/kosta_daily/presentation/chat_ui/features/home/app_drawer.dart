@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/router/app_router.dart';
 import '../../models/models.dart';
 import '../../state/chats_cubit.dart';
@@ -34,7 +35,7 @@ class AppDrawer extends StatelessWidget {
 
     Widget item(IconData icon, String title, VoidCallback onTap) {
       return ListTile(
-        leading: Icon(icon, size: 24),
+        leading: AppIcon(icon, size: 24),
         title: Text(title),
         onTap: () => run(onTap),
       );
@@ -131,7 +132,10 @@ class AppDrawer extends StatelessWidget {
                     () => context.go(Routes.settings),
                   ),
                   SwitchListTile.adaptive(
-                    secondary: const Icon(Icons.dark_mode_outlined, size: 24),
+                    secondary: const AppIcon(
+                      Icons.dark_mode_outlined,
+                      size: 24,
+                    ),
                     title: const Text('Ночной режим'),
                     value: isDark,
                     onChanged: (v) => context

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../../../domain/entities/chat_entities.dart';
 import '../../core/motion.dart';
 
@@ -74,14 +75,14 @@ class PinnedBar extends StatelessWidget {
                     if (pins.canPin)
                       IconButton(
                         tooltip: 'Открепить',
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const AppIcon(Icons.close, size: 20),
                         color: scheme.onSurfaceVariant,
                         onPressed: () => onUnpin(pin.messageId),
                       )
                     else
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Icon(
+                        child: AppIcon(
                           Icons.push_pin_outlined,
                           size: 20,
                           color: scheme.onSurfaceVariant,

@@ -225,7 +225,11 @@ bool canOpenModule(User? user, AppNavId id) {
     ),
     AppNavId.attendance => canAccessAttendance(role, position),
     AppNavId.contacts => canAccessAdminOnlyModules(role),
-    AppNavId.legalHub => canAccessLegalHub(email),
+    AppNavId.legalHub => canAccessLegalHub(
+      email,
+      role: role,
+      position: position,
+    ),
     AppNavId.itSecurity => canAccessItSecurity(email),
     _ => true,
   };

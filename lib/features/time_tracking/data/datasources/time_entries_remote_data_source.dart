@@ -48,7 +48,7 @@ abstract class TimeEntriesRemoteDataSource {
     String? to,
   });
 
-  Future<void> grantEditUnlock({
+  Future<DateTime?> grantEditUnlock({
     required int authUserId,
     required String workDate,
   });
@@ -314,22 +314,26 @@ class TimeEntriesRemoteDataSourceImpl implements TimeEntriesRemoteDataSource {
   }
 
   @override
-  Future<void> grantEditUnlock({
+  Future<DateTime?> grantEditUnlock({
     required int authUserId,
     required String workDate,
   }) async {
     final path = '$_tt/users/$authUserId/time-entry-edit-unlock';
-    final res = await _api.post(
+    var res = await _api.post(
       path,
       body: {'workDate': workDate},
       allowErrorStatuses: {404},
     );
     if (res.statusCode == 404) {
-      await _api.post(
+      res = await _api.post(
         '/api/v1/users/$authUserId/time-entry-edit-unlock',
         body: {'workDate': workDate},
       );
     }
+    final body = jsonDecode(res.body);
+    return body is Map
+        ? DateTime.tryParse('${body['expiresAt'] ?? body['expires_at'] ?? ''}')
+        : null;
   }
 
   WeeklySubmission _parseSubmission(String body, int authUserId) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/format.dart';
 import '../../core/motion.dart';
@@ -136,13 +137,13 @@ class _ChatListPageState extends State<ChatListPage> {
                 children: [
                   IconButton(
                     tooltip: 'На главную',
-                    icon: const Icon(Icons.arrow_back_rounded, size: 24),
+                    icon: const AppIcon(Icons.arrow_back_rounded, size: 24),
                     color: scheme.onSurfaceVariant,
                     onPressed: () => context.go(Routes.home),
                   ),
                   IconButton(
                     tooltip: 'Меню',
-                    icon: const Icon(Icons.menu_rounded, size: 26),
+                    icon: const AppIcon(Icons.menu_rounded, size: 26),
                     color: scheme.onSurfaceVariant,
                     onPressed: () => HomeShell.openMenu(context),
                   ),
@@ -166,7 +167,7 @@ class _ChatListPageState extends State<ChatListPage> {
                               ? null
                               : IconButton(
                                   tooltip: 'Очистить',
-                                  icon: const Icon(Icons.close, size: 19),
+                                  icon: const AppIcon(Icons.close, size: 19),
                                   onPressed: () {
                                     _search.clear();
                                     setState(() => _query = '');
@@ -203,7 +204,7 @@ class _ChatListPageState extends State<ChatListPage> {
                         ),
                       );
                     }
-                    return RefreshIndicator(
+                    return RefreshIndicator.adaptive(
                       onRefresh: () async {
                         context.read<ChatsCubit>().refresh();
                         await Future<void>.delayed(
@@ -523,7 +524,7 @@ class _ChatTile extends StatelessWidget {
         ),
       );
     } else if (chat.pinned) {
-      trailing = Icon(
+      trailing = AppIcon(
         Icons.push_pin_outlined,
         key: const ValueKey('pin'),
         size: 18,
@@ -561,7 +562,7 @@ class _ChatTile extends StatelessWidget {
                         Row(
                           children: [
                             if (typeIcon != null) ...[
-                              Icon(typeIcon, size: 18, color: fg),
+                              AppIcon(typeIcon, size: 18, color: fg),
                               const SizedBox(width: 4),
                             ],
                             Flexible(
@@ -578,7 +579,7 @@ class _ChatTile extends StatelessWidget {
                             ),
                             if (chat.muted) ...[
                               const SizedBox(width: 4),
-                              Icon(
+                              AppIcon(
                                 Icons.volume_off_outlined,
                                 size: 15,
                                 color: fg2,
@@ -587,7 +588,7 @@ class _ChatTile extends StatelessWidget {
                             const Spacer(),
                             const SizedBox(width: 8),
                             if (last != null && last.isMine) ...[
-                              Icon(
+                              AppIcon(
                                 switch (last.status) {
                                   MessageStatus.sending => Icons.schedule,
                                   MessageStatus.sent => Icons.done,

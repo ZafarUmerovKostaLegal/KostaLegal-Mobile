@@ -9,6 +9,9 @@ String normalizeOrgRoleKey(String? role) {
       .replaceAll(RegExp(r'\s+'), ' ');
 }
 
+bool isOfficeManagerRole(String? role) =>
+    normalizeOrgRoleKey(role) == 'офис менеджер';
+
 bool isPartnerOrgRole(String? role, [String? position]) {
   final kr = normalizeOrgRoleKey(role);
   if (kr.contains('партнер') || kr.contains('partner')) return true;
@@ -36,7 +39,7 @@ bool canAccessAdminOnlyModules(String? role) {
 
 bool canAccessAttendance(String? role, [String? position]) {
   final k = normalizeOrgRoleKey(role);
-  if (k.contains('администратор')) return true;
+  if (k.contains('администратор') || isOfficeManagerRole(role)) return true;
   return isPartnerOrgRole(role, position);
 }
 
@@ -56,23 +59,19 @@ bool isItOrgRole(String? role) {
   return normalizeOrgRoleKey(role).contains('it');
 }
 
-bool hasFullTicketAccessRole(String? role) {
-  final k = normalizeOrgRoleKey(role);
-  if (k.isEmpty) return false;
-  if (k.contains('it')) return true;
-  if (k == 'администратор' || k == 'главный администратор') return true;
-  if (k.contains('партнер') || k.contains('partner')) return true;
-  if (k.contains('офис менеджер') || k.contains('офис-менеджер')) return true;
-  if (k.contains('office manager')) return true;
-  return false;
-}
+bool hasFullTicketAccessRole(String? role, [String? position]) =>
+    isItOrgRole(role) || canAccessAdminPanel(role, position);
+
+bool canManageInternalExtensions(String? role, [String? position]) =>
+    hasFullTicketAccessRole(role, position) || isOfficeManagerRole(role);
 
 bool canManageTicket({
   required String? role,
+  String? position,
   required int? currentUserId,
   required int ticketAuthorId,
 }) {
-  if (hasFullTicketAccessRole(role)) return true;
+  if (hasFullTicketAccessRole(role, position)) return true;
   if (currentUserId != null && currentUserId == ticketAuthorId) return true;
   return false;
 }

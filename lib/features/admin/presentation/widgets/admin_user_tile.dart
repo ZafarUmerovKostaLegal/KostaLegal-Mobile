@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/admin_models.dart';
 import '../admin_ui.dart';
@@ -57,10 +59,10 @@ class AdminUserTile extends StatelessWidget {
           if (busy)
             const SizedBox.square(
               dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: AppSpinner(strokeWidth: 2),
             )
           else
-            Icon(
+            AppIcon(
               Icons.chevron_right_rounded,
               size: 20,
               color: scheme.onSurfaceVariant.withValues(alpha: 0.6),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -193,7 +194,7 @@ class _ScopeSheet extends StatelessWidget {
                         context,
                       ).pop((color: color, rename: true)),
                       tooltip: 'Переименовать',
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const AppIcon(Icons.edit_outlined, size: 18),
                     )
                   : null,
               onTap: () =>

@@ -2,6 +2,8 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/outlook_calendar_event.dart';
@@ -404,7 +406,7 @@ class _TimesheetEntryEditorSheetState
     final firstDate = DateTime(2020);
     final lastDate = TimesheetDates.addDays(now, 365);
     final parsed = DateTime.tryParse(_workDate) ?? now;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: parsed.isBefore(firstDate)
           ? firstDate
@@ -604,7 +606,7 @@ class _TimesheetEntryEditorSheetState
                 onPressed: _projectId == null
                     ? null
                     : () => _loadTasks(_projectId!, preferTaskId: _taskId),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
+                icon: const AppIcon(Icons.refresh_rounded, size: 18),
                 label: Text(
                   _taskError!.contains('clientId')
                       ? _taskError!
@@ -649,7 +651,7 @@ class _TimesheetEntryEditorSheetState
                           message: _canStartTimer
                               ? '0:00 запускает таймер'
                               : 'Минимум 1 минута',
-                          child: Icon(
+                          child: AppIcon(
                             Icons.help_outline_rounded,
                             size: 14,
                             color: scheme.onSurfaceVariant,
@@ -702,7 +704,7 @@ class _TimesheetEntryEditorSheetState
                         borderRadius: BorderRadius.circular(14),
                         child: InputDecorator(
                           decoration: _boxDecoration(
-                            suffixIcon: Icon(
+                            suffixIcon: AppIcon(
                               Icons.calendar_today_outlined,
                               size: 18,
                               color: scheme.onSurfaceVariant,

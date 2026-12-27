@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -37,7 +39,7 @@ class AdminLateTab extends StatelessWidget {
             children: [
               ProgressSlot(active: state.loading && report != null),
               Expanded(
-                child: RefreshIndicator(
+                child: RefreshIndicator.adaptive(
                   onRefresh: cubit.load,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -53,7 +55,7 @@ class AdminLateTab extends StatelessWidget {
                       if (report == null && state.loading)
                         const Padding(
                           padding: EdgeInsets.only(top: 72),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: Center(child: AppSpinner()),
                         ),
                       if (report != null) ..._content(context, report),
                     ],
@@ -196,7 +198,7 @@ class _LateTile extends StatelessWidget {
           TextButton.icon(
             onPressed: onPhoto,
             style: adminLinkStyle,
-            icon: const Icon(Icons.image_outlined, size: 18),
+            icon: const AppIcon(Icons.image_outlined, size: 18),
             label: const Text('Открыть фото'),
           ),
       ],
@@ -232,7 +234,7 @@ class _PhotoSheet extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) return _failure(snapshot.error);
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppSpinner());
           }
           return InteractiveViewer(
             child: Image.memory(

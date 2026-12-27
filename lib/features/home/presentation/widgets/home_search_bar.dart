@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/widgets/compose_icon.dart';
 import '../../../../core/widgets/glass_surface.dart';
@@ -53,8 +54,11 @@ class HomeSearchBar extends StatelessWidget {
               child: Row(
                 children: [
                   _GlassButton(
-                    iconBuilder: (color) =>
-                        Icon(Icons.filter_list_rounded, size: 24, color: color),
+                    iconBuilder: (color) => AppIcon(
+                      Icons.filter_list_rounded,
+                      size: 24,
+                      color: color,
+                    ),
                     tooltip: strings.hubFilter,
                     active: filterActive,
                     onTap: onFilter,
@@ -149,7 +153,7 @@ class _SearchField extends StatelessWidget {
             children: [
               SizedBox(
                 width: 48,
-                child: Icon(
+                child: AppIcon(
                   Icons.search_rounded,
                   size: 22,
                   color: scheme.onSurfaceVariant,
@@ -193,7 +197,7 @@ class _SearchField extends StatelessWidget {
                     : IconButton(
                         tooltip: strings.hubSearchClear,
                         onPressed: onClear,
-                        icon: Icon(
+                        icon: AppIcon(
                           Icons.close_rounded,
                           size: 20,
                           color: scheme.onSurfaceVariant,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/workday_settings.dart';
 
@@ -116,7 +118,7 @@ class _WorkdaySettingsSheetState extends State<_WorkdaySettingsSheet> {
       readOnly: true,
       onTap: () async {
         final parts = controller.text.split(':');
-        final picked = await showTimePicker(
+        final picked = await showAppTimePicker(
           context: context,
           initialTime: TimeOfDay(
             hour: int.tryParse(parts.first) ?? 9,
@@ -134,7 +136,7 @@ class _WorkdaySettingsSheetState extends State<_WorkdaySettingsSheet> {
       },
       decoration: InputDecoration(
         labelText: label,
-        suffixIcon: const Icon(Icons.schedule_rounded),
+        suffixIcon: const AppIcon(Icons.schedule_rounded),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );

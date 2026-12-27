@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 
 import '../../domain/entities/expense_sections.dart';
@@ -119,7 +120,7 @@ class _SectionPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                AppIcon(
                   expenseSectionIcon(section),
                   size: 18,
                   color: selected ? fg : scheme.onSurfaceVariant,

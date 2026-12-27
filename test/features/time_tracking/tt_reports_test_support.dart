@@ -11,6 +11,7 @@ import 'package:kosta_legal/features/time_tracking/domain/entities/tt_partner_co
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_entry.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_filters.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_models.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_review_event.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/time_tracking_repository.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_admin_repositories.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_report_prefs.dart';
@@ -125,6 +126,7 @@ TtPartnerConfirmation confirmation(
   List<int> signed = const [],
   List<int> waiting = const [1],
   String invoiceId = '',
+  String snapshotId = '',
   int submittedBy = 2,
   TtReviewPriority priority = TtReviewPriority.yellow,
   int comments = 0,
@@ -147,6 +149,7 @@ TtPartnerConfirmation confirmation(
   ],
   commentsCount: comments,
   invoiceId: invoiceId,
+  snapshotId: snapshotId,
   createdAt: '2026-12-16T09:00:00Z',
 );
 
@@ -288,6 +291,14 @@ class FakeReports implements TtReportsRepository {
   Future<void> revokeSignature(String id, int partnerId) async =>
       _act('revoke $id $partnerId');
 
+  List<TtReviewEvent> history = const [];
+
+  @override
+  Future<List<TtReviewEvent>> listHistory(String id) async {
+    _act('history $id');
+    return history;
+  }
+
   @override
   Future<List<TtReportComment>> listComments(String id) async =>
       comments[id] ?? const [];
@@ -411,6 +422,18 @@ class FakeTracking extends Fake implements TimeTrackingRepository {
     );
   }
 
+  DateTime? unlockedUntil;
+
+  @override
+  Future<Either<Failure, DateTime?>> grantEditUnlock({
+    required int authUserId,
+    required String workDate,
+  }) async {
+    calls.add('unlock $authUserId $workDate');
+    if (failure case final failure?) return Left(failure);
+    return Right(unlockedUntil);
+  }
+
   @override
   Future<Either<Failure, void>> deleteEntry({
     required int authUserId,
@@ -438,7 +461,12 @@ class FakeTeams extends Fake implements TtSettingsRepository {
   Future<List<TtTeam>> listTeams({bool includeArchived = false}) async => teams;
 }
 
-class FakeOverview extends Fake implements TtOverviewRepository {}
+class FakeOverview extends Fake implements TtOverviewRepository {
+  List<TtUser> users = const [];
+
+  @override
+  Future<List<TtUser>> listUsers() async => users;
+}
 
 class FakeExpensesRepository extends Fake implements ExpensesRepository {}
 

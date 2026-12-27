@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/entities/tt_catalog.dart';
@@ -134,7 +138,7 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
         TtSettingsCard(
           child: Column(
             children: [
-              SwitchListTile(
+              SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Показать архивные'),
                 value: _includeArchived,
@@ -148,7 +152,7 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: () => _openEditor(),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const AppIcon(Icons.add_rounded),
                     label: const Text('Новая команда'),
                   ),
                 ),
@@ -166,7 +170,7 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppSpinner()),
           )
         else if (_teams.isEmpty)
           ttEmptyState('Нет команд')
@@ -193,7 +197,7 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
                     : null,
                 trailing: widget.canManage
                     ? IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
+                        icon: const AppIcon(Icons.edit_outlined, size: 20),
                         onPressed: () => _openEditor(existing: team),
                       )
                     : null,
@@ -311,6 +315,25 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
     }
   }
 
+  Future<void> _pickPartner() async {
+    if (!widget.canManage || _busy) return;
+    final id = await showAppActionSheet<int>(
+      context: context,
+      title: 'Партнёр',
+      caption: 'Команда',
+      actions: [
+        for (final user in widget.partners)
+          AppSheetActionItem(
+            value: user.authUserId,
+            icon: Icons.person_outline_rounded,
+            label: user.label,
+            selected: user.authUserId == _partnerId,
+          ),
+      ],
+    );
+    if (id != null && mounted) setState(() => _partnerId = id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = _search.text.trim().toLowerCase();
@@ -344,26 +367,36 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             ),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int>(
-            initialValue: _partnerId,
-            decoration: const InputDecoration(
-              labelText: 'Партнёр *',
-              border: OutlineInputBorder(),
+          if (AppPlatform.isCupertino)
+            AppPickerField(
+              value: widget.partners
+                  .where((u) => u.authUserId == _partnerId)
+                  .firstOrNull
+                  ?.label,
+              placeholder: 'Партнёр *',
+              onTap: _pickPartner,
+            )
+          else
+            DropdownButtonFormField<int>(
+              initialValue: _partnerId,
+              decoration: const InputDecoration(
+                labelText: 'Партнёр *',
+                border: OutlineInputBorder(),
+              ),
+              items: widget.partners
+                  .map(
+                    (u) => DropdownMenuItem(
+                      value: u.authUserId,
+                      child: Text(u.label, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                  .toList(),
+              onChanged: widget.canManage && !_busy
+                  ? (v) => setState(() => _partnerId = v)
+                  : null,
             ),
-            items: widget.partners
-                .map(
-                  (u) => DropdownMenuItem(
-                    value: u.authUserId,
-                    child: Text(u.label, overflow: TextOverflow.ellipsis),
-                  ),
-                )
-                .toList(),
-            onChanged: widget.canManage && !_busy
-                ? (v) => setState(() => _partnerId = v)
-                : null,
-          ),
           if (widget.existing != null)
-            SwitchListTile(
+            SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: const Text('В архиве'),
               value: _archived,
@@ -377,7 +410,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               labelText: 'Поиск участников',
-              prefixIcon: Icon(Icons.search_rounded),
+              prefixIcon: AppIcon(Icons.search_rounded),
               border: OutlineInputBorder(),
             ),
           ),
@@ -386,7 +419,7 @@ class _TeamEditorSheetState extends State<_TeamEditorSheet> {
             Builder(
               builder: (_) {
                 final checked = _members.contains(u.authUserId);
-                return CheckboxListTile(
+                return CheckboxListTile.adaptive(
                   value: checked,
                   title: Text(u.label),
                   subtitle: Text(u.email, style: const TextStyle(fontSize: 12)),

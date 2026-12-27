@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
@@ -356,7 +358,7 @@ class _Month extends StatelessWidget {
             IconButton(
               tooltip: 'Предыдущий месяц',
               onPressed: () => onShift(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const AppIcon(Icons.chevron_left_rounded),
             ),
             Expanded(
               child: Text(
@@ -372,7 +374,7 @@ class _Month extends StatelessWidget {
             IconButton(
               tooltip: 'Следующий месяц',
               onPressed: () => onShift(1),
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const AppIcon(Icons.chevron_right_rounded),
             ),
           ],
         ),
@@ -516,7 +518,7 @@ class _TodoEventFormState extends State<TodoEventForm> {
       DateTime(_day.year, _day.month, _day.day, t.hour, t.minute);
 
   Future<void> _pickDay() async {
-    final day = await showDatePicker(
+    final day = await showAppDatePicker(
       context: context,
       initialDate: _day,
       firstDate: DateTime(2000),
@@ -526,7 +528,7 @@ class _TodoEventFormState extends State<TodoEventForm> {
   }
 
   Future<void> _pickTime({required bool start}) async {
-    final time = await showTimePicker(
+    final time = await showAppTimePicker(
       context: context,
       initialTime: start ? _start : _end,
     );

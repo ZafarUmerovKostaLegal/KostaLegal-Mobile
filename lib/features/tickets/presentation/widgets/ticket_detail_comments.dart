@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../bloc/ticket_detail_bloc.dart';
 import '../ticket_ui.dart';
 import 'ticket_detail_components.dart';
@@ -72,12 +74,9 @@ class TicketDetailComments extends StatelessWidget {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
+                      child: AppSpinner(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(Icons.send_rounded, size: 18),
+                  : const AppIcon(Icons.send_rounded, size: 18),
               label: const Text('Отправить'),
             ),
           ),

@@ -10,6 +10,18 @@ import '../../domain/repositories/tt_invoices_repository.dart';
 import '../../domain/tt_invoice_logic.dart';
 import '../../domain/tt_report_period.dart';
 
+class TtInvoicePreset {
+  const TtInvoicePreset({
+    required this.projectId,
+    required this.from,
+    required this.to,
+  });
+
+  final String projectId;
+  final String from;
+  final String to;
+}
+
 class TtInvoiceForm extends Equatable {
   const TtInvoiceForm({
     this.number = '',
@@ -216,23 +228,26 @@ class TtInvoiceCreateCubit extends Cubit<TtInvoiceCreateState> {
     required this.invoices,
     required this.reports,
     required this.today,
+    this.preset,
   }) : super(
          TtInvoiceCreateState(
            issueDate: ttIsoDate(today),
            dueDate: ttIsoDate(
              DateTime(today.year, today.month, today.day + 30),
            ),
-           periodFrom: ttPeriodToDates(
-             today,
-             TtPeriodGranularity.month,
-           ).dateFrom,
-           periodTo: ttPeriodToDates(today, TtPeriodGranularity.month).dateTo,
+           periodFrom:
+               preset?.from ??
+               ttPeriodToDates(today, TtPeriodGranularity.month).dateFrom,
+           periodTo:
+               preset?.to ??
+               ttPeriodToDates(today, TtPeriodGranularity.month).dateTo,
          ),
        );
 
   final TtInvoicesRepository invoices;
   final TtReportsRepository reports;
   final DateTime today;
+  final TtInvoicePreset? preset;
   int _token = 0;
 
   Future<void> start() async {
@@ -246,6 +261,21 @@ class TtInvoiceCreateCubit extends Cubit<TtInvoiceCreateState> {
       emit(state.copyWith(loading: false, error: () => userErrorText(e)));
       return;
     }
+    final project = state.directory.project(preset?.projectId ?? '');
+    if (project != null) {
+      emit(
+        state.copyWith(
+          clientId: project.clientId,
+          projectId: project.id,
+          withExtraFee: project.extraFee > 0,
+          loadingLines: true,
+        ),
+      );
+    } else if (preset != null) {
+      emit(
+        state.copyWith(message: 'Проект закрыт: счёт по нему создать нельзя'),
+      );
+    }
     await _loadConfirmed();
   }
 
@@ -254,8 +284,10 @@ class TtInvoiceCreateCubit extends Cubit<TtInvoiceCreateState> {
       final confirmed = await reports.listConfirmedConfirmations();
       if (isClosed) return;
       emit(state.copyWith(confirmed: confirmed));
-      if (state.projectId.isNotEmpty) await _projectChanged();
-    } catch (_) {}
+    } catch (_) {
+      if (isClosed) return;
+    }
+    if (state.projectId.isNotEmpty) await _projectChanged();
   }
 
   void selectClient(String id) {
@@ -297,7 +329,8 @@ class TtInvoiceCreateCubit extends Cubit<TtInvoiceCreateState> {
 
   Future<void> _projectChanged() async {
     final latest = state.latestConfirmed;
-    if (!state.skipsConfirmation && latest != null) {
+    final fixed = preset?.projectId == state.projectId;
+    if (!state.skipsConfirmation && latest != null && !fixed) {
       emit(
         state.copyWith(periodFrom: latest.dateFrom, periodTo: latest.dateTo),
       );

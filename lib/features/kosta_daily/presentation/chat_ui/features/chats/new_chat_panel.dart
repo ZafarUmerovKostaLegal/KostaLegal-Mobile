@@ -115,7 +115,7 @@ class _NewChatPanelState extends State<NewChatPanel> {
                 '${_members.length}',
             children: [
               for (final user in contacts)
-                CheckboxListTile(
+                CheckboxListTile.adaptive(
                   value: _members.contains(user.id),
                   secondary: Avatar.user(user, size: 42),
                   title: Text(user.name),

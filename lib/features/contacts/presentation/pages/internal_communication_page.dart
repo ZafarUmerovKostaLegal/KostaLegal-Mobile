@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -122,7 +124,7 @@ class _InternalCommunicationPageState extends State<InternalCommunicationPage> {
                     ),
                   ),
                   Expanded(
-                    child: RefreshIndicator(
+                    child: RefreshIndicator.adaptive(
                       onRefresh: _cubit.load,
                       child: _list(context, state),
                     ),
@@ -216,7 +218,7 @@ class _InternalCommunicationPageState extends State<InternalCommunicationPage> {
     if (state.loading) {
       return const Padding(
         padding: EdgeInsets.only(top: 72),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
     if (state.rows.isNotEmpty) {
@@ -311,7 +313,7 @@ class _ExtensionRow extends StatelessWidget {
                   IconButton(
                     onPressed: onMenu,
                     tooltip: 'Действия с контактом',
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.more_vert_rounded,
                       size: 21,
                       color: scheme.onSurfaceVariant,

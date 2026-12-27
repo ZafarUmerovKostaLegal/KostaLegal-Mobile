@@ -347,6 +347,7 @@ void main() {
     testWidgets('created draft opens and the list is updated', (tester) async {
       await pump(tester);
       await tap(tester, find.text('Новый счёт'));
+      await tap(tester, find.text('По одному проекту'));
       await choose(tester, 'Сделка Альфа');
       expect(find.textContaining('Время · 2 из 2'), findsOneWidget);
       expect(find.textContaining('Расходы · 1 из 1'), findsOneWidget);

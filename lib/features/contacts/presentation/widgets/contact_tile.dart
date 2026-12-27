@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/contacts_models.dart';
 import 'contact_avatar.dart';
@@ -45,7 +46,7 @@ class ContactTile extends StatelessWidget {
                   IconButton(
                     onPressed: onMail,
                     tooltip: 'Написать',
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.mail_outline_rounded,
                       size: 21,
                       color: scheme.primary,
@@ -55,7 +56,7 @@ class ContactTile extends StatelessWidget {
                   IconButton(
                     onPressed: onCall,
                     tooltip: 'Позвонить',
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.call_outlined,
                       size: 21,
                       color: scheme.primary,

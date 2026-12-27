@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/utils/vacation_logic.dart';
 
@@ -43,7 +44,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               IconButton(
                 tooltip: 'Предыдущий год',
                 onPressed: () => setState(() => _year--),
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const AppIcon(Icons.chevron_left_rounded),
               ),
               Expanded(
                 child: Text(
@@ -59,7 +60,7 @@ class _MonthPickerState extends State<_MonthPicker> {
               IconButton(
                 tooltip: 'Следующий год',
                 onPressed: () => setState(() => _year++),
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const AppIcon(Icons.chevron_right_rounded),
               ),
             ],
           ),

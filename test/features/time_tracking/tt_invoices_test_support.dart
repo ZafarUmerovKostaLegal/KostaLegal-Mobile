@@ -1,3 +1,5 @@
+import 'package:kosta_legal/core/error/exceptions.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_combined_invoice.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_models.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_invoices_repository.dart';
@@ -143,6 +145,22 @@ class FakeInvoices implements TtInvoicesRepository {
   final drafts = <TtInvoiceDraft>[];
   final edits = <TtInvoiceEdit>[];
   final payments = <TtPaymentInput>[];
+  final combined = <CombinedDraft>[];
+  final attached = <String, CombinedReport>{};
+  final timeOf = <String, List<TtUnbilledTime>>{};
+  final expensesOf = <String, List<TtUnbilledExpense>>{};
+  final brokenProjects = <String>{};
+  final brokenClients = <String>{};
+  int attachFailures = 0;
+  List<CombinedStaff> people = const [
+    CombinedStaff(id: 1, name: 'Анна Партнёр', position: 'Partner'),
+    CombinedStaff(
+      id: 2,
+      name: 'Борис Юрист',
+      initials: 'BYU',
+      position: 'Associate',
+    ),
+  ];
 
   void _load() {
     if (loadError case final error?) throw error;
@@ -195,6 +213,28 @@ class FakeInvoices implements TtInvoicesRepository {
     invoices = [...invoices, created];
     return created;
   }
+
+  @override
+  Future<TtInvoice> createCombined(CombinedDraft draft) async {
+    if (actionError case final error?) throw error;
+    if (brokenClients.contains(draft.clientId)) {
+      throw const ServerException('Клиент закрыт');
+    }
+    combined.add(draft);
+    return sampleInvoice(id: 'c${combined.length}', number: draft.number);
+  }
+
+  @override
+  Future<void> saveCombinedReport(String id, CombinedReport report) async {
+    if (attachFailures > 0) {
+      attachFailures--;
+      throw const ServerException('Сервер занят');
+    }
+    attached[id] = report;
+  }
+
+  @override
+  Future<List<CombinedStaff>> staff() async => people;
 
   @override
   Future<void> edit(String id, TtInvoiceEdit edit) async {
@@ -268,7 +308,10 @@ class FakeInvoices implements TtInvoicesRepository {
   ) async {
     calls.add(('time', projectId, from, to));
     _load();
-    return time;
+    if (brokenProjects.contains(projectId)) {
+      throw const ServerException('Проект недоступен');
+    }
+    return timeOf[projectId] ?? time;
   }
 
   @override
@@ -276,7 +319,7 @@ class FakeInvoices implements TtInvoicesRepository {
     String projectId,
     String from,
     String to,
-  ) async => expenses;
+  ) async => expensesOf[projectId] ?? expenses;
 
   @override
   Future<List<TtBlockingExpense>> blockingExpenses(String projectId) async =>

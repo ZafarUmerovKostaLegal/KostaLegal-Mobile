@@ -1,18 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
 import '../../domain/entities/tt_report_filters.dart';
 import '../../domain/entities/tt_report_models.dart';
 import '../../domain/tt_report_logic.dart';
 import '../../domain/tt_report_period.dart';
+import '../../domain/tt_review_history.dart';
 import '../bloc/tt_confirmations_cubit.dart';
 import '../tt_report_ui.dart';
 import 'tt_confirmation_card.dart';
 import 'tt_report_comments_sheet.dart';
+import 'tt_review_history_sheet.dart';
 
-enum _CardAction { open, sign, priority, partners, comments, export, delete }
+enum _CardAction {
+  open,
+  sign,
+  priority,
+  partners,
+  comments,
+  history,
+  invoice,
+  export,
+  delete,
+}
 
 class TtReportConfirmationsView extends StatefulWidget {
   const TtReportConfirmationsView({
@@ -20,12 +34,14 @@ class TtReportConfirmationsView extends StatefulWidget {
     required this.cubit,
     required this.people,
     required this.onPreview,
+    this.onInvoice,
     this.save = saveTtReportFile,
   });
 
   final TtConfirmationsCubit cubit;
   final TtPeople people;
   final ValueChanged<TtReportPreviewArgs> onPreview;
+  final ValueChanged<TtPartnerConfirmation>? onInvoice;
   final TtReportFileSaver save;
 
   @override
@@ -35,6 +51,7 @@ class TtReportConfirmationsView extends StatefulWidget {
 
 class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
   late final _search = TextEditingController(text: _cubit.state.search);
+  final _opened = <String>{};
 
   TtConfirmationsCubit get _cubit => widget.cubit;
   TtPeople get _people => widget.people;
@@ -175,6 +192,18 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
           hint: item.commentsCount == 0 ? null : '${item.commentsCount}',
         ),
         const AppSheetActionItem(
+          value: _CardAction.history,
+          icon: Icons.history_rounded,
+          label: 'История проверки',
+        ),
+        if (widget.onInvoice != null)
+          AppSheetActionItem(
+            value: _CardAction.invoice,
+            icon: Icons.receipt_long_outlined,
+            label: item.invoiceId.isEmpty ? 'Создать счёт' : 'Открыть счёт',
+            hint: item.invoiceId.isEmpty ? 'По записям этого отчёта' : null,
+          ),
+        const AppSheetActionItem(
           value: _CardAction.export,
           icon: Icons.table_chart_outlined,
           label: 'Скачать Excel',
@@ -203,6 +232,15 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
         await _partners(item);
       case _CardAction.comments:
         await _comments(item);
+      case _CardAction.history:
+        await showTtReviewHistory(
+          context,
+          item: item,
+          reports: cubit.reports,
+          people: _people,
+        );
+      case _CardAction.invoice:
+        widget.onInvoice?.call(item);
       case _CardAction.export:
         await exportTtReport(context, cubit.export(item), widget.save);
       case _CardAction.delete:
@@ -226,7 +264,10 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
         ? items
         : const <TtPartnerConfirmation>[];
     final more = shown.isNotEmpty && state.hasMore;
-    return RefreshIndicator(
+    final rows = state.archive
+        ? _archiveRows(shown, expanded: state.search.trim().isNotEmpty)
+        : shown;
+    return RefreshIndicator.adaptive(
       onRefresh: cubit.load,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -237,10 +278,10 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
           12,
           24 + MediaQuery.paddingOf(context).bottom,
         ),
-        itemCount: 1 + shown.length + (more ? 1 : 0),
+        itemCount: 1 + rows.length + (more ? 1 : 0),
         itemBuilder: (_, i) {
           if (i == 0) return _header(state, shown.length);
-          if (i > shown.length) {
+          if (i > rows.length) {
             return TtMoreButton(
               busy: state.loadingMore,
               onPressed: () {
@@ -248,7 +289,10 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
               },
             );
           }
-          final item = shown[i - 1];
+          final row = rows[i - 1];
+          if (row is int) return AppSectionTitle('$row');
+          if (row is TtArchiveMonth) return _month(row);
+          final item = row as TtPartnerConfirmation;
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: TtConfirmationCard(
@@ -275,6 +319,66 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  List<Object> _archiveRows(
+    List<TtPartnerConfirmation> items, {
+    required bool expanded,
+  }) {
+    final rows = <Object>[];
+    int? year;
+    for (final month in ttArchiveByMonth(items)) {
+      if (month.year != year) rows.add(year = month.year);
+      rows.add(month);
+      if (expanded || _opened.contains(month.key)) rows.addAll(month.items);
+    }
+    return rows;
+  }
+
+  Widget _month(TtArchiveMonth month) {
+    final expanded =
+        _opened.contains(month.key) || _cubit.state.search.trim().isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        child: TtReportSurface(
+          onTap: () => setState(() {
+            if (!_opened.remove(month.key)) _opened.add(month.key);
+          }),
+          child: Row(
+            children: [
+              AppIcon(
+                Icons.folder_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  ttMonthName(month.month),
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              AppHint(
+                ttPlural(month.items.length, 'отчёт', 'отчёта', 'отчётов'),
+              ),
+              const SizedBox(width: 8),
+              AppIcon(
+                expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -366,7 +470,7 @@ class _ConfirmedFilters extends StatelessWidget {
 
   Future<void> _period(BuildContext context) async {
     final today = cubit.today;
-    final picked = await showDateRangePicker(
+    final picked = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(today.year + 2, 12, 31),
@@ -408,23 +512,16 @@ class _ConfirmedFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final before = ttFormatShortIso(
-      ttYearToDate(cubit.today).archiveBefore,
-      withYear: true,
-    );
     return TtChipStrip(
       bleed: ttReportGutter,
       children: [
-        TtPill(
-          label: state.archive
-              ? 'Архив до $before'
-              : ttPeriodLabel(state.from, state.to),
-          selected: false,
-          onTap: () => state.archive
-              ? cubit.showArchive(archive: false)
-              : _period(context),
-          dot: Theme.of(context).colorScheme.primary,
-        ),
+        if (!state.archive)
+          TtPill(
+            label: ttPeriodLabel(state.from, state.to),
+            selected: false,
+            onTap: () => _period(context),
+            dot: Theme.of(context).colorScheme.primary,
+          ),
         if (!state.archive && !cubit.isDefaultPeriod)
           TtPill(
             label: 'С начала года',
@@ -439,7 +536,7 @@ class _ConfirmedFilters extends StatelessWidget {
           onTap: () => _partner(context),
         ),
         TtPill(
-          label: 'Архив',
+          label: 'Архив по месяцам',
           selected: state.archive,
           onTap: () => cubit.showArchive(archive: !state.archive),
         ),

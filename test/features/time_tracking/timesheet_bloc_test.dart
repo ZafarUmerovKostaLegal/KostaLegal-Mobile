@@ -47,6 +47,35 @@ void main() {
   Future<TimesheetReady> start({bool canOverride = false}) =>
       whenReady(TimesheetStarted(7, canOverrideLock: canOverride), (_) => true);
 
+  test('an unlocked day accepts entries and survives reloads', () async {
+    await start();
+    await whenReady(
+      TimesheetDateSelected(DateTime(2024, 2, 14)),
+      (s) => s.activeDayYmd == '2024-02-14',
+    );
+    const entry = TimesheetEntryAdded(
+      durationSeconds: 3600,
+      description: 'Правка',
+      isBillable: true,
+    );
+    final blocked = await whenReady(entry, (s) => s.actionError != null);
+    expect(blocked.editsBlocked, isTrue);
+    expect(repo.creates, isEmpty);
+
+    await whenReady(
+      const TimesheetDayUnlocked('2024-02-14'),
+      (s) => !s.editsBlocked,
+    );
+    final saved = await whenReady(entry, (s) => s.weekEntries.isNotEmpty);
+    expect(repo.creates.single.workDate, '2024-02-14');
+    expect(saved.unlockedDays, {'2024-02-14'});
+    final next = await whenReady(
+      const TimesheetDateShifted(1),
+      (s) => s.activeDayYmd == '2024-02-15',
+    );
+    expect(next.editsBlocked, isTrue);
+  });
+
   test('queued shifts apply in order to the latest date', () async {
     await start();
     final blocked = Completer<void>();

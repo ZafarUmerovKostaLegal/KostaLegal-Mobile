@@ -223,7 +223,7 @@ class AdminRepositoryImpl implements AdminRepository {
   Future<String?> changeRateFrom(
     int userId,
     RateDraft draft, {
-    required String sourceRateId,
+    required String? sourceRateId,
   }) async => parseChangedRateId(
     await _json(
       _api.post(
@@ -234,7 +234,7 @@ class AdminRepositoryImpl implements AdminRepository {
           'amount': formatNumber(draft.amount),
           'currency': draft.currency,
           'appliesToProjectId': ?draft.projectId,
-          'sourceRateId': sourceRateId,
+          'sourceRateId': ?sourceRateId,
         },
       ),
     ),

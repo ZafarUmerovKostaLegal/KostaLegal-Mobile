@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/contacts_logic.dart';
@@ -134,7 +135,7 @@ class _ContactSheetState extends State<ContactSheet> {
               child: FilledButton.icon(
                 onPressed: _save,
                 style: appButtonStyle,
-                icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
+                icon: const AppIcon(Icons.person_add_alt_1_outlined, size: 20),
                 label: const Text('Сохранить в телефон'),
               ),
             ),
@@ -200,7 +201,7 @@ class _ContactRow extends StatelessWidget {
                 IconButton(
                   onPressed: onCopy,
                   tooltip: 'Скопировать',
-                  icon: Icon(
+                  icon: AppIcon(
                     Icons.copy_rounded,
                     size: 19,
                     color: scheme.onSurfaceVariant,

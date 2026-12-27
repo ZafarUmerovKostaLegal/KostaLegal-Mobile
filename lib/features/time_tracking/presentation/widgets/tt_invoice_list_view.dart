@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_invoice.dart';
@@ -44,7 +47,7 @@ class TtInvoiceListView extends StatelessWidget {
         bloc: cubit,
         builder: (context, state) => Stack(
           children: [
-            RefreshIndicator(
+            RefreshIndicator.adaptive(
               onRefresh: cubit.refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -64,10 +67,10 @@ class TtInvoiceListView extends StatelessWidget {
             Positioned(
               right: 16,
               bottom: 16,
-              child: FloatingActionButton.extended(
+              child: AppFab.extended(
                 heroTag: null,
                 onPressed: onCreate,
-                icon: const Icon(Icons.add_rounded),
+                icon: const AppIcon(Icons.add_rounded),
                 label: const Text('Новый счёт'),
               ),
             ),
@@ -153,7 +156,7 @@ class _Filters extends StatelessWidget {
   Future<void> _dates(BuildContext context) async {
     final filters = state.filters;
     final today = DateTime.now();
-    final range = await showDateRangePicker(
+    final range = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(today.year + 2, 12, 31),
@@ -238,7 +241,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InputChip(
-    avatar: Icon(icon, size: 18),
+    avatar: AppIcon(icon, size: 18),
     label: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 180),
       child: Text(value ?? label, overflow: TextOverflow.ellipsis),
@@ -298,9 +301,9 @@ class _InvoiceCard extends StatelessWidget {
                 icon: busy
                     ? const SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppSpinner(strokeWidth: 2),
                       )
-                    : Icon(
+                    : AppIcon(
                         Icons.delete_outline_rounded,
                         size: 20,
                         color: scheme.onSurfaceVariant,

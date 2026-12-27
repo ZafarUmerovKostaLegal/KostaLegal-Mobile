@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'tt_invoice_document.dart';
+
 enum TtInvoiceStatus {
   draft('draft', 'Черновик'),
   sent('sent', 'Отправлен'),
@@ -133,6 +135,7 @@ class TtInvoice extends Equatable {
     this.paymentDocumentAt = '',
     this.periodFrom = '',
     this.periodTo = '',
+    this.document,
   });
 
   final String id;
@@ -163,6 +166,7 @@ class TtInvoice extends Equatable {
   final String paymentDocumentAt;
   final String periodFrom;
   final String periodTo;
+  final TtInvoiceDocument? document;
 
   String get title => number.isEmpty ? 'Без номера' : number;
 
@@ -196,6 +200,7 @@ class TtInvoice extends Equatable {
     paymentDocumentAt,
     periodFrom,
     periodTo,
+    document,
   ];
 }
 
@@ -366,6 +371,9 @@ class TtUnbilledTime extends Equatable {
     this.description = '',
     this.taskName = '',
     this.packageCovered = false,
+    this.userId = 0,
+    this.billableHours,
+    this.flatFee = false,
   });
 
   final String id;
@@ -376,6 +384,9 @@ class TtUnbilledTime extends Equatable {
   final String description;
   final String taskName;
   final bool packageCovered;
+  final int userId;
+  final double? billableHours;
+  final bool flatFee;
 
   @override
   List<Object?> get props => [
@@ -387,6 +398,9 @@ class TtUnbilledTime extends Equatable {
     description,
     taskName,
     packageCovered,
+    userId,
+    billableHours,
+    flatFee,
   ];
 }
 

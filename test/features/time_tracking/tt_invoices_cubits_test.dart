@@ -160,11 +160,12 @@ void main() {
         ];
     });
 
-    Future<TtInvoiceCreateCubit> build() async {
+    Future<TtInvoiceCreateCubit> build({TtInvoicePreset? preset}) async {
       final cubit = TtInvoiceCreateCubit(
         invoices: invoices,
         reports: reports,
         today: reportsToday,
+        preset: preset,
       );
       addTearDown(cubit.close);
       await cubit.start();
@@ -189,6 +190,41 @@ void main() {
       expect(state.expensesTotal, 50);
       await cubit.setPeriod('2026-10-01', '2026-10-31');
       expect(cubit.state.periodFrom, '2026-11-01');
+    });
+
+    test('a report preset keeps its own period, not the latest', () async {
+      reports.confirmed = [
+        ...reports.confirmed,
+        confirmation(
+          'c0',
+          status: 'fully_confirmed',
+          from: '2026-10-01',
+          to: '2026-10-31',
+        ),
+      ];
+      final state = (await build(
+        preset: const TtInvoicePreset(
+          projectId: 'p1',
+          from: '2026-10-01',
+          to: '2026-10-31',
+        ),
+      )).state;
+      expect((state.clientId, state.projectId), ('k1', 'p1'));
+      expect((state.periodFrom, state.periodTo), ('2026-10-01', '2026-10-31'));
+      expect(state.unsigned, isFalse);
+      expect(state.pickedTime, {'t1', 't2'});
+    });
+
+    test('a preset for a closed project explains itself', () async {
+      final state = (await build(
+        preset: const TtInvoicePreset(
+          projectId: 'gone',
+          from: '2026-10-01',
+          to: '2026-10-31',
+        ),
+      )).state;
+      expect(state.projectId, isEmpty);
+      expect(state.message, contains('Проект закрыт'));
     });
 
     test('project without a signed report is blocked until skipped', () async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/invoice_registry.dart';
 import '../accounting_ui.dart';
@@ -141,7 +142,7 @@ class RegistryRowCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(
+                    AppIcon(
                       Icons.event_outlined,
                       size: 16,
                       color: scheme.onSurfaceVariant,

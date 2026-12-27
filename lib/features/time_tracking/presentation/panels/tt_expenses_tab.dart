@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -174,7 +176,7 @@ class _TtExpensesTabState extends State<TtExpensesTab> {
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Stack(
         children: [
-          RefreshIndicator(
+          RefreshIndicator.adaptive(
             onRefresh: _projects.isEmpty ? _loadProjects : _loadList,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -202,7 +204,7 @@ class _TtExpensesTabState extends State<TtExpensesTab> {
                 if (_projectsLoading || _listLoading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 28),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: AppSpinner()),
                   )
                 else if (project == null)
                   const _Empty(
@@ -243,7 +245,7 @@ class _TtExpensesTabState extends State<TtExpensesTab> {
           Positioned(
             right: padX,
             bottom: 12 + MediaQuery.paddingOf(context).bottom,
-            child: FloatingActionButton(
+            child: AppFab(
               heroTag: 'tt_expenses_add_fab',
               onPressed: canAdd ? _add : null,
               tooltip: canAdd
@@ -255,7 +257,7 @@ class _TtExpensesTabState extends State<TtExpensesTab> {
                   ? scheme.primary
                   : scheme.primary.withValues(alpha: 0.4),
               foregroundColor: scheme.onPrimary,
-              child: const Icon(Icons.add_rounded),
+              child: const AppIcon(Icons.add_rounded),
             ),
           ),
         ],
@@ -442,7 +444,7 @@ class _WeekCard extends StatelessWidget {
                     AnimatedRotation(
                       turns: collapsed ? -0.25 : 0,
                       duration: const Duration(milliseconds: 150),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.expand_more_rounded,
                         size: 18,
                         color: scheme.onSurfaceVariant,
@@ -624,7 +626,7 @@ class _ExpenseRow extends StatelessWidget {
                   if (e.attachmentsCount > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.attach_file_rounded,
                         size: 14,
                         color: scheme.onSurfaceVariant,
@@ -683,7 +685,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
       child: Column(
         children: [
-          Icon(icon, size: 32, color: scheme.outline),
+          AppIcon(icon, size: 32, color: scheme.outline),
           const SizedBox(height: 8),
           Text(
             title,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/i18n/app_strings.dart';
 
 class HomeSearchEmpty extends StatelessWidget {
@@ -23,7 +24,7 @@ class HomeSearchEmpty extends StatelessWidget {
               color: scheme.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: Icon(
+            child: AppIcon(
               Icons.search_off_rounded,
               size: 26,
               color: scheme.primary,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/adaptive_controls.dart';
+import '../../../../../../core/widgets/app_icon.dart';
 import '../../../../domain/chat_ui_helpers.dart';
 import '../../core/router/app_router.dart';
 import '../../models/models.dart';
@@ -114,7 +116,7 @@ class ChatInfoPanel extends StatelessWidget {
                     ListTile(
                       title: const Text('Название'),
                       subtitle: Text(chat.title),
-                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                      trailing: const AppIcon(Icons.edit_outlined, size: 20),
                       onTap: () => _rename(context, chat),
                     ),
                   ],
@@ -156,7 +158,7 @@ class ChatInfoPanel extends StatelessWidget {
                           child: SizedBox(
                             width: 22,
                             height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: AppSpinner(strokeWidth: 2),
                           ),
                         ),
                       )
@@ -191,7 +193,10 @@ class ChatInfoPanel extends StatelessWidget {
                   if (chat.type != ChatType.saved &&
                       chat.room?.isCompanyChannel != true)
                     ListTile(
-                      leading: Icon(Icons.delete_outline, color: scheme.error),
+                      leading: AppIcon(
+                        Icons.delete_outline,
+                        color: scheme.error,
+                      ),
                       title: Text(
                         chat.type != ChatType.direct && !chat.isOwner
                             ? 'Покинуть чат'

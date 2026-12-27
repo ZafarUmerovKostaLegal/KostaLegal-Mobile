@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/widgets/app_icon.dart';
 import '../../../../../core/widgets/app_sheet.dart';
 import '../core/adaptive.dart';
 
@@ -47,7 +48,7 @@ Future<String?> showActionsMenu(
             height: 44,
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   a.icon,
                   size: 21,
                   color: a.destructive ? scheme.error : scheme.onSurfaceVariant,

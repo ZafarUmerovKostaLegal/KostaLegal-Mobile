@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/tt_invoice.dart';
+import '../../domain/entities/tt_combined_invoice.dart';
 import '../../domain/tt_invoice_logic.dart';
+import 'tt_invoice_document_codec.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -84,6 +86,9 @@ TtInvoice? _invoice(_Json m) {
     paymentDocumentAt: _str(m, 'paymentConfirmationRecordedAt'),
     periodFrom: _date(_str(m, 'partnerBillingPeriodFrom')),
     periodTo: _date(_str(m, 'partnerBillingPeriodTo')),
+    document: parseInvoiceDocument(
+      _pick(m, 'documentOverrides', 'document_overrides'),
+    ),
   );
 }
 
@@ -165,6 +170,9 @@ List<TtUnbilledTime> parseTtUnbilledTime(String body) => [
         description: _str(m, 'description'),
         taskName: _str(m, 'taskName', 'task_name'),
         packageCovered: _flag(m, 'packageCovered', 'package_covered'),
+        userId: _num(m, 'authUserId', 'auth_user_id')?.toInt() ?? 0,
+        billableHours: _num(m, 'billableHours', 'billable_hours'),
+        flatFee: _flag(m, 'flatFee', 'flat_fee'),
       ),
 ];
 
@@ -244,6 +252,25 @@ Set<String> parseTtSnapshotEntryIds(String body) {
   }
   return ids;
 }
+
+List<CombinedStaff> parseCombinedStaff(
+  String body,
+  Map<int, String> initials,
+) => [
+  for (final m in _list(jsonDecode(body)))
+    if ((_num(m, 'id') ?? _num(m, 'authUserId', 'auth_user_id'))?.toInt()
+        case final id? when id > 0)
+      CombinedStaff(
+        id: id,
+        name: _str(m, 'displayName', 'display_name'),
+        email: _str(m, 'email'),
+        initials: switch (initials[id]) {
+          final own? when own.isNotEmpty => own,
+          _ => _str(m, 'initials'),
+        },
+        position: _str(m, 'position'),
+      ),
+];
 
 TtInvoicePdf? parseTtInvoicePdf(String body) {
   final current = _map((_map(jsonDecode(body)) ?? const {})['current']);

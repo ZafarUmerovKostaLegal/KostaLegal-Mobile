@@ -52,6 +52,7 @@ void main() {
       ),
     );
     expect(tabs, isNot(contains(TimeTrackingTab.reports)));
+    expect(tabs, isNot(contains(TimeTrackingTab.statistics)));
   });
 
   test('the schedule-only account gets just the timesheet', () {

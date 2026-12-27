@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/ticket.dart';
 import '../bloc/ticket_detail_bloc.dart';
 import '../ticket_ui.dart';
@@ -86,12 +88,9 @@ class TicketDetailHeading extends StatelessWidget {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
+                        child: AppSpinner(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Icon(Icons.check_rounded, size: 18),
+                    : const AppIcon(Icons.check_rounded, size: 18),
                 label: const Text('Сохранить'),
               ),
             ],
@@ -100,7 +99,7 @@ class TicketDetailHeading extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 18),
+            icon: const AppIcon(Icons.edit_outlined, size: 18),
             label: const Text('Редактировать'),
           ),
         ],

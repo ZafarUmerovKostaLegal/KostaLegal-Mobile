@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/ticket_detail_bloc.dart';
@@ -38,6 +39,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           uuid: widget.uuid,
           meId: auth.user.id,
           role: auth.user.role,
+          position: auth.user.position,
         ),
       );
     }
@@ -85,7 +87,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
             await Future<void>.delayed(const Duration(milliseconds: 350));
           },
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: AppSpinner()),
       },
     );
   }

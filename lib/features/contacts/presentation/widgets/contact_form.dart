@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -55,7 +56,7 @@ class _ContactFormState extends State<ContactForm> {
           ),
         ),
         trailing: client.id == _client?.id
-            ? Icon(
+            ? AppIcon(
                 Icons.check_rounded,
                 color: Theme.of(context).colorScheme.primary,
               )

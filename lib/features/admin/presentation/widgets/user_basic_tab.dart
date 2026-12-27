@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -175,7 +176,7 @@ class UserBasicTab extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _toggleArchived(context, user),
                   style: appButtonStyle,
-                  icon: Icon(
+                  icon: AppIcon(
                     user.archived
                         ? Icons.unarchive_outlined
                         : Icons.archive_outlined,
@@ -276,7 +277,7 @@ class _Row extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
-              Icon(icon, size: 19, color: scheme.onSurfaceVariant),
+              AppIcon(icon, size: 19, color: scheme.onSurfaceVariant),
               const SizedBox(width: 13),
               Text(label, style: adminNoteStyle(context)),
               const SizedBox(width: 12),
@@ -291,7 +292,7 @@ class _Row extends StatelessWidget {
               ),
               if (onTap != null) ...[
                 const SizedBox(width: 10),
-                Icon(trailing, size: 17, color: scheme.primary),
+                AppIcon(trailing, size: 17, color: scheme.primary),
               ],
             ],
           ),

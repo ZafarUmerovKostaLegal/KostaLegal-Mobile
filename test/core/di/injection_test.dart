@@ -14,6 +14,8 @@ import 'package:kosta_legal/features/kosta_daily/presentation/bloc/kosta_daily_b
 import 'package:kosta_legal/features/tickets/presentation/bloc/ticket_detail_bloc.dart';
 import 'package:kosta_legal/features/tickets/presentation/bloc/tickets_list_bloc.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_admin_repositories.dart';
+import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_combined_templates.dart';
+import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_invoice_printer.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/bloc/timesheet_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,6 +56,8 @@ void main() {
         }
       });
 
+      expect(container<TtInvoicePrinter>(), isNotNull);
+      expect(container<TtCombinedTemplates>().read(), isEmpty);
       expect(newAuth, isNot(same(auth)));
       expect(timesheet.viewer, same(viewer));
       expect(anonymousTimesheet.viewer, isNull);

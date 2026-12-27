@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
+import '../../../auth/domain/entities/user.dart';
 import '../../domain/repositories/tt_admin_repositories.dart';
+import '../../domain/tt_access.dart';
 import '../../time_tracking_composition.dart';
+import '../tt_report_ui.dart';
+import '../widgets/tt_edit_unlock_sheet.dart';
 
 class TtUsersPanel extends StatefulWidget {
-  const TtUsersPanel({super.key, this.repository});
+  const TtUsersPanel({super.key, this.viewer});
 
-  final TtOverviewRepository? repository;
+  final User? viewer;
 
   @override
   State<TtUsersPanel> createState() => _TtUsersPanelState();
 }
 
 class _TtUsersPanelState extends State<TtUsersPanel> {
-  late final _repository =
-      widget.repository ?? TimeTrackingRouteDependencies.of(context).overview;
+  late final _deps = TimeTrackingRouteDependencies.of(context);
+  late final _repository = _deps.overview;
   late Future<List<TtUser>> _future;
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -36,37 +51,28 @@ class _TtUsersPanelState extends State<TtUsersPanel> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Поиск пользователей…',
-              prefixIcon: const Icon(Icons.search, size: 18),
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+          child: AppSearchField(
+            controller: _search,
+            hint: 'Имя или почта',
             onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
           ),
         ),
         Expanded(
-          child: RefreshIndicator(
+          child: RefreshIndicator.adaptive(
             onRefresh: _reload,
             child: FutureBuilder<List<TtUser>>(
               future: _future,
               builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AppSpinner());
                 }
                 if (snap.hasError) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'Ошибка: ${snap.error}',
-                          textAlign: TextAlign.center,
-                        ),
+                      TtReportFailure(
+                        text: userErrorText(snap.error!),
+                        onRetry: _reload,
                       ),
                     ],
                   );
@@ -102,9 +108,21 @@ class _TtUsersPanelState extends State<TtUsersPanel> {
                   separatorBuilder: (_, __) => const SizedBox(height: 6),
                   itemBuilder: (context, i) {
                     final u = items[i];
+                    final open =
+                        !u.blocked && canGrantEditUnlock(widget.viewer, u.id);
                     return Card(
                       margin: EdgeInsets.zero,
                       child: ListTile(
+                        onTap: open
+                            ? () => showTtEditUnlock(
+                                context,
+                                user: u,
+                                tracking: _deps.tracking,
+                              )
+                            : null,
+                        trailing: open
+                            ? const AppIcon(Icons.lock_open_rounded, size: 20)
+                            : null,
                         title: Text(u.label),
                         subtitle: Text(
                           [

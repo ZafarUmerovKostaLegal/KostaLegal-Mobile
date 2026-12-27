@@ -1,3 +1,5 @@
+import 'org_roles.dart';
+
 const _meetingRoomEmails = {
   'smallmeetingroom@kostalegal.com',
   'largemeetingroom@kostalegal.com',
@@ -23,5 +25,10 @@ bool isRestrictedAccount(String? email) =>
 bool canAccessItSecurity(String? email) =>
     _itSecurityLogins.contains(_emailLogin(email));
 
-bool canAccessLegalHub(String? email) =>
-    !isMeetingRoomAccount(email) && _emailLogin(email).isNotEmpty;
+bool canAccessLegalHub(String? email, {String? role, String? position}) {
+  if (isMeetingRoomAccount(email)) return false;
+  if (isOfficeManagerRole(role) && !hasPartnerAccess(role, position)) {
+    return false;
+  }
+  return _emailLogin(email).isNotEmpty;
+}

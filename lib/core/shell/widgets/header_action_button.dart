@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/app_icon.dart';
+import '../../platform/app_platform.dart';
+
 class HeaderActionButton extends StatefulWidget {
   const HeaderActionButton({
     super.key,
@@ -28,7 +31,7 @@ class _HeaderActionButtonState extends State<HeaderActionButton> {
     final highlighted = widget.active || _hovered || _pressed;
     final color = widget.active
         ? scheme.primary
-        : highlighted
+        : highlighted || AppPlatform.isCupertino
         ? scheme.onSurface
         : scheme.onSurfaceVariant;
 
@@ -43,12 +46,12 @@ class _HeaderActionButtonState extends State<HeaderActionButton> {
           onTapCancel: () => setState(() => _pressed = false),
           onTap: widget.onPressed,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: AppPlatform.isCupertino ? 44 : 40,
+            height: AppPlatform.isCupertino ? 44 : 40,
             child: AnimatedOpacity(
               opacity: _pressed ? 0.55 : 1,
               duration: const Duration(milliseconds: 100),
-              child: Icon(widget.icon, size: 22, color: color),
+              child: AppIcon(widget.icon, size: 22, color: color),
             ),
           ),
         ),

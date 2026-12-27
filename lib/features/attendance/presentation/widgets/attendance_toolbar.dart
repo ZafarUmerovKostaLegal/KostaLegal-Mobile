@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/utils/attendance_logic.dart';
@@ -81,7 +83,7 @@ class AttendanceToolbar extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const Icon(Icons.expand_more_rounded),
+                      const AppIcon(Icons.expand_more_rounded),
                     ],
                   ),
                 ],
@@ -96,7 +98,7 @@ class AttendanceToolbar extends StatelessWidget {
           child: IconButton.filledTonal(
             tooltip: 'Сотрудники',
             onPressed: onEmployees,
-            icon: const Icon(Icons.person_search_outlined),
+            icon: const AppIcon(Icons.person_search_outlined),
           ),
         ),
         if (onSettings != null) ...[
@@ -104,7 +106,7 @@ class AttendanceToolbar extends StatelessWidget {
           IconButton(
             tooltip: 'Настройки рабочего дня',
             onPressed: onSettings,
-            icon: const Icon(Icons.tune_rounded),
+            icon: const AppIcon(Icons.tune_rounded),
           ),
         ],
       ],
@@ -162,7 +164,7 @@ Future<(String, String)?> showAttendancePeriodSheet({
                   return d.isAfter(last) ? last : d;
                 }
 
-                final range = await showDateRangePicker(
+                final range = await showAppDateRangePicker(
                   context: sheetContext,
                   firstDate: DateTime(last.year - 2),
                   lastDate: last,

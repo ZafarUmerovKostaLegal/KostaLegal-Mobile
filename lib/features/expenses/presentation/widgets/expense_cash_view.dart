@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/expense_sections.dart';
 import '../expense_ui.dart';
 
@@ -46,7 +48,7 @@ class _ExpenseCashViewState extends State<ExpenseCashView> {
       }
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSpinner()),
       );
     }
 
@@ -112,7 +114,7 @@ class _ExpenseCashViewState extends State<ExpenseCashView> {
           ),
         ),
         const SizedBox(height: 14),
-        SegmentedButton<_CashFilter>(
+        AppSegmentedControl<_CashFilter>(
           showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: _CashFilter.all, label: Text('Все')),
@@ -200,7 +202,7 @@ class _CashRow extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: color.withValues(alpha: 0.12),
-            child: Icon(icon, size: 18, color: color),
+            child: AppIcon(icon, size: 18, color: color),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -289,7 +291,7 @@ class _Message extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
       child: Column(
         children: [
-          Icon(icon, size: 44, color: theme.colorScheme.onSurfaceVariant),
+          AppIcon(icon, size: 44, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(height: 10),
           Text(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),

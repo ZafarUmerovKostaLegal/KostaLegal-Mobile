@@ -20,14 +20,16 @@ class TicketDetailStarted extends TicketDetailEvent {
     required this.uuid,
     required this.meId,
     this.role,
+    this.position,
   });
 
   final String uuid;
   final int meId;
   final String? role;
+  final String? position;
 
   @override
-  List<Object?> get props => [uuid, meId, role];
+  List<Object?> get props => [uuid, meId, role, position];
 }
 
 class TicketDetailRefreshed extends TicketDetailEvent {
@@ -117,6 +119,7 @@ class TicketDetailReady extends TicketDetailState {
     required this.uuid,
     required this.meId,
     required this.role,
+    this.position,
     required this.ticket,
     required this.comments,
     required this.statuses,
@@ -132,6 +135,7 @@ class TicketDetailReady extends TicketDetailState {
   final String uuid;
   final int meId;
   final String? role;
+  final String? position;
   final Ticket ticket;
   final List<TicketComment> comments;
   final List<TicketLookupItem> statuses;
@@ -145,6 +149,7 @@ class TicketDetailReady extends TicketDetailState {
 
   bool get canManage => canManageTicket(
     role: role,
+    position: position,
     currentUserId: meId,
     ticketAuthorId: ticket.createdByUserId,
   );
@@ -171,6 +176,7 @@ class TicketDetailReady extends TicketDetailState {
       uuid: uuid,
       meId: meId,
       role: role,
+      position: position,
       ticket: ticket ?? this.ticket,
       comments: comments ?? this.comments,
       statuses: statuses ?? this.statuses,
@@ -254,6 +260,7 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
           uuid: event.uuid,
           meId: event.meId,
           role: event.role,
+          position: event.position,
           ticket: details.ticket,
           comments: details.comments,
           statuses: lookups.statuses,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/equipment_score.dart';
 import '../../domain/inventory_card.dart';
@@ -271,7 +273,7 @@ class _Photo extends StatelessWidget {
                   onPressed: () => Navigator.pop(dialog),
                   tooltip: 'Закрыть',
                   color: Colors.white,
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const AppIcon(Icons.close_rounded),
                 ),
               ),
             ),
@@ -398,12 +400,9 @@ class _Actions extends StatelessWidget {
                 child: busy == action.id
                     ? Padding(
                         padding: const EdgeInsets.all(2),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: ink,
-                        ),
+                        child: AppSpinner(strokeWidth: 2, color: ink),
                       )
-                    : Icon(action.icon, size: 21, color: ink),
+                    : AppIcon(action.icon, size: 21, color: ink),
               ),
               const SizedBox(height: 4),
               FittedBox(

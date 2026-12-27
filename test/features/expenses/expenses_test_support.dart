@@ -69,6 +69,28 @@ class FakeExpensesRepository implements ExpensesRepository {
     return create == null ? const Right(draft) : await create(params);
   }
 
+  final updates = <(String, UpdateExpenseParams)>[];
+  final deletes = <String>[];
+  Failure? writeFailure;
+
+  @override
+  Future<Either<Failure, Expense>> update(
+    String id,
+    UpdateExpenseParams params,
+  ) async {
+    updates.add((id, params));
+    final failure = writeFailure;
+    if (failure != null) return Left(failure);
+    return Right(draft.copyWith(description: params.description));
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) async {
+    deletes.add(id);
+    final failure = writeFailure;
+    return failure == null ? const Right(null) : Left(failure);
+  }
+
   @override
   Future<Either<Failure, Expense>> submitAction({
     required String id,

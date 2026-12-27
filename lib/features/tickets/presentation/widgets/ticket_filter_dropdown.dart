@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_sheet.dart';
+
 class TicketFilterOption {
   const TicketFilterOption({required this.value, required this.label});
 
@@ -80,6 +84,37 @@ class _TicketFilterDropdownState extends State<TicketFilterDropdown> {
     return widget.selectedValue!;
   }
 
+  Future<void> _pick() async {
+    final picked = await showAppActionSheet<TicketFilterOption>(
+      context: context,
+      title: widget.placeholder,
+      caption: 'Выбор',
+      icon: Icons.checklist_outlined,
+      actions: [
+        for (final option in widget.options)
+          AppSheetActionItem(
+            value: option,
+            icon: option.value == widget.selectedValue
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            label: option.label,
+            selected: option.value == widget.selectedValue,
+          ),
+      ],
+    );
+    if (mounted && picked != null) widget.onChanged(picked.value);
+  }
+
+  void _toggle(MenuController controller) {
+    if (AppPlatform.isCupertino) {
+      _pick();
+    } else if (controller.isOpen) {
+      controller.close();
+    } else {
+      controller.open();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -120,9 +155,7 @@ class _TicketFilterDropdownState extends State<TicketFilterDropdown> {
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: widget.enabled
-                ? () => open ? controller.close() : controller.open()
-                : null,
+            onTap: widget.enabled ? () => _toggle(controller) : null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOutCubic,
@@ -165,7 +198,7 @@ class _TicketFilterDropdownState extends State<TicketFilterDropdown> {
                     turns: open ? 0.5 : 0,
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOutCubic,
-                    child: Icon(
+                    child: AppIcon(
                       Icons.expand_more_rounded,
                       size: 18,
                       color: scheme.onSurfaceVariant,

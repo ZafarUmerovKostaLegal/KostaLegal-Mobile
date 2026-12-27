@@ -56,7 +56,10 @@ enum ExpenseAction {
   reject('reject'),
   withdraw('withdraw'),
   pay('pay'),
-  close('close');
+  close('close'),
+  revise('revise'),
+  unpay('unpay'),
+  unapprove('unapprove');
 
   const ExpenseAction(this.path);
   final String path;
@@ -75,10 +78,21 @@ enum ExpenseAction {
         return 'Оплатить';
       case ExpenseAction.close:
         return 'Закрыть';
+      case ExpenseAction.revise:
+        return 'На доработку';
+      case ExpenseAction.unpay:
+        return 'Отменить оплату';
+      case ExpenseAction.unapprove:
+        return 'Снять согласование';
     }
   }
 
-  bool get needsReason => this == ExpenseAction.reject;
+  bool get needsReason => switch (this) {
+    reject || revise || unpay || unapprove => true,
+    _ => false,
+  };
+
+  String get reasonField => this == reject ? 'reason' : 'comment';
 }
 
 class CreateExpenseParams extends Equatable {
@@ -130,6 +144,23 @@ class CreateExpenseParams extends Equatable {
   ];
 }
 
+class UpdateExpenseParams extends Equatable {
+  const UpdateExpenseParams({
+    required this.amount,
+    required this.description,
+    required this.date,
+    this.comment = '',
+  });
+
+  final double amount;
+  final String description;
+  final DateTime? date;
+  final String comment;
+
+  @override
+  List<Object?> get props => [amount, description, date, comment];
+}
+
 class ExpensesListQuery extends Equatable {
   const ExpensesListQuery({
     this.status,
@@ -165,6 +196,25 @@ class ExpensesListQuery extends Equatable {
   final bool? isReimbursable;
   final String? sortBy;
   final String? sortOrder;
+
+  ExpensesListQuery page({required int skip, required int limit}) =>
+      ExpensesListQuery(
+        status: status,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
+        q: q,
+        projectId: projectId,
+        skip: skip,
+        limit: limit,
+        scopeMode: scopeMode,
+        expenseType: expenseType,
+        excludeExpenseType: excludeExpenseType,
+        expenseSubtype: expenseSubtype,
+        paymentMethod: paymentMethod,
+        isReimbursable: isReimbursable,
+        sortBy: sortBy,
+        sortOrder: sortOrder,
+      );
 
   @override
   List<Object?> get props => [
@@ -209,6 +259,12 @@ class Expense extends Equatable {
     this.exchangeRate,
     this.attachmentsCount = 0,
     this.expenseCategoryId,
+    this.authorEmail,
+    this.partnerName,
+    this.partnerEmail,
+    this.partnerUserId,
+    this.businessPurpose,
+    this.createdAt,
   });
 
   final String id;
@@ -232,6 +288,12 @@ class Expense extends Equatable {
   final double? exchangeRate;
   final int attachmentsCount;
   final String? expenseCategoryId;
+  final String? authorEmail;
+  final String? partnerName;
+  final String? partnerEmail;
+  final int? partnerUserId;
+  final String? businessPurpose;
+  final DateTime? createdAt;
 
   String get statusLabel => status.label;
 
@@ -283,6 +345,12 @@ class Expense extends Equatable {
       exchangeRate: exchangeRate,
       attachmentsCount: attachmentsCount,
       expenseCategoryId: expenseCategoryId,
+      authorEmail: authorEmail,
+      partnerName: partnerName,
+      partnerEmail: partnerEmail,
+      partnerUserId: partnerUserId,
+      businessPurpose: businessPurpose,
+      createdAt: createdAt,
     );
   }
 
@@ -309,6 +377,12 @@ class Expense extends Equatable {
     exchangeRate,
     attachmentsCount,
     expenseCategoryId,
+    authorEmail,
+    partnerName,
+    partnerEmail,
+    partnerUserId,
+    businessPurpose,
+    createdAt,
   ];
 }
 

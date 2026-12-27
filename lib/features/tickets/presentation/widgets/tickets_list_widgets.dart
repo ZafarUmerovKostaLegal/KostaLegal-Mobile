@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/entities/ticket.dart';
@@ -130,7 +131,7 @@ class _Kpi extends StatelessWidget {
                   color: _soft(context, color),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, size: 20, color: color),
+                child: AppIcon(icon, size: 20, color: color),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -192,12 +193,12 @@ class TicketSearchRow extends StatelessWidget {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Поиск по теме или описанию',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AppIcon(Icons.search_rounded),
                 suffixIcon: value.text.isEmpty
                     ? null
                     : IconButton(
                         tooltip: 'Очистить',
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AppIcon(Icons.close_rounded),
                         onPressed: () {
                           controller.clear();
                           onChanged('');
@@ -223,7 +224,7 @@ class TicketSearchRow extends StatelessWidget {
           child: IconButton.filledTonal(
             tooltip: 'Фильтры',
             onPressed: onFilters,
-            icon: const Icon(Icons.tune_rounded),
+            icon: const AppIcon(Icons.tune_rounded),
           ),
         ),
       ],
@@ -308,7 +309,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               ),
               for (final p in ready.priorities)
                 ChoiceChip(
-                  avatar: Icon(
+                  avatar: AppIcon(
                     Icons.flag_rounded,
                     size: 16,
                     color: ticketPriorityColor(p.value),
@@ -386,7 +387,7 @@ class TicketActiveFilters extends StatelessWidget {
             ),
           if (priority != null)
             InputChip(
-              avatar: Icon(
+              avatar: AppIcon(
                 Icons.flag_rounded,
                 size: 16,
                 color: ticketPriorityColor(priority),
@@ -581,7 +582,7 @@ class _Meta extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: color ?? muted),
+        AppIcon(icon, size: 14, color: color ?? muted),
         if (text.isNotEmpty) ...[
           const SizedBox(width: 3),
           ConstrainedBox(

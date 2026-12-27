@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_models.dart';
 import '../../domain/utils/vacation_logic.dart';
@@ -214,7 +215,7 @@ class _Body extends StatelessWidget {
                       ),
                       onPressed: () =>
                           decideLeave(context, cubit, r, approve: false),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                       label: const Text('Отклонить'),
                     ),
                   ),
@@ -229,7 +230,7 @@ class _Body extends StatelessWidget {
                       ),
                       onPressed: () =>
                           decideLeave(context, cubit, r, approve: true),
-                      icon: const Icon(Icons.check_rounded),
+                      icon: const AppIcon(Icons.check_rounded),
                       label: const Text('Утвердить'),
                     ),
                   ),
@@ -265,7 +266,7 @@ class _Body extends StatelessWidget {
                     await cubit.cancel(r, reason: reason);
                   }
                 },
-                icon: const Icon(Icons.undo_rounded),
+                icon: const AppIcon(Icons.undo_rounded),
                 label: Text(
                   canWithdraw ? 'Отозвать заявку' : 'Отменить отпуск',
                 ),
@@ -457,7 +458,7 @@ class _PersonRow extends StatelessWidget {
               ],
             ),
           ),
-          Icon(icon, size: 18, color: scheme.outline),
+          AppIcon(icon, size: 18, color: scheme.outline),
         ],
       ),
     );
@@ -509,7 +510,7 @@ class _StepTile extends StatelessWidget {
                     color: vacationSoft(context, color),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 15, color: color),
+                  child: AppIcon(icon, size: 15, color: color),
                 ),
                 if (!last)
                   Expanded(

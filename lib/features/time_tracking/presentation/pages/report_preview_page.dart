@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -257,7 +259,7 @@ class _ReportPreviewPageState extends State<ReportPreviewPage> {
       case TtEntryAction.edit:
         await _edit(entry);
       case TtEntryAction.duplicate:
-        final date = await showDatePicker(
+        final date = await showAppDatePicker(
           context: context,
           initialDate: ttParseIsoDate(entry.workDate) ?? _cubit.today,
           firstDate: DateTime(2000),
@@ -412,7 +414,7 @@ class _ReportPreviewPageState extends State<ReportPreviewPage> {
       if (!e.isVoided) hours[e.workDate] = (hours[e.workDate] ?? 0) + e.hours;
     }
     final people = TtPeople({for (final u in state.users) u.id: u});
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: _cubit.load,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -674,7 +676,7 @@ class _ScopeChip extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 16, color: scheme.primary),
+                    AppIcon(icon, size: 16, color: scheme.primary),
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
@@ -703,7 +705,7 @@ class _ScopeChip extends StatelessWidget {
                   horizontal: 10,
                   vertical: 9,
                 ),
-                child: Icon(
+                child: AppIcon(
                   Icons.close_rounded,
                   size: 17,
                   color: scheme.primary,
@@ -766,7 +768,7 @@ class _Note extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: ink),
+          AppIcon(icon, size: 18, color: ink),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

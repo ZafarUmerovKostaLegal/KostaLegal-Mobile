@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/tt_report_logic.dart';
 import '../../domain/tt_report_period.dart';
@@ -119,13 +120,13 @@ class TtPreviewFooter extends StatelessWidget {
             : FilledButton.icon(
                 onPressed: state.busy ? null : onSubmit,
                 style: style,
-                icon: const Icon(Icons.send_outlined, size: 17),
+                icon: const AppIcon(Icons.send_outlined, size: 17),
                 label: const Text('На согласование'),
               ),
       TtReviewStage.needsMySignature => FilledButton.icon(
         onPressed: state.busy ? null : onSign,
         style: style,
-        icon: const Icon(Icons.draw_outlined, size: 17),
+        icon: const AppIcon(Icons.draw_outlined, size: 17),
         label: const Text('Подписать'),
       ),
       _ => AppTag(label: ttReviewStageLabel(stage), color: ttStageColor(stage)),

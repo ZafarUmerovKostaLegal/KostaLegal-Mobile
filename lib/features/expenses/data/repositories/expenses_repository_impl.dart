@@ -57,6 +57,19 @@ class ExpensesRepositoryImpl implements ExpensesRepository {
   }
 
   @override
+  Future<Either<Failure, Expense>> update(
+    String id,
+    UpdateExpenseParams params,
+  ) {
+    return _guard(() => _remote.update(id, params));
+  }
+
+  @override
+  Future<Either<Failure, void>> delete(String id) {
+    return _guard(() => _remote.delete(id));
+  }
+
+  @override
   Future<Either<Failure, Expense>> submitAction({
     required String id,
     required ExpenseAction action,

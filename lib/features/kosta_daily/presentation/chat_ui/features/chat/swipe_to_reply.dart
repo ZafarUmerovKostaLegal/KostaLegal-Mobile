@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../../core/widgets/app_icon.dart';
+
 class SwipeToReply extends StatefulWidget {
   const SwipeToReply({super.key, required this.child, required this.onReply});
 
@@ -66,7 +68,7 @@ class _SwipeToReplyState extends State<SwipeToReply> {
                     color: scheme.primary.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.reply, size: 18, color: scheme.primary),
+                  child: AppIcon(Icons.reply, size: 18, color: scheme.primary),
                 ),
               ),
             ),

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../../../core/platform/app_platform.dart';
+
 abstract final class Adaptive {
   static const double splitBreakpoint = 760;
 
@@ -12,8 +14,7 @@ abstract final class Adaptive {
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.linux;
 
-  static bool get isIOS =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get isIOS => !kIsWeb && AppPlatform.isCupertino;
 
   static bool get isApple =>
       defaultTargetPlatform == TargetPlatform.iOS ||

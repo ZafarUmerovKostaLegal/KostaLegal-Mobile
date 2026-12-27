@@ -83,10 +83,21 @@ void main() {
       );
     });
 
+    test('офис-менеджер отправляет свой черновик, но не отзывает', () {
+      const office = ExpenseViewer(id: 7, role: 'Офис-менеджер');
+      expect(
+        allowedExpenseActions(_e('1', status: ExpenseStatus.draft), office),
+        [ExpenseAction.submit],
+      );
+      expect(allowedExpenseActions(_e('1'), office), isEmpty);
+      expect(allowedExpenseActions(_e('1', author: 9), office), isEmpty);
+    });
+
     test('партнёр согласует чужую, но не свою', () {
       expect(allowedExpenseActions(_e('1'), _partner), [
         ExpenseAction.approve,
         ExpenseAction.reject,
+        ExpenseAction.revise,
       ]);
       final own = _e('1', author: 2);
       expect(allowedExpenseActions(own, _partner), [ExpenseAction.withdraw]);
@@ -103,7 +114,56 @@ void main() {
       expect(allowedExpenseActions(cash, _confirmer), [ExpenseAction.pay]);
       final transfer = _e('2', author: 9, status: ExpenseStatus.approved);
       expect(allowedExpenseActions(transfer, _confirmer), isEmpty);
-      expect(allowedExpenseActions(transfer, _partner), [ExpenseAction.pay]);
+      expect(allowedExpenseActions(transfer, _partner), [
+        ExpenseAction.pay,
+        ExpenseAction.unapprove,
+      ]);
+    });
+
+    test('оплату отменяет тот, кто может её подтвердить', () {
+      final cash = _e(
+        '1',
+        author: 9,
+        status: ExpenseStatus.paid,
+        payment: 'cash',
+      );
+      final transfer = _e('2', author: 9, status: ExpenseStatus.paid);
+      final own = _e('3', author: 2, status: ExpenseStatus.paid);
+      expect(allowedExpenseActions(cash, _confirmer), [ExpenseAction.unpay]);
+      expect(allowedExpenseActions(transfer, _confirmer), isEmpty);
+      expect(allowedExpenseActions(transfer, _partner), [ExpenseAction.unpay]);
+      expect(allowedExpenseActions(own, _partner), isEmpty);
+    });
+
+    test('правят черновик и доработку только автор и модератор', () {
+      for (final status in ExpenseStatus.values) {
+        final editable =
+            status == ExpenseStatus.draft ||
+            status == ExpenseStatus.revisionRequired;
+        final foreign = _e('1', author: 9, status: status);
+        expect(canEditExpense(_e('1', status: status), _employee), editable);
+        expect(canEditExpense(foreign, _partner), editable);
+        expect(canEditExpense(foreign, _employee), isFalse);
+      }
+    });
+
+    test('удаление зависит от роли и статуса', () {
+      const admin = ExpenseViewer(id: 5, role: 'Администратор');
+      const office = ExpenseViewer(id: 7, role: 'Офис-менеджер');
+      final paid = _e('1', status: ExpenseStatus.paid);
+      final draft = _e('1', status: ExpenseStatus.draft);
+      expect(canDeleteExpense(paid, admin), isTrue);
+      expect(canDeleteExpense(paid, _partner), isFalse);
+      expect(canDeleteExpense(_e('1'), _partner), isTrue);
+      expect(canDeleteExpense(paid, _employee), isFalse);
+      expect(canDeleteExpense(_e('1'), _employee), isTrue);
+      expect(
+        canDeleteExpense(_e('1', status: ExpenseStatus.approved), _employee),
+        isFalse,
+      );
+      expect(canDeleteExpense(_e('1', author: 9), _employee), isFalse);
+      expect(canDeleteExpense(draft, office), isTrue);
+      expect(canDeleteExpense(_e('1'), office), isFalse);
     });
   });
 

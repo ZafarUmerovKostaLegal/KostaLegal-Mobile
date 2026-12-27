@@ -179,6 +179,52 @@ void main() {
     },
   );
 
+  test('deletion removes the row and names it; a refusal keeps it', () async {
+    await dispatch<ExpensesReady>(start);
+    repository.writeFailure = const ServerFailure('Нельзя удалить');
+    final refused = await dispatch<ExpensesReady>(
+      const ExpensesDeleteSubmitted('existing'),
+      (state) => !state.busy,
+    );
+    expect(refused.items, [draft]);
+    expect(refused.actionError, 'Нельзя удалить');
+    expect(refused.deletedId, isNull);
+    await pumpEventQueue();
+
+    repository.writeFailure = null;
+    repository.onList = (_) async => const Left(NetworkFailure('offline'));
+    final deleted = await dispatch<ExpensesReady>(
+      const ExpensesDeleteSubmitted('existing'),
+      (state) => !state.busy,
+    );
+    expect(deleted.items, isEmpty);
+    expect(deleted.deletedId, 'existing');
+    expect(repository.deletes, ['existing', 'existing']);
+  });
+
+  test('an update is validated and becomes the selected expense', () async {
+    await dispatch<ExpensesReady>(start);
+    final invalid = await dispatch<ExpensesReady>(
+      const ExpensesUpdateSubmitted(
+        id: 'existing',
+        params: UpdateExpenseParams(amount: 0, description: 'x', date: null),
+      ),
+      (state) => !state.busy,
+    );
+    expect(invalid.actionError, 'Укажите сумму и описание');
+    expect(repository.updates, isEmpty);
+
+    final saved = await dispatch<ExpensesReady>(
+      const ExpensesUpdateSubmitted(
+        id: 'existing',
+        params: UpdateExpenseParams(amount: 5, description: 'x', date: null),
+      ),
+      (state) => !state.busy,
+    );
+    expect(saved.selected?.description, 'x');
+    expect(saved.actionMessage, 'Изменения сохранены');
+  });
+
   test('detail failure keeps cached data and retry replaces it', () async {
     await dispatch<ExpensesReady>(start);
     const event = ExpensesDetailRequested('existing');

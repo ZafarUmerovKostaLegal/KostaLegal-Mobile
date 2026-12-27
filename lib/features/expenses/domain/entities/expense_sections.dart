@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/auth/org_roles.dart';
 import 'expense.dart';
 
 enum ExpenseSection {
@@ -22,44 +23,47 @@ enum ExpenseSection {
 }
 
 abstract final class ExpenseAccess {
-  static String _key(String? s) => (s ?? '')
-      .trim()
-      .toLowerCase()
-      .replaceAll('ё', 'е')
-      .replaceAll('-', ' ')
-      .replaceAll(RegExp(r'\s+'), ' ');
-
-  static bool _mentionsPartner(String key) =>
-      key.contains('партнер') || key.contains('partner');
-
-  static bool isMainAdmin(String? role) =>
-      _key(role) == 'главный администратор';
-
-  static bool isPartner(String? role, String? position) {
-    if (_mentionsPartner(_key(role))) return true;
-    final p = _key(position);
-    return _mentionsPartner(p) || p == 'it specialist';
-  }
-
   static bool canSeeCash(String? role, String? position) =>
-      isMainAdmin(role) || isPartner(role, position);
+      hasPartnerAccess(role, position);
 
-  static bool canModerate(String? role, String? position) {
-    final k = _key(role);
-    if (k.isEmpty) return false;
-    return k == 'главный администратор' ||
-        k == 'администратор' ||
-        k == 'партнер' ||
-        canSeeCash(role, position);
+  static bool canModerate(String? role, String? position) =>
+      normalizeOrgRoleKey(role).isNotEmpty &&
+      canAccessAdminPanel(role, position);
+
+  static bool isViewOnlyManager(String? role, String? position) =>
+      isOfficeManagerRole(role) && !canModerate(role, position);
+
+  static bool canViewQueue(String? role, String? position) =>
+      canModerate(role, position) || isOfficeManagerRole(role);
+
+  static bool canViewShared(String? role, String? position) {
+    final key = normalizeOrgRoleKey(role);
+    return canModerate(role, position) ||
+        (key.isNotEmpty && key != 'сотрудник');
   }
+
+  static const _companyExpenseEmails = {
+    'oidrisova@kostalegal.com',
+    'zumerov@kostalegal.com',
+    'aakhmadjonov@kostalegal.com',
+  };
+
+  static bool canSeeCompanyExpenses(
+    String? role,
+    String? position,
+    String? email,
+  ) =>
+      hasPartnerAccess(role, position) ||
+      _companyExpenseEmails.contains((email ?? '').trim().toLowerCase());
 
   static List<ExpenseSection> visibleSections(String? role, String? position) {
+    final shared = canViewShared(role, position);
     return [
       ExpenseSection.company,
-      ExpenseSection.corporateCard,
-      ExpenseSection.partners,
+      if (shared) ExpenseSection.corporateCard,
+      if (shared) ExpenseSection.partners,
       ExpenseSection.clients,
-      if (canModerate(role, position)) ExpenseSection.approvals,
+      if (canViewQueue(role, position)) ExpenseSection.approvals,
       if (canSeeCash(role, position)) ExpenseSection.cash,
     ];
   }

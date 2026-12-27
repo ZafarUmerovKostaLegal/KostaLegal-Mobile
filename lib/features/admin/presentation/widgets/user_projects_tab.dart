@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
@@ -251,7 +253,7 @@ class _UserProjectsTabState extends State<UserProjectsTab> {
                     (state.hours.loading && projects.loaded),
               ),
               Expanded(
-                child: RefreshIndicator(
+                child: RefreshIndicator.adaptive(
                   onRefresh: _reload,
                   child: _list(context, state, editable),
                 ),
@@ -298,7 +300,7 @@ class _UserProjectsTabState extends State<UserProjectsTab> {
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(top: 60),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppSpinner()),
             ),
           )
         else if (projects.loaded && shown.isEmpty)
@@ -445,7 +447,7 @@ class _Period extends StatelessWidget {
   Widget _arrow(IconData icon, String tooltip, int step) => IconButton(
     onPressed: hours.span == PeriodSpan.all ? null : () => onMove(step),
     tooltip: tooltip,
-    icon: Icon(icon),
+    icon: AppIcon(icon),
   );
 
   @override
@@ -543,7 +545,7 @@ class _ProjectTile extends StatelessWidget {
             IconButton(
               onPressed: onRemove,
               tooltip: 'Убрать из проекта',
-              icon: Icon(
+              icon: AppIcon(
                 Icons.close_rounded,
                 size: 19,
                 color: scheme.onSurfaceVariant,

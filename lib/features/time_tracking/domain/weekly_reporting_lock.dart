@@ -42,6 +42,14 @@ abstract final class WeeklyReportingLock {
     return !n.isBefore(reportingWeekCloseInstantUtc(ymd));
   }
 
+  static String latestClosedDay([DateTime? now]) {
+    final today = localTodayYmdInSubmitTz(now);
+    final friday = ymdAddCalendarDays(saturdayStartOfReportingWeek(today), -1);
+    return isWorkDateInClosedReportingPeriod(friday, now)
+        ? friday
+        : ymdAddCalendarDays(friday, -7);
+  }
+
   static String localTodayYmdInSubmitTz([DateTime? now]) {
     final local = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 5));
     return _fmtYmd(local);

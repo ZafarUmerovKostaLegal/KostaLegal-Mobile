@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_report_filters.dart';
 import '../../domain/entities/tt_report_models.dart';
@@ -12,8 +14,10 @@ class TtReportPeriodBar extends StatelessWidget {
     required this.filters,
     required this.today,
     required this.onChanged,
+    this.caption = 'Отчёты',
   });
 
+  final String caption;
   final TtReportFilters filters;
   final DateTime today;
   final ValueChanged<TtReportFilters> onChanged;
@@ -22,7 +26,7 @@ class TtReportPeriodBar extends StatelessWidget {
     final choice = await showAppActionSheet<Object>(
       context: context,
       icon: Icons.date_range_rounded,
-      caption: 'Отчёты',
+      caption: caption,
       title: 'Период',
       actions: [
         for (final g in TtPeriodGranularity.values)
@@ -58,7 +62,7 @@ class TtReportPeriodBar extends StatelessWidget {
       return;
     }
     final range = filters.range;
-    final picked = await showDateRangePicker(
+    final picked = await showAppDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
       lastDate: DateTime(today.year + 2, 12, 31),
@@ -101,7 +105,7 @@ class TtReportPeriodBar extends StatelessWidget {
         children: [
           IconButton(
             onPressed: canStep ? () => onChanged(filters.shifted(-1)) : null,
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const AppIcon(Icons.chevron_left_rounded),
             tooltip: 'Предыдущий период',
           ),
           Expanded(
@@ -128,7 +132,7 @@ class TtReportPeriodBar extends StatelessWidget {
                     ),
                     if (!locked) ...[
                       const SizedBox(width: 2),
-                      Icon(
+                      AppIcon(
                         Icons.arrow_drop_down_rounded,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -143,12 +147,12 @@ class TtReportPeriodBar extends StatelessWidget {
               onPressed: () => onChanged(
                 filters.copyWith(anchor: today, customFrom: '', customTo: ''),
               ),
-              icon: const Icon(Icons.today_rounded, size: 20),
+              icon: const AppIcon(Icons.today_rounded, size: 20),
               tooltip: 'Текущий период',
             ),
           IconButton(
             onPressed: canStep ? () => onChanged(filters.shifted(1)) : null,
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const AppIcon(Icons.chevron_right_rounded),
             tooltip: 'Следующий период',
           ),
         ],

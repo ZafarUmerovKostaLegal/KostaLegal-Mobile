@@ -3,6 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/file_manager/presentation/files_ui.dart';
+import '../../features/file_manager/presentation/pages/file_manager_page.dart';
+import '../../features/hr/presentation/bloc/hr_people_cubit.dart';
+import '../../features/hr/presentation/hr_ui.dart';
+import '../../features/hr/presentation/pages/hr_page.dart';
+import '../../features/it_security/presentation/bloc/security_cubit.dart';
+import '../../features/it_security/presentation/pages/it_security_page.dart';
+import '../../features/it_security/presentation/security_ui.dart';
 import '../../features/accounting/presentation/bloc/invoice_registry_cubit.dart';
 import '../../features/accounting/presentation/pages/accounting_page.dart';
 import '../../features/accounting/presentation/pages/invoice_registry_page.dart';
@@ -17,17 +25,30 @@ import '../../features/attendance/presentation/pages/attendance_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/correspondence/presentation/bloc/corr_list_cubit.dart';
+import '../../features/correspondence/presentation/pages/correspondence_page.dart';
+import '../../features/legal_hub/presentation/bloc/hub_cubit.dart';
+import '../../features/legal_hub/presentation/pages/legal_hub_page.dart';
+import '../../features/notifications/domain/notifications_repository.dart';
 import '../../features/expenses/domain/entities/expense_sections.dart';
+import '../../features/expenses/domain/expense_report.dart';
+import '../../features/expenses/presentation/bloc/corporate_card_cubit.dart';
+import '../../features/expenses/presentation/bloc/expense_report_cubit.dart';
 import '../../features/expenses/presentation/bloc/expenses_bloc.dart';
+import '../../features/expenses/presentation/pages/corporate_card_page.dart';
 import '../../features/expenses/presentation/pages/expense_detail_page.dart';
+import '../../features/expenses/presentation/pages/expense_report_page.dart';
 import '../../features/expenses/presentation/pages/expenses_page.dart';
 import '../../features/auth/domain/entities/user.dart';
+import '../../features/call_schedule/presentation/bloc/call_schedule_cubit.dart';
+import '../../features/call_schedule/presentation/pages/call_schedule_page.dart';
 import '../../features/contacts/presentation/bloc/contacts_cubit.dart';
 import '../../features/contacts/presentation/bloc/internal_extensions_cubit.dart';
 import '../../features/contacts/presentation/pages/contacts_page.dart';
 import '../../features/contacts/presentation/pages/internal_communication_page.dart';
 import '../../features/time_tracking/domain/tt_access.dart';
 import '../auth/org_roles.dart';
+import '../../features/info/presentation/pages/faq_page.dart';
 import '../../features/inventory/presentation/bloc/inventory_cubit.dart';
 import '../../features/inventory/presentation/bloc/inventory_tag_cubit.dart';
 import '../../features/inventory/presentation/pages/inventory_page.dart';
@@ -45,16 +66,21 @@ import '../../features/time_tracking/presentation/bloc/timesheet_bloc.dart';
 import '../../features/time_tracking/presentation/pages/project_detail_page.dart';
 import '../../features/time_tracking/presentation/pages/report_preview_page.dart';
 import '../../features/time_tracking/presentation/pages/time_tracking_page.dart';
+import '../../features/time_tracking/domain/entities/tt_duplicates.dart';
+import '../../features/time_tracking/presentation/bloc/tt_invoice_create_cubit.dart';
+import '../../features/time_tracking/presentation/pages/project_duplicates_page.dart';
+import '../../features/time_tracking/presentation/pages/tt_combined_invoice_page.dart';
 import '../../features/time_tracking/presentation/pages/tt_invoice_create_page.dart';
 import '../../features/time_tracking/presentation/pages/tt_invoice_detail_page.dart';
+import '../../features/time_tracking/presentation/pages/tt_project_form_page.dart';
 import '../../features/time_tracking/time_tracking_composition.dart';
 import '../../features/todo/presentation/bloc/todo_cubit.dart';
 import '../../features/todo/presentation/pages/todo_page.dart';
 import '../../features/vacation/domain/entities/vacation_models.dart';
 import '../../features/vacation/presentation/bloc/vacation_cubit.dart';
 import '../../features/vacation/presentation/pages/vacation_page.dart';
-import '../shell/stub_page.dart';
 import 'app_routes.dart';
+import 'route_access.dart';
 import 'section_page.dart';
 
 GoRoute timeTrackingRoute(GetIt container) => GoRoute(
@@ -75,6 +101,9 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
           registry: container(),
           reportPrefs: container(),
           outlook: container(),
+          projects: container(),
+          statistics: container(),
+          firmBanks: container(),
         ),
         child: BlocProvider(
           create: (_) => container<TimesheetBloc>(param1: viewer),
@@ -90,9 +119,9 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
       path: 'projects/new',
       pageBuilder: (context, state) => sectionPage(
         state,
-        const StubPage(
-          title: 'Новый проект',
-          routeId: AppRoutes.timeTrackingNewProject,
+        ProjectFormPage(
+          env: container(),
+          clientId: state.uri.queryParameters[AppRoutes.clientParam],
         ),
       ),
     ),
@@ -115,7 +144,27 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
       path: 'invoices/new',
       pageBuilder: (context, state) => sectionPage(
         state,
-        TtInvoiceCreatePage(invoices: container(), reports: container()),
+        TtInvoiceCreatePage(
+          invoices: container(),
+          reports: container(),
+          preset: switch (state.uri.queryParameters) {
+            {'project': final project, 'from': final from, 'to': final to} =>
+              TtInvoicePreset(projectId: project, from: from, to: to),
+            _ => null,
+          },
+        ),
+      ),
+    ),
+    GoRoute(
+      path: 'invoices/combined',
+      pageBuilder: (context, state) => sectionPage(
+        state,
+        TtCombinedInvoicePage(
+          invoices: container(),
+          reports: container(),
+          templates: container(),
+          printer: container(),
+        ),
       ),
     ),
     GoRoute(
@@ -125,18 +174,44 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
         TtInvoiceDetailPage(
           invoiceId: state.pathParameters['id'] ?? '',
           invoices: container(),
+          printer: container(),
         ),
       ),
     ),
     GoRoute(
+      path: 'project/:id/duplicates',
+      pageBuilder: (context, state) {
+        final query = state.uri.queryParameters;
+        return sectionPage(
+          state,
+          ProjectDuplicatesPage(
+            repository: container(),
+            project: ProjectRef(
+              query[AppRoutes.clientParam] ?? '',
+              state.pathParameters['id'] ?? '',
+            ),
+            from: query['from'],
+            to: query['to'],
+          ),
+        );
+      },
+    ),
+    GoRoute(
       path: 'project/:id',
-      pageBuilder: (context, state) => sectionPage(
-        state,
-        ProjectDetailPage(
-          projectId: state.pathParameters['id'] ?? '',
-          repository: container(),
-        ),
-      ),
+      pageBuilder: (context, state) {
+        final auth = context.read<AuthBloc>().state;
+        final viewer = auth is AuthAuthenticated ? auth.user : null;
+        return sectionPage(
+          state,
+          ProjectDetailPage(
+            projectId: state.pathParameters['id'] ?? '',
+            clientId: state.uri.queryParameters[AppRoutes.clientParam],
+            env: container(),
+            canManage: canManageTimeTrackingSettings(viewer),
+            canSeeInvoices: canManageInvoices(viewer),
+          ),
+        );
+      },
     ),
   ],
 );
@@ -158,13 +233,16 @@ GoRoute expensesRoute(GetIt container) {
         ('partners', ExpenseSection.partners),
         ('clients', ExpenseSection.clients),
         ('cash', ExpenseSection.cash),
-        ('report', ExpenseSection.company),
       ])
         GoRoute(
           path: path,
           pageBuilder: (context, state) =>
               sectionPage(state, withBloc(ExpensesPage(section: section))),
         ),
+      GoRoute(
+        path: 'report',
+        pageBuilder: (context, state) => _expenseReportPage(state, container),
+      ),
       GoRoute(
         path: ':id',
         pageBuilder: (context, state) {
@@ -312,6 +390,120 @@ User? _userOf(BuildContext context) {
 
 String? _roleOf(BuildContext context) => _userOf(context)?.role;
 
+GoRoute callScheduleRoute(GetIt container) => GoRoute(
+  path: AppRoutes.callSchedule,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) => CallScheduleCubit(repository: container()),
+      child: CallSchedulePage(repository: container(), user: _userOf(context)),
+    ),
+  ),
+);
+
+GoRoute correspondenceRoute(GetIt container) => GoRoute(
+  path: AppRoutes.correspondence,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) => CorrListCubit(
+        repository: container(),
+        user: _userOf(context),
+        changes: container<NotificationsLive>().received.where(
+          (item) => item.type.toLowerCase().startsWith('correspondence'),
+        ),
+      ),
+      child: CorrespondencePage(repository: container()),
+    ),
+  ),
+);
+
+GoRoute legalHubRoute(GetIt container) => GoRoute(
+  path: AppRoutes.legalHub,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) => HubCubit(
+        repository: container(),
+        user: _userOf(context),
+        changes: container<NotificationsLive>().topics.where(
+          (topic) => topic == 'legal_hub',
+        ),
+      ),
+      child: LegalHubPage(repository: container()),
+    ),
+  ),
+);
+
+GoRoute fileManagerRoute(GetIt container) => GoRoute(
+  path: AppRoutes.fileManager,
+  pageBuilder: (context, state) {
+    final user = _userOf(context);
+    return sectionPage(
+      state,
+      FileManagerPage(
+        env: FilesEnv(
+          disk: container(),
+          matters: container(),
+          contents: container(),
+          uploads: container(),
+          queue: container(),
+        ),
+        userId: user?.id,
+        canSeeDeleted: canAccessAdminPanel(user?.role, user?.position),
+      ),
+    );
+  },
+);
+
+GoRoute hrRoute(GetIt container) => GoRoute(
+  path: AppRoutes.hr,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) =>
+          HrPeopleCubit(repository: container(), contacts: container())..load(),
+      child: HrPage(
+        env: HrEnv(repository: container(), inventory: container()),
+        onOpenSchedule: () => context.push<void>(AppRoutes.vacationSchedule),
+      ),
+    ),
+  ),
+);
+
+GoRoute itSecurityRoute(GetIt container) => GoRoute(
+  path: AppRoutes.itSecurity,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) =>
+          SecurityCubit(repository: container(), userStore: container())
+            ..load(),
+      child: ItSecurityPage(
+        env: SecurityEnv(repository: container(), reports: container()),
+      ),
+    ),
+  ),
+);
+
+GoRoute faqRoute() => GoRoute(
+  path: AppRoutes.faq,
+  pageBuilder: (context, state) {
+    final user = _userOf(context);
+    final open =
+        user != null &&
+        routeAccessRedirect(user, AppRoutes.vacationSchedule) == null;
+    return sectionPage(
+      state,
+      FaqPage(
+        onOpenSchedule: open
+            ? () => context.push(AppRoutes.vacationSchedule)
+            : null,
+      ),
+    );
+  },
+);
+
 GoRoute contactsRoute(GetIt container) => GoRoute(
   path: AppRoutes.contacts,
   pageBuilder: (context, state) => sectionPage(
@@ -341,10 +533,13 @@ GoRoute internalCommunicationRoute(GetIt container) => GoRoute(
   pageBuilder: (context, state) => sectionPage(
     state,
     BlocProvider(
-      create: (context) => InternalExtensionsCubit(
-        repository: container(),
-        canManage: hasFullTicketAccessRole(_roleOf(context)),
-      ),
+      create: (context) {
+        final user = _userOf(context);
+        return InternalExtensionsCubit(
+          repository: container(),
+          canManage: canManageInternalExtensions(user?.role, user?.position),
+        );
+      },
       child: const InternalCommunicationPage(),
     ),
   ),
@@ -399,6 +594,20 @@ GoRoute adminRoute(GetIt container) => GoRoute(
   ],
 );
 
+Page<void> _expenseReportPage(GoRouterState state, GetIt container) =>
+    sectionPage(
+      state,
+      BlocProvider(
+        create: (_) => ExpenseReportCubit(
+          repository: container(),
+          scope: state.uri.queryParameters['scope'] == 'partner'
+              ? ExpenseReportScope.partner
+              : ExpenseReportScope.company,
+        ),
+        child: const ExpenseReportPage(),
+      ),
+    );
+
 GoRoute accountingRoute(GetIt container) => GoRoute(
   path: AppRoutes.accounting,
   pageBuilder: (context, state) =>
@@ -418,21 +627,15 @@ GoRoute accountingRoute(GetIt container) => GoRoute(
       path: 'card',
       pageBuilder: (context, state) => sectionPage(
         state,
-        const StubPage(
-          title: 'Корпоративная карта',
-          routeId: AppRoutes.accountingCard,
+        BlocProvider(
+          create: (_) => CorporateCardCubit(repository: container()),
+          child: const CorporateCardPage(),
         ),
       ),
     ),
     GoRoute(
       path: 'report',
-      pageBuilder: (context, state) => sectionPage(
-        state,
-        const StubPage(
-          title: 'Отчётность',
-          routeId: AppRoutes.accountingReport,
-        ),
-      ),
+      pageBuilder: (context, state) => _expenseReportPage(state, container),
     ),
   ],
 );
