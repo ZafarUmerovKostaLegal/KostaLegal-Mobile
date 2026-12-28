@@ -213,6 +213,15 @@ void main() {
     ]);
   });
 
+  test('amount is saved as a plain number', () async {
+    answer = (_) => {'id': 'i1', 'totalAmount': 5, 'pdfTotalAmount': 4};
+    final api = gateway();
+    final saved = await api.saveAmount('i1', 5);
+    expect(jsonDecode(requests.single.body), {'amount': '5.00'});
+    expect(requests.single.url.path, endsWith('/i1/amount'));
+    expect((saved.total, saved.pdfTotal), (5, 4));
+  });
+
   test('payment, notes, commission and registry status bodies', () async {
     final api = gateway();
     await api.pay('i1', const TtPaymentInput(amount: 10, note: 'Часть'));
@@ -286,6 +295,23 @@ void main() {
     };
     final found = await gateway().blockingExpenses('p1');
     expect(found.map((e) => e.id), ['E3', 'E200']);
+    expect(requests, hasLength(2));
+  });
+
+  test('expense dates are collected from every page', () async {
+    answer = (request) {
+      final skip = int.parse(request.url.queryParameters['skip']!);
+      return {
+        'total': 201,
+        'items': [
+          for (var i = skip; i < (skip == 0 ? 200 : 201); i++)
+            {'id': 'E$i', 'expenseDate': '2026-12-12T00:00:00'},
+        ],
+      };
+    };
+    final dates = await gateway().expenseDates('p1');
+    expect(dates, hasLength(201));
+    expect(dates['E200'], '2026-12-12');
     expect(requests, hasLength(2));
   });
 

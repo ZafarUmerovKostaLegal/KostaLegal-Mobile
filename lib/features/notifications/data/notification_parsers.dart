@@ -5,6 +5,7 @@ AppNotification? parseNotification(Object? raw) {
   final uuid = '${raw['uuid'] ?? raw['id'] ?? ''}'.trim();
   if (uuid.isEmpty) return null;
   final title = '${raw['title'] ?? ''}'.trim();
+  final photo = '${raw['photo_path'] ?? raw['photoPath'] ?? ''}'.trim();
   final type = '${raw['notification_type'] ?? raw['notificationType'] ?? ''}'
       .trim();
   return AppNotification(
@@ -17,6 +18,7 @@ AppNotification? parseNotification(Object? raw) {
     ),
     createdAt: _utc(raw['created_at'] ?? raw['createdAt']),
     archived: (raw['is_archived'] ?? raw['isArchived']) == true,
+    photoPath: photo.isEmpty ? null : photo,
   );
 }
 

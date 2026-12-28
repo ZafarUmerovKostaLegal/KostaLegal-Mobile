@@ -76,6 +76,8 @@ class AppTextField extends StatelessWidget {
     this.keyboard,
     this.capitalize = true,
     this.maxLength,
+    this.onChanged,
+    this.formatters = const [],
   });
 
   final TextEditingController controller;
@@ -85,6 +87,8 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboard;
   final bool capitalize;
   final int? maxLength;
+  final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter> formatters;
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -96,7 +100,11 @@ class AppTextField extends StatelessWidget {
         ? TextCapitalization.sentences
         : TextCapitalization.none,
     autocorrect: capitalize,
-    inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
+    onChanged: onChanged,
+    inputFormatters: [
+      ...formatters,
+      LengthLimitingTextInputFormatter(maxLength),
+    ],
     style: TextStyle(
       fontSize: AppPlatform.isCupertino ? 16 : 14.5,
       fontWeight: AppPlatform.isCupertino ? FontWeight.w400 : FontWeight.w500,

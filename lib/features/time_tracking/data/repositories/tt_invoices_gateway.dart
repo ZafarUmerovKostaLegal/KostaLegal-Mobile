@@ -281,6 +281,15 @@ class TtInvoicesGateway implements TtInvoicesRepository {
   );
 
   @override
+  Future<TtInvoice> saveAmount(String id, double amount) async =>
+      parseTtInvoice(
+        (await _api.put(
+          _invoice(id, 'amount'),
+          body: {'amount': amount.toStringAsFixed(2)},
+        )).body,
+      );
+
+  @override
   Future<TtInvoicePdf?> currentPdf(String id) async =>
       parseTtInvoicePdf((await _api.get(_invoice(id, 'pdf-file'))).body);
 
@@ -353,6 +362,27 @@ class TtInvoicesGateway implements TtInvoicesRepository {
       );
       final page = parseTtBlockingExpenses(response.body, projectId);
       found.addAll(page.blocking);
+      final seen = skip + page.count;
+      if (page.count < _expensesPage || seen >= (page.total ?? seen + 1)) {
+        return found;
+      }
+    }
+  }
+
+  @override
+  Future<Map<String, String>> expenseDates(String projectId) async {
+    final found = <String, String>{};
+    for (var skip = 0; ; skip += _expensesPage) {
+      final response = await _api.get(
+        '/api/v1/expenses',
+        queryParameters: {
+          'projectId': projectId,
+          'limit': '$_expensesPage',
+          'skip': '$skip',
+        },
+      );
+      final page = parseTtExpenseDates(response.body);
+      found.addAll(page.dates);
       final seen = skip + page.count;
       if (page.count < _expensesPage || seen >= (page.total ?? seen + 1)) {
         return found;

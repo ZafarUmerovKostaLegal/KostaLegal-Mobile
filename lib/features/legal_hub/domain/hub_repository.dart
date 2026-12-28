@@ -1,9 +1,14 @@
+import 'hub_layout.dart';
 import 'hub_models.dart';
 
 abstract interface class HubRepository {
   Future<List<HubTask>> tasks();
 
-  Future<List<HubColumn>> columns();
+  Future<HubBoard> board();
+
+  Future<HubLayout> saveLayout(HubLayout layout);
+
+  Future<List<HubColumn>> saveColumns(List<HubColumn> columns);
 
   Future<List<HubTeam>> teams();
 
@@ -42,6 +47,14 @@ abstract interface class HubRepository {
   Future<void> deleteFile(String id, String fileId);
 
   Future<HubContent> download(String id, HubFile file);
+
+  Future<HubArchive> archive(String id, HubFile file);
+
+  Future<HubContent> archiveEntry(
+    String id,
+    HubFile file,
+    HubArchiveEntry entry,
+  );
 
   Future<HubDetail> addCheck(String id, String label);
 

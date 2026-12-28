@@ -12,8 +12,10 @@ import '../../models/models.dart';
 import '../../state/chats_cubit.dart';
 import '../../state/settings_cubit.dart';
 import '../../widgets/actions_menu.dart';
-import '../../widgets/adaptive_panel.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/mute_sheet.dart';
+import '../chat/chat_info_panel.dart';
+import '../encryption/encryption_banner.dart';
 import '../home/home_shell.dart';
 import '../settings/settings_section.dart';
 
@@ -36,8 +38,12 @@ class _ChatListPageState extends State<ChatListPage> {
     super.dispose();
   }
 
-  bool _matchesQuery(Chat chat) =>
-      _query.isEmpty || chat.title.toLowerCase().contains(_query.toLowerCase());
+  bool _matchesQuery(Chat chat) {
+    if (_query.isEmpty) return true;
+    final query = _query.toLowerCase();
+    return chat.title.toLowerCase().contains(query) ||
+        (chat.last?.preview.toLowerCase().contains(query) ?? false);
+  }
 
   bool _matchesColleague(AppUser user) {
     if (_query.isEmpty) return true;
@@ -79,15 +85,15 @@ class _ChatListPageState extends State<ChatListPage> {
           ),
         MenuAction(
           'mute',
-          chat.muted ? 'Включить уведомления' : 'Без звука',
+          'Уведомления',
           chat.muted
-              ? Icons.notifications_outlined
-              : Icons.notifications_off_outlined,
+              ? Icons.notifications_off_outlined
+              : Icons.notifications_outlined,
         ),
-        if (chat.type != ChatType.saved && chat.room?.isCompanyChannel != true)
+        if (chat.room?.canManageGroup ?? false)
           const MenuAction(
             'delete',
-            'Удалить чат',
+            'Удалить группу',
             Icons.delete_outline,
             destructive: true,
           ),
@@ -98,14 +104,9 @@ class _ChatListPageState extends State<ChatListPage> {
       case 'pin':
         cubit.togglePin(chat.id);
       case 'mute':
-        cubit.toggleMute(chat.id);
+        await showMuteOptions(context, chat);
       case 'delete':
-        final ok = await confirmAction(
-          context,
-          title: 'Удалить чат?',
-          message: '«${chat.title}» исчезнет из списка вместе с перепиской.',
-          confirmLabel: 'Удалить',
-        );
+        final ok = await confirmDeleteGroup(context, chat);
         if (!ok || !mounted) return;
         if (widget.selectedChatId == chat.id) context.go(Routes.chats);
         cubit.deleteChat(chat.id);
@@ -184,6 +185,7 @@ class _ChatListPageState extends State<ChatListPage> {
                 ],
               ),
             ),
+            const EncryptionBanner(),
             Expanded(
               child: BlocBuilder<ChatsCubit, ChatsState>(
                 builder: (context, state) {
@@ -577,6 +579,17 @@ class _ChatTile extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (chat.room?.encrypted ?? false) ...[
+                              const SizedBox(width: 4),
+                              Semantics(
+                                label: 'Зашифрован',
+                                child: AppIcon(
+                                  Icons.lock_outline_rounded,
+                                  size: 14,
+                                  color: fg2,
+                                ),
+                              ),
+                            ],
                             if (chat.muted) ...[
                               const SizedBox(width: 4),
                               AppIcon(

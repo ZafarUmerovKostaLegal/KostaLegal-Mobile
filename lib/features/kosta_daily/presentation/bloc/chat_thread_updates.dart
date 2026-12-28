@@ -38,6 +38,7 @@ KostaDailyReady applyChatInbound(
         rooms: sortChatRooms(has ? rooms : [...rooms, event.room!]),
       );
     case ChatWsKind.membersChanged:
+    case ChatWsKind.keysChanged:
       return state;
     case ChatWsKind.reaction:
     case ChatWsKind.message:
@@ -48,7 +49,13 @@ KostaDailyReady applyChatInbound(
   final message = event.message;
   if (event.isReactionUpdate || message == null) {
     return isActive
-        ? state.copyWith(messages: applyThreadInbound(state.messages, event))
+        ? state.copyWith(
+            messages: applyThreadInbound(
+              state.messages,
+              event,
+              meId: state.meId,
+            ),
+          )
         : state;
   }
   final rooms = [
@@ -63,7 +70,7 @@ KostaDailyReady applyChatInbound(
               !event.edited &&
               !message.isDeleted &&
               message.authorUserId != state.meId &&
-              room.lastMessage?.id != message.id,
+              message.id > (room.lastMessage?.id ?? 0),
           deleted: event.deleted || message.isDeleted,
         )
       else
@@ -71,14 +78,17 @@ KostaDailyReady applyChatInbound(
   ];
   return state.copyWith(
     rooms: sortChatRooms(rooms),
-    messages: isActive ? applyThreadInbound(state.messages, event) : null,
+    messages: isActive
+        ? applyThreadInbound(state.messages, event, meId: state.meId)
+        : null,
   );
 }
 
 List<ChatMessage> applyThreadInbound(
   List<ChatMessage> messages,
-  KostaDailyWsInbound event,
-) {
+  KostaDailyWsInbound event, {
+  required int meId,
+}) {
   if (event.isReactionUpdate) {
     return updateChatMessage(
       messages,
@@ -95,5 +105,13 @@ List<ChatMessage> applyThreadInbound(
       (message) => message.copyWith(isDeleted: true),
     );
   }
-  return mergeMessagesSorted(messages, [message]);
+  final previous = messages.where((m) => m.id == message.id).firstOrNull;
+  if (previous == null &&
+      messages.isNotEmpty &&
+      message.id < messages.first.id) {
+    return messages;
+  }
+  return mergeMessagesSorted(messages, [
+    reconcileMessage(message, meId: meId, previous: previous),
+  ]);
 }

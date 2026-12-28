@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
 import '../../domain/repositories/expenses_repository.dart';
 import '../datasources/expenses_remote_data_source.dart';
 
@@ -52,16 +55,13 @@ class ExpensesRepositoryImpl implements ExpensesRepository {
   }
 
   @override
-  Future<Either<Failure, Expense>> create(CreateExpenseParams params) {
-    return _guard(() => _remote.create(params));
+  Future<Either<Failure, Expense>> create(ExpenseInput input) {
+    return _guard(() => _remote.create(input));
   }
 
   @override
-  Future<Either<Failure, Expense>> update(
-    String id,
-    UpdateExpenseParams params,
-  ) {
-    return _guard(() => _remote.update(id, params));
+  Future<Either<Failure, Expense>> update(String id, ExpenseInput input) {
+    return _guard(() => _remote.update(id, input));
   }
 
   @override
@@ -85,7 +85,7 @@ class ExpensesRepositoryImpl implements ExpensesRepository {
     required String id,
     required String filePath,
     required String fileName,
-    String kind = 'payment_document',
+    ExpenseFileKind kind = ExpenseFileKind.document,
   }) {
     return _guard(
       () => _remote.uploadAttachment(
@@ -96,6 +96,34 @@ class ExpensesRepositoryImpl implements ExpensesRepository {
       ),
     );
   }
+
+  @override
+  Future<Either<Failure, Expense>> deleteAttachment(
+    String id,
+    String attachmentId,
+  ) => _guard(() => _remote.deleteAttachment(id, attachmentId));
+
+  @override
+  Future<Either<Failure, Uint8List>> attachmentFile(
+    String id,
+    String attachmentId,
+  ) => _guard(() => _remote.attachmentFile(id, attachmentId));
+
+  @override
+  Future<Either<Failure, List<ExpensePerson>>> partners() =>
+      _guard(_remote.partners);
+
+  @override
+  Future<Either<Failure, List<ExpensePerson>>> authors() =>
+      _guard(_remote.authors);
+
+  @override
+  Future<Either<Failure, List<ExpenseProjectOption>>> projects() =>
+      _guard(_remote.projects);
+
+  @override
+  Future<Either<Failure, ApprovalRouting>> approvalRouting() =>
+      _guard(_remote.approvalRouting);
 
   @override
   Future<Either<Failure, List<ExpenseCategoryOption>>> projectCategories(

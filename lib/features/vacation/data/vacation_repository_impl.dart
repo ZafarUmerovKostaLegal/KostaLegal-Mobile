@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../../core/network/api_client.dart';
 import '../domain/entities/vacation_models.dart';
@@ -32,10 +33,13 @@ class VacationRepositoryImpl implements VacationRepository {
   }
 
   @override
-  Future<LeaveBalance> fetchBalance(int year) async {
+  Future<LeaveBalance> fetchBalance(int year, {int? employeeUserId}) async {
     final res = await _api.get(
       '$_base/leave-balance',
-      queryParameters: {'year': '$year'},
+      queryParameters: {
+        'year': '$year',
+        if (employeeUserId != null) 'employeeUserId': '$employeeUserId',
+      },
     );
     return parseLeaveBalance(_map(res.body));
   }
@@ -51,7 +55,11 @@ class VacationRepositoryImpl implements VacationRepository {
     final res = await _api.get(
       '$_base/leave-requests',
       queryParameters: {
-        'scope': scope == LeaveScope.mine ? 'mine' : 'to_decide',
+        'scope': switch (scope) {
+          LeaveScope.mine => 'mine',
+          LeaveScope.toDecide => 'to_decide',
+          LeaveScope.all => 'all',
+        },
         'status': 'any',
       },
     );
@@ -85,6 +93,8 @@ class VacationRepositoryImpl implements VacationRepository {
         'date_to': draft.dateTo,
         'partner_user_id': draft.partnerUserId,
         if (reason != null && reason.isNotEmpty) 'reason': reason,
+        'employee_user_id': ?draft.employeeUserId,
+        'employee_full_name': ?draft.employeeName,
       },
     );
     return _request(res.body);
@@ -119,4 +129,11 @@ class VacationRepositoryImpl implements VacationRepository {
   @override
   Future<LeaveRequest> cancel(int id, {String? reason}) =>
       _act(id, 'cancel', 'reason', reason);
+
+  @override
+  Future<void> delete(int id) => _api.delete('$_base/leave-requests/$id');
+
+  @override
+  Future<Uint8List> application(int id) async =>
+      (await _api.getBinary('$_base/leave-requests/$id/pdf')).bodyBytes;
 }

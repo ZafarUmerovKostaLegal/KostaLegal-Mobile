@@ -6,12 +6,14 @@ import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../domain/repositories/chat_encryption_repository.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../bloc/kosta_daily_bloc.dart';
 import '../bloc/kosta_daily_event.dart';
 import '../bloc/kosta_daily_state.dart';
 import '../chat_notification_service.dart';
 import '../chat_unread_controller.dart';
+import '../encryption/encryption_cubit.dart';
 import 'core/motion.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -27,6 +29,7 @@ class KostaDailyScope extends StatefulWidget {
     required this.createBloc,
     required this.repository,
     required this.notifications,
+    required this.encryption,
     required this.child,
   });
 
@@ -34,6 +37,7 @@ class KostaDailyScope extends StatefulWidget {
   final KostaDailyBloc Function() createBloc;
   final ChatRepository repository;
   final ChatNotificationSession notifications;
+  final ChatEncryptionRepository encryption;
   final Widget child;
 
   @override
@@ -43,6 +47,7 @@ class KostaDailyScope extends StatefulWidget {
 class _KostaDailyScopeState extends State<KostaDailyScope> {
   late final KostaDailyBloc _bloc = widget.createBloc();
   late final ChatsCubit _chats;
+  late final EncryptionCubit _encryption = EncryptionCubit(widget.encryption);
   int? _initialRoomId;
   String? _lastError;
 
@@ -75,6 +80,7 @@ class _KostaDailyScopeState extends State<KostaDailyScope> {
   @override
   void dispose() {
     widget.notifications.setSession(onChatPage: false, activeRoomId: null);
+    _encryption.close();
     _chats.close();
     _bloc.close();
     super.dispose();
@@ -125,6 +131,7 @@ class _KostaDailyScopeState extends State<KostaDailyScope> {
         providers: [
           BlocProvider<KostaDailyBloc>.value(value: _bloc),
           BlocProvider<ChatsCubit>.value(value: _chats),
+          BlocProvider<EncryptionCubit>.value(value: _encryption),
         ],
         child: MultiBlocListener(
           listeners: [
@@ -238,6 +245,7 @@ Widget Function(Widget child) captureKostaDaily(BuildContext context) {
   final chats = context.read<ChatsCubit>();
   final bloc = context.read<KostaDailyBloc>();
   final repository = context.read<ChatRepository>();
+  final encryption = context.read<EncryptionCubit>();
   final theme = Theme.of(context);
   return (child) => RepositoryProvider<ChatRepository>.value(
     value: repository,
@@ -245,6 +253,7 @@ Widget Function(Widget child) captureKostaDaily(BuildContext context) {
       providers: [
         BlocProvider<KostaDailyBloc>.value(value: bloc),
         BlocProvider<ChatsCubit>.value(value: chats),
+        BlocProvider<EncryptionCubit>.value(value: encryption),
       ],
       child: Theme(data: theme, child: child),
     ),

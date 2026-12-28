@@ -17,6 +17,7 @@ abstract class AttendanceRemoteDataSource {
   Future<List<AttendanceRecord>> fetchRangeRecords({
     required String dateFrom,
     String? dateTo,
+    String? personId,
   });
 
   Future<WorkdaySettings> fetchWorkdaySettings();
@@ -83,12 +84,14 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
   Future<List<AttendanceRecord>> fetchRangeRecords({
     required String dateFrom,
     String? dateTo,
+    String? personId,
   }) async {
     final query = <String, String>{
       'date_from': dateFrom,
       'max_records_per_device': '5000',
     };
     if (dateTo != null && dateTo.isNotEmpty) query['date_to'] = dateTo;
+    if (personId != null) query['person_id'] = personId;
 
     final res = await _api.get(
       '/api/v1/attendance/hikvision/attendance',

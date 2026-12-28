@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../widgets/app_icon.dart';
 import '../../../features/auth/domain/entities/user.dart';
 import '../../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../../features/auth/presentation/bloc/auth_event.dart';
+import '../../../features/festive/presentation/festive_controller.dart';
+import '../../auth/account_access.dart';
 import '../../i18n/app_strings.dart';
+import '../../router/app_routes.dart';
 import '../../platform/app_platform.dart';
 import '../../widgets/liquid_glass.dart';
 import '../../locale/app_locale_controller.dart';
@@ -125,6 +129,15 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
     }
   }
 
+  Future<void> _openOutlookPair() async {
+    await _closeMenu();
+    if (!mounted) return;
+    final router = GoRouter.of(context);
+    if (router.state.matchedLocation != AppRoutes.outlookPair) {
+      router.push(AppRoutes.outlookPair);
+    }
+  }
+
   Future<void> _confirmLogout() async {
     await _closeMenu();
     if (!mounted) return;
@@ -198,6 +211,9 @@ class _HeaderUserMenuState extends State<HeaderUserMenu>
                         email: email.isNotEmpty ? email : role,
                         role: role,
                         initials: initials,
+                        onOutlook: isRestrictedAccount(email)
+                            ? null
+                            : _openOutlookPair,
                         onLogout: _confirmLogout,
                       ),
                     ),
@@ -309,6 +325,7 @@ class _UserMenuPanel extends StatelessWidget {
     required this.email,
     required this.role,
     required this.initials,
+    required this.onOutlook,
     required this.onLogout,
   });
 
@@ -316,6 +333,7 @@ class _UserMenuPanel extends StatelessWidget {
   final String email;
   final String role;
   final String? initials;
+  final VoidCallback? onOutlook;
   final VoidCallback onLogout;
 
   @override
@@ -450,8 +468,20 @@ class _UserMenuPanel extends StatelessWidget {
                   height: 1,
                   color: scheme.outlineVariant.withValues(alpha: 0.7),
                 ),
+                const _SnowfallRow(),
                 const SizedBox(height: 6),
-                _LogoutRow(label: s.logout, onTap: onLogout),
+                if (onOutlook case final open?)
+                  _MenuRow(
+                    icon: Icons.mail_outline_rounded,
+                    label: s.outlookLogin,
+                    onTap: open,
+                  ),
+                _MenuRow(
+                  icon: Icons.logout_rounded,
+                  label: s.logout,
+                  onTap: onLogout,
+                  danger: true,
+                ),
               ],
             ),
           ),
@@ -461,23 +491,63 @@ class _UserMenuPanel extends StatelessWidget {
   }
 }
 
-class _LogoutRow extends StatefulWidget {
-  const _LogoutRow({required this.label, required this.onTap});
+class _SnowfallRow extends StatelessWidget {
+  const _SnowfallRow();
 
+  @override
+  Widget build(BuildContext context) {
+    final festive = context.watch<FestiveController?>();
+    if (festive == null || !festive.available) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 6, 0, 0),
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                AppStrings.of(context).snowfall,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+            Switch.adaptive(
+              value: festive.enabled,
+              onChanged: festive.setEnabled,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatefulWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final bool danger;
   final String label;
   final VoidCallback onTap;
 
   @override
-  State<_LogoutRow> createState() => _LogoutRowState();
+  State<_MenuRow> createState() => _MenuRowState();
 }
 
-class _LogoutRowState extends State<_LogoutRow> {
+class _MenuRowState extends State<_MenuRow> {
   bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final danger = scheme.error;
+    final ink = widget.danger ? scheme.error : scheme.onSurface;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -488,21 +558,19 @@ class _LogoutRowState extends State<_LogoutRow> {
           duration: const Duration(milliseconds: 120),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            color: _hovered
-                ? danger.withValues(alpha: 0.08)
-                : Colors.transparent,
+            color: _hovered ? ink.withValues(alpha: 0.08) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              AppIcon(Icons.logout_rounded, size: 18, color: danger),
+              AppIcon(widget.icon, size: 18, color: ink),
               const SizedBox(width: 10),
               Text(
                 widget.label,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
-                  color: danger,
+                  color: ink,
                 ),
               ),
             ],

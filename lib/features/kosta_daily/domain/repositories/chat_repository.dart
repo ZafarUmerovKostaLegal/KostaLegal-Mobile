@@ -56,7 +56,11 @@ abstract class ChatRepository
   });
   Future<ChatRoom> patchRoom(int roomId, {required String title});
   Future<void> deleteRoom(int roomId);
-  Future<ChatMessage> patchMessage(int messageId, {required String body});
+  Future<ChatMessage> patchMessage(
+    int roomId,
+    int messageId, {
+    required String body,
+  });
   Future<ChatMessage> deleteMessage(int messageId);
   Future<ChatPins> getPins(int roomId);
   Future<ChatPins> pinMessage(int roomId, int messageId);
@@ -66,6 +70,18 @@ abstract class ChatRepository
   Future<List<ChatColleague>> getColleagues();
   Future<List<ChatRoomMember>> addMembers(int roomId, List<int> userIds);
   Future<List<ChatRoomMember>> removeMember(int roomId, int userId);
+
+  Future<ChatMessage> createPoll(
+    int roomId,
+    NewPoll poll, {
+    int? replyToMessageId,
+  });
+  Future<ChatMessage> votePoll(int pollId, int optionIndex);
+  Future<ChatMessage> closePoll(int pollId);
+  Future<ChatMessage> createChecklist(int roomId, NewChecklist checklist);
+  Future<ChatMessage> toggleTask(int checklistId, int taskId);
+  Future<ChatMessage> addTask(int roomId, int checklistId, String text);
+  Future<ChatMessage> removeTask(int checklistId, int taskId);
 }
 
 enum ChatWsKind {
@@ -75,6 +91,7 @@ enum ChatWsKind {
   roomUpdated,
   roomDeleted,
   membersChanged,
+  keysChanged,
 }
 
 class ChatWsInbound {

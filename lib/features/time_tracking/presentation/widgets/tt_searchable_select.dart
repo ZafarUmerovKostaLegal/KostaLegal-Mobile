@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../tt_palette.dart';
 
@@ -333,10 +334,10 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
   }
 
   List<T> get _filtered {
-    final q = widget.queryController.text.trim().toLowerCase();
-    if (q.isEmpty) return widget.items;
+    final variants = searchVariants(widget.queryController.text);
+    if (variants.isEmpty) return widget.items;
     return widget.items
-        .where((item) => widget.searchTextOf(item).toLowerCase().contains(q))
+        .where((item) => matchesSearch(widget.searchTextOf(item), variants))
         .toList();
   }
 

@@ -76,6 +76,7 @@ TtInvoice? _invoice(_Json m) {
     paid: ttRoundMoney(paid),
     balance: ttRoundMoney(math.max<double>(0, total - paid - commission)),
     commission: commission,
+    pdfTotal: _num(m, 'pdfTotalAmount'),
     clientNote: _str(m, 'clientNote', 'client_note'),
     internalNote: _str(m, 'internalNote', 'internal_note'),
     createdAt: _str(m, 'createdAt', 'created_at'),
@@ -102,6 +103,10 @@ TtInvoiceLine _line(_Json m) => TtInvoiceLine(
   workDate: _date(_str(m, 'timeEntryWorkDate', 'time_entry_work_date')),
   sourceCurrency: _str(m, 'sourceCurrency', 'source_currency').toUpperCase(),
   sourceAmount: _num(m, 'sourceAmount', 'source_amount'),
+  authorId:
+      _num(m, 'timeAuthorAuthUserId', 'time_author_auth_user_id')?.toInt() ?? 0,
+  taskName: _str(m, 'timeEntryTaskName', 'time_entry_task_name'),
+  expenseId: _str(m, 'expenseRequestId', 'expense_request_id'),
 );
 
 TtInvoicePayment _payment(_Json m) => TtInvoicePayment(
@@ -271,6 +276,21 @@ List<CombinedStaff> parseCombinedStaff(
         position: _str(m, 'position'),
       ),
 ];
+
+({int count, int? total, Map<String, String> dates}) parseTtExpenseDates(
+  String body,
+) {
+  final decoded = jsonDecode(body);
+  final rows = _list(decoded);
+  return (
+    count: rows.length,
+    total: _num(_map(decoded) ?? const {}, 'total')?.toInt(),
+    dates: {
+      for (final m in rows)
+        _str(m, 'id'): _date(_str(m, 'expenseDate', 'expense_date')),
+    },
+  );
+}
 
 TtInvoicePdf? parseTtInvoicePdf(String body) {
   final current = _map((_map(jsonDecode(body)) ?? const {})['current']);

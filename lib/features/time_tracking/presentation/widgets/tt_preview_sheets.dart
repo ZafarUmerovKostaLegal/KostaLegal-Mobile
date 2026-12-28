@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -430,10 +431,10 @@ class _ProjectSheetState extends State<_ProjectSheet> {
                   ),
                 );
               }
-              final q = _search.text.trim().toLowerCase();
+              final variants = searchVariants(_search.text);
               final found = [
                 for (final p in snapshot.data ?? const <TtPreviewProject>[])
-                  if ('${p.name} ${p.client}'.toLowerCase().contains(q)) p,
+                  if (matchesSearch('${p.name} ${p.client}', variants)) p,
               ];
               if (found.isEmpty) {
                 return const Center(child: AppHint('Проектов не нашли'));

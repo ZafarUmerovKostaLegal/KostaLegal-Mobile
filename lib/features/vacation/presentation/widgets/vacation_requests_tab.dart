@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/utils/leave_filters.dart';
+import '../../domain/utils/vacation_access.dart';
 import '../../domain/utils/vacation_logic.dart';
 import '../bloc/vacation_cubit.dart';
 import '../vacation_ui.dart';
+import 'leave_filter_sheet.dart';
 import 'leave_request_card.dart';
 import 'leave_request_form.dart';
 import 'leave_request_sheet.dart';
@@ -52,6 +56,28 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
       : _StatusFilter.all;
   String _query = '';
   final _search = TextEditingController();
+  bool _everything = false;
+  LeaveFilters _filters = const LeaveFilters();
+
+  void _setEverything(bool value) {
+    if (value == _everything) return;
+    setState(() {
+      _everything = value;
+      _filter = value ? _StatusFilter.all : _StatusFilter.pending;
+    });
+    final cubit = context.read<VacationCubit>();
+    if (value && cubit.state.all == null) cubit.loadAll();
+  }
+
+  Future<void> _openFilters(List<LeaveRequest> source) async {
+    final filters = await showLeaveFilterSheet(
+      context,
+      filters: _filters,
+      options: leaveFilterOptions(source),
+      kinds: context.read<VacationCubit>().state.kinds,
+    );
+    if (filters != null && mounted) setState(() => _filters = filters);
+  }
 
   @override
   void dispose() {
@@ -62,8 +88,16 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<VacationCubit>().state;
-    final source = widget.inbox ? state.inbox : state.mine;
-    final searched = source.where((r) => leaveMatchesQuery(r, _query)).toList();
+    final source = !widget.inbox
+        ? state.mine
+        : _everything
+        ? state.all ?? const <LeaveRequest>[]
+        : state.inbox;
+    final searched = filterLeaves(
+      source.where((r) => leaveMatchesQuery(r, _query)),
+      widget.inbox ? _filters : const LeaveFilters(),
+    );
+    final waiting = widget.inbox && _everything && state.all == null;
 
     return Column(
       children: [
@@ -79,20 +113,56 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
                   onChanged: (query) => setState(() => _query = query),
                 ),
               ),
-              if (!widget.inbox) ...[
-                const SizedBox(width: 8),
+              const SizedBox(width: 8),
+              if (widget.inbox)
+                AppToolButton(
+                  icon: Icons.tune_rounded,
+                  tooltip: 'Фильтры',
+                  badge: _filters.count,
+                  onPressed: () => _openFilters(source),
+                )
+              else
                 AppToolButton(
                   icon: Icons.add_rounded,
                   tooltip: 'Новая заявка',
                   filled: true,
                   onPressed: () => showLeaveRequestForm(context),
                 ),
-              ],
             ],
           ),
         ),
+        if (widget.inbox) ...[
+          const SizedBox(height: 8),
+          PageGutter(
+            child: SizedBox(
+              width: double.infinity,
+              child: AppSegmentedControl<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('На решение')),
+                  ButtonSegment(value: true, label: Text('Все заявки')),
+                ],
+                selected: {_everything},
+                showSelectedIcon: false,
+                onSelectionChanged: (value) => _setEverything(value.first),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
-        Expanded(child: _list(context, state, searched)),
+        if (_everything && state.allError != null)
+          PageGutter(
+            child: AppErrorBanner(
+              state.allError!,
+              onRetry: context.read<VacationCubit>().loadAll,
+            ),
+          ),
+        Expanded(
+          child: waiting
+              ? state.allError == null
+                    ? const Center(child: AppSpinner())
+                    : const SizedBox.shrink()
+              : _list(context, state, searched),
+        ),
       ],
     );
   }
@@ -159,12 +229,16 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
                       icon: widget.inbox
                           ? Icons.task_alt_rounded
                           : Icons.inbox_outlined,
-                      title: _query.isNotEmpty
+                      title: _query.isNotEmpty || _filters.count > 0
                           ? 'Ничего не нашли'
                           : widget.inbox && _filter == _StatusFilter.pending
                           ? 'Все заявки рассмотрены'
                           : 'Заявок нет',
-                      text: widget.inbox && _filter == _StatusFilter.pending
+                      text:
+                          widget.inbox &&
+                              _filter == _StatusFilter.pending &&
+                              _query.isEmpty &&
+                              _filters.count == 0
                           ? 'Новые заявки на согласование появятся здесь.'
                           : null,
                     ),
@@ -182,7 +256,8 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
                         request: r,
                         currentYear: year,
                         kinds: state.kinds,
-                        showEmployee: widget.inbox,
+                        showEmployee:
+                            widget.inbox || !isOwnLeave(r, state.viewer),
                         onTap: () =>
                             showLeaveRequestSheet(context, requestId: r.id),
                         actions: !decide

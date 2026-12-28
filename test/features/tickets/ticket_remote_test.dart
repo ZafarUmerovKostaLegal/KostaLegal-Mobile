@@ -83,7 +83,8 @@ void main() {
       final (path, query, _) = api.gets.single;
       expect(path, '/api/v1/tickets');
       expect(query, {
-        'limit': '50',
+        'skip': '0',
+        'limit': '200',
         'include_archived': 'false',
         'status': 'new',
         'priority': 'medium',

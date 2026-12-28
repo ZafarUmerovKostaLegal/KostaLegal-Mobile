@@ -16,6 +16,7 @@ class ExpensesStarted extends ExpensesEvent {
     this.role,
     this.position,
     this.section = ExpenseSection.company,
+    this.status,
   });
 
   final int authUserId;
@@ -23,9 +24,18 @@ class ExpensesStarted extends ExpensesEvent {
   final String? position;
 
   final ExpenseSection section;
+  final String? status;
 
   @override
-  List<Object?> get props => [authUserId, role, position, section];
+  List<Object?> get props => [authUserId, role, position, section, status];
+}
+
+class ExpensesMoreRequested extends ExpensesEvent {
+  const ExpensesMoreRequested();
+}
+
+class ExpensesCountsRequested extends ExpensesEvent {
+  const ExpensesCountsRequested();
 }
 
 class ExpensesSectionChanged extends ExpensesEvent {
@@ -59,36 +69,35 @@ class ExpensesStatusFilterChanged extends ExpensesEvent {
   List<Object?> get props => [status];
 }
 
-class ExpensesCreateSubmitted extends ExpensesEvent {
-  const ExpensesCreateSubmitted({
-    required this.amount,
-    required this.description,
-    required this.date,
-    this.requestId,
-  });
+class ExpensesSaved extends ExpensesEvent {
+  const ExpensesSaved(this.expense);
 
-  final double amount;
-  final String description;
-  final DateTime date;
-  final Object? requestId;
+  final Expense expense;
 
   @override
-  List<Object?> get props => [amount, description, date, requestId];
+  List<Object?> get props => [expense];
 }
 
-class ExpensesUpdateSubmitted extends ExpensesEvent {
-  const ExpensesUpdateSubmitted({
-    required this.id,
-    required this.params,
-    this.requestId,
-  });
+typedef ExpenseUpload = ({String path, String name});
+
+class ExpensesReceiptsAdded extends ExpensesEvent {
+  const ExpensesReceiptsAdded(this.id, this.files);
 
   final String id;
-  final UpdateExpenseParams params;
-  final Object? requestId;
+  final List<ExpenseUpload> files;
 
   @override
-  List<Object?> get props => [id, params, requestId];
+  List<Object?> get props => [id, files];
+}
+
+class ExpensesFileDeleted extends ExpensesEvent {
+  const ExpensesFileDeleted(this.id, this.attachmentId);
+
+  final String id;
+  final String attachmentId;
+
+  @override
+  List<Object?> get props => [id, attachmentId];
 }
 
 class ExpensesDeleteSubmitted extends ExpensesEvent {

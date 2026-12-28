@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/files/file_device.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -13,10 +14,12 @@ class TicketDetailPage extends StatefulWidget {
     super.key,
     required this.uuid,
     this.pickAttachment = pickTicketAttachment,
+    this.device = const PlatformFileDevice(),
   });
 
   final String uuid;
   final TicketAttachmentPicker pickAttachment;
+  final FileDevice device;
 
   @override
   State<TicketDetailPage> createState() => _TicketDetailPageState();
@@ -78,6 +81,14 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           key: ValueKey(state.uuid),
           ready: state,
           pickAttachment: widget.pickAttachment,
+          device: widget.device,
+          actions: TicketDetailActions(
+            partners: bloc.partners,
+            submit: bloc.submitForApproval,
+            approve: bloc.approve,
+            reject: bloc.reject,
+            attachment: bloc.attachment,
+          ),
           onSave: bloc.edit,
           onStatusChanged: (value) =>
               bloc.add(TicketDetailStatusChanged(value)),

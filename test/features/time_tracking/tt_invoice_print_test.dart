@@ -1,15 +1,19 @@
 import 'dart:convert';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/time_tracking/data/export/tt_invoice_printer_impl.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_combined_invoice.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice_document.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice_print_options.dart';
 import 'package:kosta_legal/features/time_tracking/domain/tt_invoice_print.dart';
+import 'package:xml/xml.dart';
 
 import 'tt_combined_test_support.dart';
 import 'tt_firm_banks_test_support.dart';
+import 'tt_invoices_test_support.dart';
 import 'tt_projects_test_support.dart';
 
 TtInvoice printed({
@@ -19,6 +23,8 @@ TtInvoice printed({
   String from = '2026-12-01',
   String to = '2026-12-31',
   double tax = 0,
+  String expenseId = '',
+  List<TtInvoiceLine>? lines,
 }) => TtInvoice(
   id: 'i1',
   clientId: 'alpha',
@@ -35,10 +41,24 @@ TtInvoice printed({
   periodFrom: from,
   periodTo: to,
   document: document,
-  lines: const [
-    TtInvoiceLine(id: 'l1', kind: TtInvoiceLineKind.time, total: 1600),
-    TtInvoiceLine(id: 'l2', kind: TtInvoiceLineKind.expense, total: 250),
-  ],
+  lines:
+      lines ??
+      [
+        const TtInvoiceLine(
+          id: 'l1',
+          kind: TtInvoiceLineKind.time,
+          total: 1600,
+          authorId: 1,
+          quantity: 8,
+          unitAmount: 200,
+        ),
+        TtInvoiceLine(
+          id: 'l2',
+          kind: TtInvoiceLineKind.expense,
+          total: 250,
+          expenseId: expenseId,
+        ),
+      ],
 );
 
 void main() {
@@ -178,24 +198,90 @@ void main() {
   group('printer', () {
     late FakeProjects projects;
     late FakeFirmBanks banks;
+    late FakeInvoices invoices;
 
     setUp(() {
       projects = FakeProjects();
       banks = FakeFirmBanks();
+      invoices = FakeInvoices();
     });
 
-    TtInvoicePrinterImpl printer() =>
-        TtInvoicePrinterImpl(projects: projects, banks: banks);
+    TtInvoicePrinterImpl printer() => TtInvoicePrinterImpl(
+      projects: projects,
+      banks: banks,
+      invoices: invoices,
+    );
 
     int pages(List<int> bytes) =>
         RegExp(r'/Type\s*/Page\b').allMatches(latin1.decode(bytes)).length;
 
-    test('invoice is one page', () async {
-      final file = await printer().invoice(printed());
+    test('invoice alone is one page', () async {
+      final file = await printer().invoice(
+        printed(),
+        options: const InvoicePrintOptions(parts: {InvoicePart.invoice}),
+      );
       expect(file.name, 'Invoice_INV-2026-0147.pdf');
       expect(latin1.decode(file.bytes.take(4).toList()), '%PDF');
       expect(pages(file.bytes), 1);
       expect(projects.calls, contains('clients'));
+    });
+
+    test('whole document has the letter, the report and the bill', () async {
+      invoices.people = const [
+        CombinedStaff(id: 1, name: 'Anna Lee', position: 'Partner'),
+      ];
+      final whole = await printer().invoice(printed());
+      expect(pages(whole.bytes), 3);
+      final saved = await printer().invoice(
+        printed(document: const TtInvoiceDocument(parts: {InvoicePart.report})),
+      );
+      expect(pages(saved.bytes), 1);
+    });
+
+    test('closed expenses leave the dates empty, other errors do not', () {
+      TtInvoice bill() => printed(expenseId: 'e1');
+      invoices.datesError = const ServerException('Нет доступа', 403);
+      expect(printer().invoice(bill()), completes);
+      final broken = FakeInvoices()
+        ..datesError = const ServerException('Нет связи');
+      expect(
+        TtInvoicePrinterImpl(
+          projects: projects,
+          banks: banks,
+          invoices: broken,
+        ).invoice(bill()),
+        throwsA(isA<ServerException>()),
+      );
+    });
+
+    test('word file carries the same parts', () async {
+      final file = await printer().invoice(
+        printed(),
+        format: InvoiceFileFormat.word,
+        options: InvoicePrintOptions.saved(
+          null,
+        ).copyWith(russian: true, initiators: true),
+      );
+      expect(file.name, 'Invoice_INV-2026-0147.docx');
+      final archive = ZipDecoder().decodeBytes(file.bytes);
+      final body = utf8.decode(archive.findFile('word/document.xml')!.content);
+      XmlDocument.parse(body);
+      expect(body, contains('Вниманию'));
+      expect(body, contains('КОНФИДЕНЦИАЛЬНО'));
+      expect(body, contains('СЧЁТ № INV-2026-0147'));
+      expect(body, contains('>Имя<'));
+      expect(archive.findFile('word/media/signature.png'), isNotNull);
+      expect(RegExp('w:type="page"').allMatches(body), hasLength(2));
+    });
+
+    test('nothing chosen to print is an error', () {
+      expect(
+        printer().invoice(
+          printed(lines: const []),
+          options: const InvoicePrintOptions(parts: {InvoicePart.report}),
+        ),
+        throwsA(isA<ServerException>()),
+      );
     });
 
     test('missing bank details are an error, not a silent gap', () async {
@@ -213,7 +299,7 @@ void main() {
           document: const TtInvoiceDocument(legal: {'bankName': 'Own Bank'}),
         ),
       );
-      expect(pages(file.bytes), 1);
+      expect(pages(file.bytes), 3);
     });
 
     test('combined invoice carries the report', () async {

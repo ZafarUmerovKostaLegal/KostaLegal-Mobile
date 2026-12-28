@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/parallel.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -37,10 +38,9 @@ class _FavoritesTabState extends State<FavoritesTab> {
   late final _cubit = FilesLoadCubit<Library>(_fetch)..load();
 
   Future<Library> _fetch() async {
-    final (favorites, recent) = await (
-      widget.env.matters.favorites(),
-      widget.env.matters.recent(),
-    ).wait;
+    final (favorites, recent) = await unwrapParallel(
+      (widget.env.matters.favorites(), widget.env.matters.recent()).wait,
+    );
     return (favorites: favorites, recent: recent);
   }
 

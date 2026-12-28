@@ -173,60 +173,15 @@ class _Totals extends StatelessWidget {
   final HubTotals totals;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tiles = [
-      ('Открыто', totals.open, null),
-      ('Просрочено', totals.overdue, hubRed),
-      ('Срок на неделе', totals.dueWeek, null),
-      ('На проверке', totals.review, null),
-      ('На доработке', totals.changes, hubAmber),
-      ('Готово за 30 дней', totals.done30, null),
-      ('Возвратов за 30 дней', totals.returned30, null),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 600 ? 4 : 2;
-        final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
-        return Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (label, value, color) in tiles)
-              Container(
-                width: width,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.outlineVariant),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: AppHint(label)),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$value',
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: color == null || value == 0
-                            ? scheme.onSurface
-                            : context.readableInk(color),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => HubTiles([
+    ('Открыто', totals.open, null),
+    ('Просрочено', totals.overdue, hubRed),
+    ('Срок на неделе', totals.dueWeek, null),
+    ('На проверке', totals.review, null),
+    ('На доработке', totals.changes, hubAmber),
+    ('Готово за 30 дней', totals.done30, null),
+    ('Возвратов за 30 дней', totals.returned30, null),
+  ]);
 }
 
 class _Member extends StatelessWidget {

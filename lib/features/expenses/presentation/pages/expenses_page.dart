@@ -4,19 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/files/file_device.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/router/section_page.dart';
-import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/create_on_open.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
 import '../bloc/expenses_bloc.dart';
 import '../bloc/expenses_event.dart';
 import '../bloc/expenses_state.dart';
-import '../widgets/expense_create_sheet.dart';
+import '../expense_ui.dart';
+import '../widgets/expense_form_sheet.dart';
 import '../widgets/expense_filters_sheet.dart';
 import '../widgets/expenses_list_body.dart';
 import 'expense_detail_page.dart';
@@ -26,11 +28,16 @@ class ExpensesPage extends StatefulWidget {
     super.key,
     this.section = ExpenseSection.company,
     this.createOnOpen = false,
+    this.status,
+    this.device = const PlatformFileDevice(),
   });
+
+  final FileDevice device;
 
   final bool createOnOpen;
 
   final ExpenseSection section;
+  final String? status;
 
   @override
   State<ExpensesPage> createState() => _ExpensesPageState();
@@ -64,6 +71,7 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
           role: auth.user.role,
           position: auth.user.position,
           section: widget.section,
+          status: widget.status,
         ),
       );
     }
@@ -103,6 +111,10 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
         ready.position,
         auth is AuthAuthenticated ? auth.user.email : null,
       ),
+      authors: ExpenseAccess.canModerate(ready.role, ready.position)
+          ? bloc.authors
+          : null,
+      partners: bloc.partners,
     );
     if (chosen != null) bloc.add(ExpensesFiltersChanged(chosen));
   }
@@ -139,7 +151,9 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
       MaterialPageRoute<void>(
         builder: (_) => BlocProvider.value(
           value: bloc,
-          child: PageSurface(child: ExpenseDetailPage(expenseId: id)),
+          child: PageSurface(
+            child: ExpenseDetailPage(expenseId: id, device: widget.device),
+          ),
         ),
       ),
     );
@@ -160,12 +174,23 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
 
   Future<void> _openCreate() async {
     final bloc = context.read<ExpensesBloc>();
-    final created = await showAppSheet<bool>(
-      context: context,
-      builder: (_) =>
-          BlocProvider.value(value: bloc, child: const ExpenseCreateSheet()),
+    final auth = context.read<AuthBloc>().state;
+    final snapshot = bloc.state;
+    final section = snapshot is ExpensesReady
+        ? snapshot.section
+        : widget.section;
+    final result = await showExpenseForm(
+      context,
+      cubit: bloc.form(ExpenseFormScope.forSection(section)),
+      canUseCompanyType:
+          auth is AuthAuthenticated &&
+          ExpenseAccess.isCompanyExpenseActor(auth.user.email),
+      device: widget.device,
     );
-    if (mounted && created == true) _showMessage('Заявка создана');
+    final saved = result.saved;
+    if (!mounted || saved == null) return;
+    bloc.add(ExpensesSaved(saved));
+    _showMessage(expenseSavedMessage(saved));
   }
 
   void _showMessage(String message) {
@@ -174,10 +199,22 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  static bool _settled(ExpensesState state) =>
+      state is ExpensesReady && !state.refreshing && !state.busy;
+
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listener: (_, state) => _start(state),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listener: (_, state) => _start(state),
+        ),
+        BlocListener<ExpensesBloc, ExpensesState>(
+          listenWhen: (a, b) => !_settled(a) && _settled(b),
+          listener: (context, _) =>
+              context.read<ExpensesBloc>().add(const ExpensesCountsRequested()),
+        ),
+      ],
       child: BlocConsumer<ExpensesBloc, ExpensesState>(
         listener: (context, state) {
           if (ModalRoute.of(context)?.isCurrent == false) return;
@@ -185,7 +222,6 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
             _showMessage(message);
           } else if (state case ExpensesReady(
             busy: false,
-            createRequestId: null,
             actionError: final String message,
           )) {
             _showMessage(message);
@@ -226,6 +262,7 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
               search: _search,
               onSearchChanged: _onSearch,
               onOpenReport: _reportFor(state),
+              onLoadMore: () => bloc.add(const ExpensesMoreRequested()),
             ),
           );
         },

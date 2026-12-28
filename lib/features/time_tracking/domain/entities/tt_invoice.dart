@@ -58,6 +58,9 @@ class TtInvoiceLine extends Equatable {
     this.workDate = '',
     this.sourceCurrency = '',
     this.sourceAmount,
+    this.authorId = 0,
+    this.taskName = '',
+    this.expenseId = '',
   });
 
   final String id;
@@ -69,6 +72,9 @@ class TtInvoiceLine extends Equatable {
   final String workDate;
   final String sourceCurrency;
   final double? sourceAmount;
+  final int authorId;
+  final String taskName;
+  final String expenseId;
 
   bool get isZero => total.abs() < 1e-9;
 
@@ -83,6 +89,9 @@ class TtInvoiceLine extends Equatable {
     workDate,
     sourceCurrency,
     sourceAmount,
+    authorId,
+    taskName,
+    expenseId,
   ];
 }
 
@@ -125,6 +134,7 @@ class TtInvoice extends Equatable {
     this.paid = 0,
     this.balance = 0,
     this.commission = 0,
+    this.pdfTotal,
     this.clientNote = '',
     this.internalNote = '',
     this.createdAt = '',
@@ -156,6 +166,7 @@ class TtInvoice extends Equatable {
   final double paid;
   final double balance;
   final double commission;
+  final double? pdfTotal;
   final String clientNote;
   final String internalNote;
   final String createdAt;
@@ -190,6 +201,7 @@ class TtInvoice extends Equatable {
     paid,
     balance,
     commission,
+    pdfTotal,
     clientNote,
     internalNote,
     createdAt,

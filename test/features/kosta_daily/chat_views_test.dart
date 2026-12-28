@@ -13,7 +13,10 @@ import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/models/mod
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/features/chat/chat_page.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/features/chats/chat_list_page.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/state/chats_cubit.dart';
+import 'package:kosta_legal/features/kosta_daily/presentation/encryption/encryption_cubit.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/settings/chat_settings_cubit.dart';
+
+import 'support/fake_encryption.dart';
 
 class _Repo implements ChatRepository {
   @override
@@ -94,14 +97,17 @@ void main() {
   late _Bloc bloc;
   late SettingsCubit settings;
   late ChatsCubit chats;
+  late EncryptionCubit encryption;
 
   setUp(() {
     bloc = _Bloc();
     settings = SettingsCubit();
     chats = ChatsCubit(bloc: bloc, settings: settings, myName: 'Иван');
+    encryption = EncryptionCubit(FakeEncryption());
   });
 
   tearDown(() async {
+    await encryption.close();
     await chats.close();
     await settings.close();
   });
@@ -160,6 +166,8 @@ void main() {
       providers: [
         BlocProvider<SettingsCubit>.value(value: settings),
         BlocProvider<ChatsCubit>.value(value: chats),
+        BlocProvider<KostaDailyBloc>.value(value: bloc),
+        BlocProvider<EncryptionCubit>.value(value: encryption),
       ],
       child: RepositoryProvider<ChatRepository>.value(
         value: _Repo(),

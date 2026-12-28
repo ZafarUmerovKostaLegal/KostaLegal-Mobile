@@ -13,6 +13,7 @@ import '../../domain/notifications_logic.dart';
 import '../bloc/notifications_cubit.dart';
 import '../notification_target.dart';
 import 'notification_form.dart';
+import 'notification_photo.dart';
 
 Future<void> showNotificationsSheet(BuildContext context) async {
   final cubit = context.read<NotificationsCubit>();
@@ -81,7 +82,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
     final reachable =
         target != null &&
         user != null &&
-        routeAccessRedirect(user, target) == null;
+        routeAccessRedirect(user, Uri.parse(target).path) == null;
     void back() => setState(() => _opened = null);
     return PopScope(
       canPop: false,
@@ -97,13 +98,24 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
         ),
         body: Align(
           alignment: Alignment.topLeft,
-          child: SelectableText(
-            text.isEmpty ? 'Без описания' : text,
-            style: TextStyle(
-              fontSize: 15,
-              height: 1.5,
-              color: text.isEmpty ? scheme.onSurfaceVariant : scheme.onSurface,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(
+                text.isEmpty ? 'Без описания' : text,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: text.isEmpty
+                      ? scheme.onSurfaceVariant
+                      : scheme.onSurface,
+                ),
+              ),
+              if (item.photoPath case final path?) ...[
+                const SizedBox(height: 14),
+                NotificationPhoto(path: path, load: _cubit.photo),
+              ],
+            ],
           ),
         ),
         footer: reachable

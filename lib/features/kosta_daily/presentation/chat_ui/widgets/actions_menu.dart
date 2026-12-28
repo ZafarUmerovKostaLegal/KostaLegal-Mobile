@@ -25,6 +25,7 @@ Future<String?> showActionsMenu(
   required Offset position,
   required List<MenuAction> actions,
   List<String> reactions = const [],
+  String title = 'Сообщение',
 }) {
   final scheme = Theme.of(context).colorScheme;
 
@@ -72,7 +73,7 @@ Future<String?> showActionsMenu(
     context: context,
     icon: Icons.chat_bubble_outline_rounded,
     caption: 'Действия',
-    title: 'Сообщение',
+    title: title,
     top: reactions.isEmpty
         ? null
         : Builder(

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../../core/auth/hidden_accounts.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
@@ -94,7 +95,11 @@ class TtAdminGateway implements TtReportsRepository, TtOverviewRepository {
   @override
   Future<List<TtReportFilterUser>> listFilterUsers() async {
     final response = await _api.get('$_base/reports/users-for-filter');
-    return parseTtReportFilterUsers(response.body);
+    return [
+      for (final user in parseTtReportFilterUsers(response.body))
+        if (!isHiddenSystemUser(email: user.email, name: user.displayName))
+          user,
+    ];
   }
 
   @override
@@ -256,7 +261,11 @@ class TtAdminGateway implements TtReportsRepository, TtOverviewRepository {
             blocked: row['isBlocked'] == true || row['is_blocked'] == true,
           ),
         )
-        .where((user) => user.id > 0)
+        .where(
+          (user) =>
+              user.id > 0 &&
+              !isHiddenSystemUser(email: user.email, name: user.name),
+        )
         .toList()
       ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
   }

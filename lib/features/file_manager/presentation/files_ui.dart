@@ -13,6 +13,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../domain/file_logic.dart';
 import '../domain/file_models.dart';
 import '../domain/file_repository.dart';
+import '../domain/files_admin_repository.dart';
 import 'bloc/uploads_cubit.dart';
 
 const filesRed = Color(0xFFDC2626);
@@ -39,6 +40,8 @@ class FilesEnv {
     required this.contents,
     required this.uploads,
     required this.queue,
+    required this.access,
+    required this.admin,
     this.device = const PlatformFileDevice(),
     this.launch = launchFileLink,
   });
@@ -48,6 +51,8 @@ class FilesEnv {
   final FileContents contents;
   final FileUploads uploads;
   final UploadsCubit queue;
+  final FilesAccessRepository access;
+  final FilesAdminRepository admin;
   final FileDevice device;
   final LinkLauncher launch;
 }

@@ -163,9 +163,11 @@ extension _ChatRoomActions on KostaDailyBloc {
     final session = _session;
     final thread = _thread;
     final body = event.body.trim();
-    if (body.isEmpty) return;
+    final roomId = _ready(session)?.activeRoomId;
+    if (body.isEmpty || roomId == null) return;
     try {
       final message = await _repository.patchMessage(
+        roomId,
         event.messageId,
         body: body,
       );
@@ -173,7 +175,11 @@ extension _ChatRoomActions on KostaDailyBloc {
       if (latest == null) return;
       emit(
         latest.copyWith(
-          messages: mergeMessagesSorted(latest.messages, [message]),
+          messages: updateChatMessage(
+            latest.messages,
+            message.id,
+            (previous) => keepMessageDetails(message, previous),
+          ),
           clearError: true,
         ),
       );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 import '../../domain/entities/chat_entities.dart';
@@ -52,8 +54,10 @@ class KostaDailyReplyCleared extends KostaDailyEvent {
 }
 
 class KostaDailySendText extends KostaDailyEvent {
-  const KostaDailySendText(this.text);
+  const KostaDailySendText(this.text, {this.result});
+
   final String text;
+  final Completer<String?>? result;
 
   @override
   List<Object?> get props => [text];
@@ -64,11 +68,13 @@ class KostaDailySendFile extends KostaDailyEvent {
     required this.filePath,
     required this.fileName,
     this.caption,
+    this.result,
   });
 
   final String filePath;
   final String fileName;
   final String? caption;
+  final Completer<String?>? result;
 
   @override
   List<Object?> get props => [filePath, fileName, caption];
@@ -217,4 +223,109 @@ class KostaDailyWsInbound extends KostaDailyEvent {
     edited,
     deleted,
   ];
+}
+
+class KostaDailyCreatePoll extends KostaDailyEvent {
+  const KostaDailyCreatePoll(this.poll, {this.result});
+
+  final NewPoll poll;
+  final Completer<String?>? result;
+
+  @override
+  List<Object?> get props => [poll];
+}
+
+class KostaDailyCreateChecklist extends KostaDailyEvent {
+  const KostaDailyCreateChecklist(this.checklist, {this.result});
+
+  final NewChecklist checklist;
+  final Completer<String?>? result;
+
+  @override
+  List<Object?> get props => [checklist];
+}
+
+class KostaDailyVotePoll extends KostaDailyEvent {
+  const KostaDailyVotePoll(this.pollId, this.optionIndex);
+
+  final int pollId;
+  final int optionIndex;
+
+  @override
+  List<Object?> get props => [pollId, optionIndex];
+}
+
+class KostaDailyClosePoll extends KostaDailyEvent {
+  const KostaDailyClosePoll(this.pollId);
+
+  final int pollId;
+
+  @override
+  List<Object?> get props => [pollId];
+}
+
+class KostaDailyToggleTask extends KostaDailyEvent {
+  const KostaDailyToggleTask(this.checklistId, this.taskId);
+
+  final int checklistId;
+  final int taskId;
+
+  @override
+  List<Object?> get props => [checklistId, taskId];
+}
+
+class KostaDailyAddTask extends KostaDailyEvent {
+  const KostaDailyAddTask(this.checklistId, this.text, {this.result});
+
+  final int checklistId;
+  final String text;
+  final Completer<String?>? result;
+
+  @override
+  List<Object?> get props => [checklistId, text];
+}
+
+class KostaDailyRemoveTask extends KostaDailyEvent {
+  const KostaDailyRemoveTask(this.checklistId, this.taskId);
+
+  final int checklistId;
+  final int taskId;
+
+  @override
+  List<Object?> get props => [checklistId, taskId];
+}
+
+class KostaDailyAddMembers extends KostaDailyEvent {
+  const KostaDailyAddMembers(this.roomId, this.userIds, {this.result});
+
+  final int roomId;
+  final List<int> userIds;
+  final Completer<String?>? result;
+
+  @override
+  List<Object?> get props => [roomId, userIds];
+}
+
+class KostaDailyRemoveMember extends KostaDailyEvent {
+  const KostaDailyRemoveMember(this.roomId, this.userId);
+
+  final int roomId;
+  final int userId;
+
+  @override
+  List<Object?> get props => [roomId, userId];
+}
+
+class KostaDailyRevealMessage extends KostaDailyEvent {
+  const KostaDailyRevealMessage(this.messageId, this.found);
+
+  final int messageId;
+  final Completer<bool> found;
+
+  @override
+  List<Object?> get props => [messageId];
+}
+
+class KostaDailyKeysChanged extends KostaDailyEvent {
+  const KostaDailyKeysChanged();
 }

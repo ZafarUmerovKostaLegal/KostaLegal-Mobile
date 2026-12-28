@@ -13,6 +13,7 @@ import '../../domain/hub_repository.dart';
 import '../bloc/hub_cubit.dart';
 import '../bloc/hub_day_cubit.dart';
 import '../widgets/hub_day_tab.dart';
+import '../widgets/hub_layout_menu.dart';
 import '../widgets/hub_open.dart';
 import '../widgets/hub_projects_tab.dart';
 import '../widgets/hub_task_tile.dart';
@@ -79,6 +80,7 @@ class _LegalHubPageState extends State<LegalHubPage> {
     String title,
     bool Function(HubTask task) include, {
     HubMatter? matter,
+    bool stats = false,
   }) {
     final cubit = _cubit;
     Navigator.of(context, rootNavigator: true).push<void>(
@@ -91,6 +93,7 @@ class _LegalHubPageState extends State<LegalHubPage> {
             title: title,
             include: include,
             matter: matter,
+            stats: stats,
           ),
         ),
       ),
@@ -140,7 +143,7 @@ class _LegalHubPageState extends State<LegalHubPage> {
             _Tab.review => _review(context, state),
             _Tab.projects => HubProjectsTab(
               state: state,
-              onRefresh: _cubit.load,
+              cubit: _cubit,
               onOpen: (project) => _scope(
                 project.name.isEmpty ? 'Без проекта' : project.name,
                 (task) => hubProjectKey(task) == project.id,
@@ -156,6 +159,7 @@ class _LegalHubPageState extends State<LegalHubPage> {
               onOpen: (person) => _scope(
                 hubPersonName(person.id, const [], known: person.name),
                 (task) => isHubAssignee(task, person.id),
+                stats: true,
               ),
             ),
             _Tab.day => BlocProvider(
@@ -215,6 +219,12 @@ class _LegalHubPageState extends State<LegalHubPage> {
                   hint: 'Задача, проект, сотрудник',
                   onChanged: (_) => setState(() {}),
                 ),
+              ),
+              const SizedBox(width: 8),
+              AppToolButton(
+                icon: Icons.view_kanban_outlined,
+                tooltip: 'Колонки доски',
+                onPressed: () => editHubColumns(context, _cubit),
               ),
               const SizedBox(width: 8),
               AppToolButton(

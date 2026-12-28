@@ -61,6 +61,104 @@ void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     final variant = TargetPlatformVariant.only(platform);
 
+    testWidgets('a project moves into a new folder and to the archive', (
+      tester,
+    ) async {
+      await open(tester);
+      await tap(tester, find.text('Проекты'));
+      await tap(tester, find.byTooltip('Действия с проектом'));
+      await tap(tester, find.text('Переместить в папку'));
+      await tap(tester, find.text('Новая папка').last);
+      await tester.enterText(find.byType(TextField).last, 'Суды');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Создать'));
+      expect(repository.layoutRow.folders.single.projectIds, ['p1']);
+      expect(find.textContaining('Суды'), findsOneWidget);
+      await tap(tester, find.textContaining('Суды'));
+      expect(find.text('Сделка Альфа'), findsNothing);
+      await tap(tester, find.textContaining('Суды'));
+      await tap(tester, find.byTooltip('Действия с проектом'));
+      await tap(tester, find.text('В архив'));
+      expect(repository.layoutRow.archived, {'p1'});
+      expect(find.text('В папке пока нет проектов'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('hub-projects-archive')));
+      expect(find.text('Сделка Альфа'), findsOneWidget);
+      await tap(tester, find.byTooltip('Действия с папкой'));
+      await tap(tester, find.text('Удалить папку'));
+      await tap(tester, find.text('Удалить'));
+      expect(repository.layoutRow.folders, isEmpty);
+      expect(tester.takeException(), isNull);
+    }, variant: variant);
+
+    testWidgets('own columns are added and removed', (tester) async {
+      repository.columnRows = [...hubColumns, (id: 'c-1', label: 'Старая')];
+      await open(tester);
+      await tap(tester, find.byTooltip('Колонки доски'));
+      await tap(tester, find.text('Добавить колонку'));
+      await tester.enterText(find.byType(TextField).last, 'Суд');
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Добавить'));
+      await tester.drag(find.text('В работе').last, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      await tap(tester, find.byTooltip('Удалить колонку').first);
+      await tap(tester, find.text('Сохранить'));
+      expect(repository.columnRows.last.label, 'Суд');
+      expect(repository.columnRows, hasLength(hubColumns.length + 1));
+      expect(tester.takeException(), isNull);
+    }, variant: variant);
+
+    testWidgets('a colleague has tasks and statistics', (tester) async {
+      repository
+        ..add(hubTask('Поздняя', assignees: const [boris], due: hubDay(-3)))
+        ..add(hubTask('Готовая', assignees: const [boris], column: 'done'));
+      await open(tester, scale: 1.3);
+      await tap(tester, find.text('Команда'));
+      await tap(tester, find.byKey(const ValueKey('hub-member-t1-8')));
+      expect(find.text('Задача Поздняя'), findsOneWidget);
+      await tap(tester, find.text('Статистика'));
+      expect(find.text('По статусам'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Задача Поздняя'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Задача Готовая'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }, variant: variant);
+
+    testWidgets('an archive is opened without downloading it', (tester) async {
+      final task = hubTask('С архивом');
+      repository
+        ..add(task)
+        ..details[task.id] = HubDetail(
+          task: task,
+          files: const [HubFile(id: 'z', name: 'Папка.zip')],
+          actions: const {},
+        )
+        ..archiveResult = const HubArchive(
+          entries: [
+            (
+              index: 0,
+              name: 'Иск.pdf',
+              folder: 'Суд',
+              size: 2048,
+              locked: false,
+            ),
+            (index: 1, name: 'Тайна.pdf', folder: '', size: 1, locked: true),
+          ],
+        );
+      await open(tester);
+      await tap(tester, find.text('Задача С архивом'));
+      await tap(tester, find.text('Файлы'));
+      await tap(tester, find.text('Папка.zip'));
+      expect(find.text('Суд · 2 КБ'), findsOneWidget);
+      await tap(tester, find.text('Тайна.pdf'));
+      expect(repository.calls, ['archive С архивом z']);
+      await tap(tester, find.text('Иск.pdf'));
+      expect(repository.calls.last, 'entry 0');
+      expect(find.byType(FilePreviewPage), findsOneWidget);
+    }, variant: variant);
+
     testWidgets('own tasks are grouped, filtered and found', (tester) async {
       repository
         ..add(hubTask('Первая', due: hubDay(-2)))

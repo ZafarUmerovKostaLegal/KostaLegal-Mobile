@@ -98,11 +98,13 @@ class ApiClient {
     Map<String, dynamic>? body,
     Duration timeout = const Duration(seconds: 60),
     Set<int> allowErrorStatuses = const {},
+    Map<String, String> headers = const {},
   }) {
     return _request(
       method: method.toUpperCase(),
       path: path,
       body: body,
+      extraHeaders: headers,
       timeout: timeout,
       allowErrorStatuses: allowErrorStatuses,
     );
@@ -212,9 +214,10 @@ class ApiClient {
     bool requiresAuth = true,
     Set<int> allowErrorStatuses = const {},
     String accept = 'application/json',
+    Map<String, String> extraHeaders = const {},
     Duration? timeout,
   }) async {
-    final headers = <String, String>{'Accept': accept};
+    final headers = <String, String>{'Accept': accept, ...extraHeaders};
     String? token;
 
     if (requiresAuth) {
@@ -245,7 +248,8 @@ class ApiClient {
           response = await _sendGet(
             uri: uri,
             headers: headers,
-            cacheKey: '${token ?? ''}|$accept|$uri',
+            cacheKey:
+                '${token ?? ''}|$accept|${extraHeaders.values.join()}|$uri',
             timeout: requestTimeout,
           );
         case 'POST':
@@ -323,6 +327,7 @@ class ApiClient {
     if (response.statusCode >= 400) {
       throw ServerException(
         _formatErrorBody(response.statusCode, response.body),
+        response.statusCode,
       );
     }
 

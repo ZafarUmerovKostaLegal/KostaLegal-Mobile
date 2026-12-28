@@ -52,12 +52,16 @@ class InvoicePageText {
 
 const firmAddress = '18 Anhor Buyi Street, 100011, Tashkent, Uzbekistan';
 
+const firmPhone = 'tel.: +998 71 209 02 40';
+const firmEmail = 'info@kostalegal.com';
+const firmWeb = 'www.kostalegal.com';
+
 const letterheadLines = [
   '18 Anhor Buyi Street',
   '100011, Tashkent, Uzbekistan',
-  'tel.: +998 71 209 02 40',
-  'info@kostalegal.com',
-  'www.kostalegal.com',
+  firmPhone,
+  firmEmail,
+  firmWeb,
 ];
 
 const _enMonths = [
@@ -73,6 +77,21 @@ const _enMonths = [
   'October',
   'November',
   'December',
+];
+
+const _ruMonths = [
+  'январь',
+  'февраль',
+  'март',
+  'апрель',
+  'май',
+  'июнь',
+  'июль',
+  'август',
+  'сентябрь',
+  'октябрь',
+  'ноябрь',
+  'декабрь',
 ];
 
 const _ruMonthsOf = [
@@ -115,13 +134,24 @@ String printMoney(double amount, String currency) {
       '${groupThousands(whole, ',')}.$cents';
 }
 
-String printDate(String iso, {required bool russian}) {
+String longDate(String iso, {required bool russian}) {
   final date = ttParseIsoDate(iso);
   if (date == null) return '—';
-  return (russian
-          ? '${date.day} ${_ruMonthsOf[date.month - 1]} ${date.year} г.'
-          : '${_enMonths[date.month - 1]} ${date.day}, ${date.year}')
-      .toUpperCase();
+  return russian
+      ? '${date.day} ${_ruMonthsOf[date.month - 1]} ${date.year} г.'
+      : '${_enMonths[date.month - 1]} ${date.day}, ${date.year}';
+}
+
+String printDate(String iso, {required bool russian}) =>
+    longDate(iso, russian: russian).toUpperCase();
+
+int printMonthNumber(String word) {
+  final name = word.toLowerCase();
+  for (final names in [_enMonths, _ruMonthsOf, _ruMonthsIn, _ruMonths]) {
+    final at = names.indexWhere((month) => month.toLowerCase() == name);
+    if (at >= 0) return at + 1;
+  }
+  return 0;
 }
 
 String _joined(List<String> items, String word) => items.length < 2
@@ -142,16 +172,34 @@ String printPeriod(String from, String to, {required bool russian}) {
   ) {
     months.add(month);
   }
+  return printMonths(months, russian: russian);
+}
+
+String printMonths(List<DateTime> months, {required bool russian}) {
+  if (months.isEmpty) return '';
   final names = russian ? _ruMonthsIn : _enMonths;
   final word = russian ? 'и' : 'and';
   final suffix = russian ? ' года' : '';
-  if (first.year == last.year) {
+  if (months.first.year == months.last.year) {
     final list = _joined([for (final m in months) names[m.month - 1]], word);
-    return '$list ${last.year}$suffix';
+    return '$list ${months.last.year}$suffix';
   }
   return _joined([
     for (final m in months) '${names[m.month - 1]} ${m.year}$suffix',
   ], word);
+}
+
+(String, String) invoicePeriod(TtInvoice invoice) {
+  final days = [
+    for (final line in invoice.lines)
+      if (ttParseIsoDate(line.workDate) != null) line.workDate,
+  ]..sort();
+  if (days.isNotEmpty) return (days.first, days.last);
+  final issued = invoice.issueDate;
+  return (
+    invoice.periodFrom.isEmpty ? issued : invoice.periodFrom,
+    invoice.periodTo.isEmpty ? issued : invoice.periodTo,
+  );
 }
 
 List<String> _addressLines(String raw) => [
@@ -165,13 +213,14 @@ InvoicePageText invoicePageText(
   String clientAddress = '',
   String projectName = '',
   bool russianRecords = false,
+  bool? russian,
   FirmBank? bank,
 }) {
   final document = invoice.document ?? const TtInvoiceDocument();
-  final ru = document.russian ?? russianRecords;
+  final ru = russian ?? document.russian ?? russianRecords;
   final saved = document.legal;
   final ownBank = savesOwnBank(document);
-  String text(String en, String russian) => ru ? russian : en;
+  String text(String en, String local) => ru ? local : en;
   String own(String key, String fallback) => saved[key] ?? fallback;
 
   final currency = invoice.currency.isEmpty ? 'USD' : invoice.currency;
@@ -224,10 +273,7 @@ InvoicePageText invoicePageText(
   ].any((field) => firm(field).isNotEmpty);
   final legalAddress = firm(FirmBankField.legalAddress);
 
-  final from = invoice.periodFrom.isEmpty
-      ? invoice.issueDate
-      : invoice.periodFrom;
-  final to = invoice.periodTo.isEmpty ? invoice.issueDate : invoice.periodTo;
+  final (from, to) = invoicePeriod(invoice);
   final period = document.period.isEmpty
       ? printPeriod(from, to, russian: ru)
       : document.period;

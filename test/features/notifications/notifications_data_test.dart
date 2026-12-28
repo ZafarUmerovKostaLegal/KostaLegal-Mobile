@@ -71,6 +71,14 @@ void main() {
     expect(parseNotifications({'items': 1}), isEmpty);
   });
 
+  test('the photo path is read', () {
+    expect(
+      parseNotification({'uuid': 'a', 'photo_path': 'n/a.png'})!.photoPath,
+      'n/a.png',
+    );
+    expect(parseNotification({'uuid': 'a'})!.photoPath, isNull);
+  });
+
   test('requests follow the server contract', () async {
     SharedPreferences.setMockInitialValues({});
     final requests = <http.Request>[];
@@ -100,6 +108,9 @@ void main() {
     expect(requests[2].method, 'POST');
     expect(requests[2].url.path, '/api/v1/notifications/u%2F1/archive');
     expect(jsonDecode(requests[2].body), {'is_archived': true});
+
+    await repository.photo('/api/v1/media/notifications/../a b.png');
+    expect(requests[3].url.path, '/api/v1/media/notifications/a%20b.png');
 
     await repository.saveReadIds(7, {'u1'});
     expect(repository.readIds(7), {'u1'});

@@ -25,8 +25,13 @@ import 'package:kosta_legal/features/auth/presentation/pages/splash_page.dart';
 import 'package:kosta_legal/features/auth/presentation/widgets/microsoft_login_button.dart';
 import 'package:kosta_legal/features/home/presentation/pages/home_page.dart';
 import 'package:kosta_legal/features/home/presentation/widgets/home_hub_greeting.dart';
+import 'package:kosta_legal/features/festive/presentation/festive_controller.dart';
+import 'package:kosta_legal/features/postcard/presentation/postcard_cubit.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/bloc/calendar_reminder_cubit.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/outlook_time_request.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_ui/kosta_daily_scope.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/chat_unread_controller.dart';
+import 'package:kosta_legal/features/kosta_daily/presentation/encryption/device_request_cubit.dart';
 import 'package:kosta_legal/features/kosta_daily/presentation/settings/chat_settings_cubit.dart';
 import 'package:kosta_legal/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:kosta_legal/features/info/presentation/pages/faq_page.dart';
@@ -48,7 +53,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('splash, login, and home share one auth session', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'snowfall_disabled': true});
     final container = GetIt.asNewInstance();
     await initDependencies(container: container);
     addTearDown(container.reset);
@@ -82,6 +87,11 @@ void main() {
         chatSettings: container<ChatSettingsCubit>(),
         chatUnread: container<ChatUnreadController>(),
         inbox: container<NotificationsCubit>(),
+        deviceRequests: container<DeviceRequestCubit>(),
+        reminders: container<CalendarReminderCubit>(),
+        timeRequest: container<OutlookTimeRequest>(),
+        festive: container<FestiveController>(),
+        postcards: container<PostcardCubit>(),
         startNotifications: (id) async => startedFor.add(id),
         stopNotifications: ({signedOut = false}) async {
           stops++;
@@ -569,7 +579,7 @@ Future<void> _pumpFor(WidgetTester tester, Duration total) async {
 }
 
 Future<GoRouter> _signIn(WidgetTester tester, User user) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'snowfall_disabled': true});
   final container = GetIt.asNewInstance();
   await initDependencies(container: container);
   addTearDown(container.reset);
@@ -599,6 +609,11 @@ Future<GoRouter> _signIn(WidgetTester tester, User user) async {
       chatSettings: container<ChatSettingsCubit>(),
       chatUnread: container<ChatUnreadController>(),
       inbox: container<NotificationsCubit>(),
+      deviceRequests: container<DeviceRequestCubit>(),
+      reminders: container<CalendarReminderCubit>(),
+      timeRequest: container<OutlookTimeRequest>(),
+      festive: container<FestiveController>(),
+      postcards: container<PostcardCubit>(),
       startNotifications: (_) async {},
       stopNotifications: ({signedOut = false}) async {},
       setNotificationRouteHandler: (_) {},

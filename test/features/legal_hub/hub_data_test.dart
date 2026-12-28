@@ -9,6 +9,7 @@ import 'package:kosta_legal/core/network/api_client.dart';
 import 'package:kosta_legal/core/network/session_token_access.dart';
 import 'package:kosta_legal/features/legal_hub/data/hub_parsers.dart';
 import 'package:kosta_legal/features/legal_hub/data/hub_repository_impl.dart';
+import 'package:kosta_legal/features/legal_hub/domain/hub_layout.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_logic.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_models.dart';
 
@@ -170,6 +171,135 @@ void main() {
 
     String line() => '${requests.last.method} ${requests.last.url.path}';
     Object? body() => jsonDecode(requests.last.body);
+
+    const board = {
+      'columns': {
+        'custom': [
+          {'id': 'c-1', 'title': 'Суд'},
+        ],
+        'order': ['c-1'],
+        'collapsed': ['done', 'hold'],
+      },
+      'folders': {
+        'hideLocked': true,
+        'folders': [
+          {
+            'id': 'f1',
+            'name': 'Споры',
+            'color': 'warning',
+            'projectIds': ['p1', 'p2'],
+            'collapsed': true,
+            'clientOrder': ['Ромашка'],
+          },
+          {
+            'id': 'f2',
+            'color': '?',
+            'projectIds': ['p2', 'p3'],
+          },
+          {'id': 'f1'},
+        ],
+        'sidebarOrder': [
+          {'type': 'client', 'name': 'Ромашка'},
+        ],
+        'archivedClients': ['Лютик'],
+        'archivedProjects': ['p9'],
+      },
+    };
+
+    test('folders are read once each and share no projects', () async {
+      answer = (_) => board;
+      final result = await repository.board();
+      expect(line(), 'GET /api/v1/legal-hub/board');
+      expect(result.columns.first.label, 'Суд');
+      expect(result.layout.folders.map((row) => row.id), ['f1', 'f2']);
+      expect(result.layout.folders.first.color, HubFolderColor.warning);
+      expect(result.layout.folders.first.collapsed, isTrue);
+      expect(result.layout.folders.last.projectIds, ['p3']);
+      expect(result.layout.archived, {'p9'});
+    });
+
+    test('saving folders keeps what only the web can change', () async {
+      answer = (request) =>
+          request.method == 'GET' ? board : jsonDecode(request.body);
+      final layout = parseHubLayout(board['folders']);
+      final saved = await repository.saveLayout(
+        layout.move('p3', 'f1').archive('p9', false),
+      );
+      expect(line(), 'PUT /api/v1/legal-hub/board/folders');
+      expect(body(), {
+        'hideLocked': true,
+        'sidebarOrder': [
+          {'type': 'client', 'name': 'Ромашка'},
+        ],
+        'archivedClients': ['Лютик'],
+        'archivedProjects': isEmpty,
+        'folders': [
+          {
+            'id': 'f1',
+            'name': 'Споры',
+            'color': 'warning',
+            'projectIds': ['p1', 'p2', 'p3'],
+            'collapsed': true,
+            'clientOrder': ['Ромашка'],
+          },
+          {
+            'id': 'f2',
+            'name': '',
+            'color': 'slate',
+            'projectIds': isEmpty,
+            'collapsed': false,
+            'clientOrder': isEmpty,
+          },
+        ],
+      });
+      expect(saved.folderOf('p3')!.id, 'f1');
+    });
+
+    test('saving columns keeps the ones folded on the web', () async {
+      answer = (request) =>
+          request.method == 'GET' ? board : jsonDecode(request.body);
+      final saved = await repository.saveColumns([
+        hubColumns.first,
+        (id: 'c-2', label: 'Архив'),
+      ]);
+      expect(line(), 'PUT /api/v1/legal-hub/board/columns');
+      expect(body(), {
+        'custom': [
+          {'id': 'c-2', 'title': 'Архив'},
+        ],
+        'order': ['todo', 'c-2'],
+        'collapsed': ['done', 'hold'],
+      });
+      expect(saved.take(2).map((column) => column.id), ['todo', 'c-2']);
+    });
+
+    test('archive contents are listed and opened by index', () async {
+      answer = (_) => const {
+        'supported': true,
+        'entries': [
+          {'index': 3, 'path': 'Суд/иск.pdf', 'size': 10},
+          {'index': 1, 'path': 'Суд', 'dir': true},
+          {'index': 2, 'path': '__MACOSX/x'},
+          {'index': 0, 'path': 'Акт.docx', 'size': 5, 'encrypted': true},
+        ],
+      };
+      const file = HubFile(id: 'f/1', name: 'a.zip');
+      final archive = await repository.archive('t', file);
+      expect(requests.last.url.path, endsWith('/tasks/t/files/f%2F1/archive'));
+      expect(archive.entries.map((row) => row.name), ['Акт.docx', 'иск.pdf']);
+      expect(archive.entries.first.locked, isTrue);
+      expect(archive.entries.last.folder, 'Суд');
+      final content = await repository.archiveEntry(
+        't',
+        file,
+        archive.entries.last,
+      );
+      expect(requests.last.url.path, endsWith('/archive/3'));
+      expect(content.name, 'иск.pdf');
+      answer = (_) => const {'supported': false, 'reason': 'Архив повреждён'};
+      expect((await repository.archive('t', file)).problem, 'Архив повреждён');
+      expect(parseHubArchive(null).problem, isNotEmpty);
+    });
 
     test('without a team only own tasks are read', () async {
       failing.add('view=team');

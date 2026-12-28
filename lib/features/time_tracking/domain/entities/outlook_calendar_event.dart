@@ -66,16 +66,23 @@ abstract final class OutlookCalendarHelpers {
     return DateTime.tryParse(normalized);
   }
 
+  static String? _dayKey(String? date, String? dateTime) {
+    for (final raw in [date, dateTime]) {
+      final value = raw?.trim() ?? '';
+      if (value.length >= 10) return value.substring(0, 10);
+    }
+    return null;
+  }
+
   static bool overlapsDay(OutlookCalendarEvent ev, DateTime day) {
     final dayOnly = TimesheetDates.dateOnly(day);
     if (ev.usesAllDayDates) {
-      final start = ev.startDate?.trim().substring(0, 10);
-      if (start == null || start.isEmpty) return false;
+      final start = _dayKey(ev.startDate, ev.startDateTime);
+      if (start == null) return false;
       final dayKey = TimesheetDates.ymd(dayOnly);
-      final end = ev.endDate?.trim();
-      if (end != null && end.length >= 10) {
-        final endKey = end.substring(0, 10);
-        return dayKey.compareTo(start) >= 0 && dayKey.compareTo(endKey) < 0;
+      final end = _dayKey(ev.endDate, ev.endDateTime);
+      if (end != null && end != start) {
+        return dayKey.compareTo(start) >= 0 && dayKey.compareTo(end) < 0;
       }
       return dayKey == start;
     }
@@ -90,8 +97,10 @@ abstract final class OutlookCalendarHelpers {
   }
 
   static int startMs(OutlookCalendarEvent ev) {
-    if (ev.startDate != null && ev.startDate!.trim().length >= 10) {
-      final d = TimesheetDates.parseYmd(ev.startDate!.substring(0, 10));
+    if (ev.usesAllDayDates) {
+      final key = _dayKey(ev.startDate, ev.startDateTime);
+      if (key == null) return 0;
+      final d = TimesheetDates.parseYmd(key);
       return DateTime(d.year, d.month, d.day, 12).millisecondsSinceEpoch;
     }
     return parseDateTime(

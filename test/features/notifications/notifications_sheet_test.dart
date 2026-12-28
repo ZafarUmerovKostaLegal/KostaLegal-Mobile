@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kosta_legal/core/theme/app_theme.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
+import 'package:kosta_legal/features/notifications/domain/app_notification.dart';
 import 'package:kosta_legal/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:kosta_legal/features/notifications/presentation/widgets/notifications_bell.dart';
 
@@ -15,9 +16,10 @@ void main() {
 
   Future<(FakeNotificationsRepository, NotificationsCubit)> open(
     WidgetTester tester,
-    User user,
-  ) async {
-    final repository = FakeNotificationsRepository();
+    User user, {
+    FakeNotificationsRepository? source,
+  }) async {
+    final repository = source ?? FakeNotificationsRepository();
     final cubit = NotificationsCubit(
       repository: repository,
       live: FakeNotificationsLive(),
@@ -76,6 +78,32 @@ void main() {
         find.text('ticket 11111111-2222-3333-4444-555555555555'),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    }, variant: variant);
+
+    testWidgets('a photo is shown and can be loaded again', (tester) async {
+      final repository = FakeNotificationsRepository()
+        ..photoFailure = Exception('сеть')
+        ..items = [
+          personalTicket,
+          const AppNotification(
+            uuid: 'p',
+            title: 'С фото',
+            photoPath: 'n/a.png',
+          ),
+        ];
+      await open(tester, employee, source: repository);
+      await tester.tap(find.text('С фото'));
+      await tester.pumpAndSettle();
+      expect(find.text('Не удалось загрузить фото'), findsOneWidget);
+      repository.photoFailure = null;
+      await tester.tap(find.text('Повторить'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate((w) => w is Image && w.semanticLabel != null),
+        findsOneWidget,
+      );
+      expect(repository.photos, ['n/a.png', 'n/a.png']);
       expect(tester.takeException(), isNull);
     }, variant: variant);
 

@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/text/keyboard_layout.dart';
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/entities/vacation_schedule_models.dart';
+import '../../domain/utils/vacation_access.dart';
 import '../../domain/utils/vacation_logic.dart';
+import '../../domain/utils/vacation_staff.dart';
 import '../bloc/vacation_cubit.dart';
 import '../vacation_ui.dart';
 
@@ -48,6 +55,17 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
   bool _tried = false;
   String? _serverError;
   final _comment = TextEditingController();
+  bool _forStaff = false;
+  StaffOption? _employee;
+  List<StaffOption>? _staff;
+  String? _staffError;
+  String? _overlap;
+  int _checks = 0;
+  (int?, int)? _balanceKey;
+
+  VacationViewer get _viewer => _cubit.state.viewer;
+  bool get _anyLength => _forStaff && canFileAnyLength(_viewer);
+  bool get _employeeMissing => _forStaff && _employee == null;
 
   VacationCubit get _cubit => context.read<VacationCubit>();
 
@@ -57,6 +75,7 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
     final s = _cubit.state;
     _kind = widget.initialKind ?? s.kinds.first.kind;
     _balance = s.balance;
+    if (s.balance case final balance?) _balanceKey = (null, balance.year);
     if (widget.initialRange != null) {
       _from = vacationYmd(widget.initialRange!.start);
       _to = vacationYmd(widget.initialRange!.end);
@@ -75,7 +94,7 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
     try {
       final list = await _cubit.ensurePartners();
       if (!mounted) return;
-      final lastId = _cubit.state.mine
+      final lastId = _cubit.state.own
           .map((r) => r.partnerUserId)
           .whereType<int>()
           .firstOrNull;
@@ -94,12 +113,85 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
   }
 
   Future<void> _syncBalance() async {
+    final check = ++_checks;
     final from = _from;
-    if (from == null) return;
-    final year = vacationParseYmd(from).year;
-    if (_balance?.year == year) return;
-    final b = await _cubit.balanceFor(year);
-    if (mounted) setState(() => _balance = b);
+    final to = _to;
+    final employeeId = _forStaff ? _employee?.userId : null;
+    final year = from == null
+        ? vacationParseYmd(_cubit.state.today).year
+        : vacationParseYmd(from).year;
+    final key = _employeeMissing ? null : (employeeId, year);
+    setState(() {
+      _overlap = null;
+      if (key != _balanceKey) _balance = null;
+      _balanceKey = key;
+    });
+    if (key == null) return;
+    final (balance, overlap) = await (
+      _cubit.balanceFor(year, employeeId: employeeId),
+      from == null || to == null
+          ? Future<String?>.value()
+          : _cubit.overlapWarning(from, to, employeeId: employeeId),
+    ).wait;
+    if (!mounted || check != _checks) return;
+    setState(() {
+      _balance = balance;
+      _overlap = overlap;
+    });
+  }
+
+  Future<void> _loadStaff() async {
+    setState(() => _staffError = null);
+    try {
+      final staff = await _cubit.staff();
+      if (mounted) setState(() => _staff = staff);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _staffError = 'Не удалось загрузить сотрудников');
+      }
+    }
+  }
+
+  void _setForStaff(bool value) {
+    if (value == _forStaff) return;
+    setState(() {
+      _forStaff = value;
+      _serverError = null;
+    });
+    if (value && _staff == null) _loadStaff();
+    _syncBalance();
+  }
+
+  Future<void> _pickEmployee() async {
+    final staff = _staff;
+    if (staff == null) {
+      if (_staffError != null) await _loadStaff();
+      return;
+    }
+    final picked = await showAppSearchSheet<StaffOption>(
+      context: context,
+      title: 'Сотрудник',
+      icon: Icons.person_outline_rounded,
+      searchHint: 'Имя или должность',
+      emptyText: 'Никого не нашли',
+      search: (query) => [
+        for (final option in staff)
+          if (matchesStaffQuery(query, [option.name, option.position])) option,
+      ],
+      itemBuilder: (context, option, onTap) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: VacationAvatar(name: option.name),
+        title: Text(option.name),
+        subtitle: option.position == null ? null : Text(option.position!),
+        onTap: onTap,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _employee = picked;
+      _serverError = null;
+    });
+    _syncBalance();
   }
 
   Future<void> _pickDates() async {
@@ -141,6 +233,8 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
     dateTo: _to,
     partnerUserId: _partner?.userId,
     balance: _balance,
+    anyLength: _anyLength,
+    employeeMissing: _employeeMissing,
   );
 
   Future<void> _submit() async {
@@ -157,6 +251,8 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
         dateTo: _to!,
         partnerUserId: _partner!.userId,
         reason: _comment.text,
+        employeeUserId: _forStaff ? _employee?.userId : null,
+        employeeName: _forStaff ? _employee?.name : null,
       ),
     );
     if (!mounted) return;
@@ -199,6 +295,10 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (canFileForStaff(state.viewer)) ...[
+            _staffSection(state.viewer),
+            const SizedBox(height: 18),
+          ],
           const _Label('Вид отсутствия'),
           Wrap(
             spacing: 8,
@@ -239,9 +339,13 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
             const SizedBox(height: 8),
             _Overlap(byDate: state.absenceIndex, from: _from!, to: _to!),
           ],
+          if (_kind == 'annual_vacation' && _overlap != null) ...[
+            const SizedBox(height: 8),
+            _TeamWarning(_overlap!),
+          ],
           if (_kind == 'annual_vacation' && _balance != null) ...[
             const SizedBox(height: 12),
-            _BalanceHint(balance: _balance!, days: days),
+            _BalanceHint(balance: _balance!, days: days, anyLength: _anyLength),
           ],
           const SizedBox(height: 18),
           const _Label('Согласующий партнёр'),
@@ -337,6 +441,91 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
             busy: _sending,
             primaryFlex: 2,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _LeaveRequestFormState {
+  Widget _staffSection(VacationViewer viewer) {
+    final anyone = canFileForAny(viewer);
+    final staff = _staff;
+    final empty = staff != null && staff.isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSegmentedControl<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Моя заявка')),
+            ButtonSegment(value: true, label: Text('За сотрудника')),
+          ],
+          selected: {_forStaff},
+          showSelectedIcon: false,
+          onSelectionChanged: (value) => _setForStaff(value.first),
+        ),
+        if (_forStaff) ...[
+          const SizedBox(height: 12),
+          _PickerTile(
+            icon: _staffError == null
+                ? Icons.person_outline_rounded
+                : Icons.error_outline_rounded,
+            title:
+                _staffError ??
+                _employee?.name ??
+                (staff == null
+                    ? 'Загрузка сотрудников…'
+                    : empty
+                    ? 'Нет доступных сотрудников'
+                    : 'Выберите сотрудника'),
+            subtitle: _staffError == null
+                ? _employee?.position
+                : 'Нажмите, чтобы повторить',
+            placeholder: _employee == null,
+            onTap: _staffError == null && (staff == null || empty)
+                ? null
+                : _pickEmployee,
+          ),
+          const SizedBox(height: 6),
+          AppHint(
+            anyone
+                ? 'Заявка уйдёт партнёру от имени сотрудника, в ней будет '
+                      'отмечено, что подали вы. Отозвать её смогут сотрудник, '
+                      'вы и другие ответственные за график.'
+                : 'Можно подать за сотрудника без учётной записи. Заявка уйдёт '
+                      'партнёру от его имени, в ней будет отмечено, что подали '
+                      'вы.${empty ? ' Такого сотрудника добавляют в «Учёте времени».' : ''}',
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TeamWarning extends StatelessWidget {
+  const _TeamWarning(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = toneColor(LeaveTone.pending);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: vacationSoft(context, color),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIcon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: context.readableInk(color),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
         ],
       ),
     );
@@ -476,10 +665,15 @@ class _PickerTile extends StatelessWidget {
 }
 
 class _BalanceHint extends StatelessWidget {
-  const _BalanceHint({required this.balance, required this.days});
+  const _BalanceHint({
+    required this.balance,
+    required this.days,
+    required this.anyLength,
+  });
 
   final LeaveBalance balance;
   final int days;
+  final bool anyLength;
 
   @override
   Widget build(BuildContext context) {
@@ -521,7 +715,7 @@ class _BalanceHint extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            annualRuleHint(balance),
+            annualRuleHint(balance, anyLength: anyLength),
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
           ),
           if (balance.pendingDays > 0) ...[
@@ -566,9 +760,11 @@ class _Overlap extends StatelessWidget {
             color: scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 6),
-          Text(
-            'В эти даты по графику никто не отсутствует',
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+          Expanded(
+            child: Text(
+              'В эти даты по графику никто не отсутствует',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+            ),
           ),
         ],
       );
@@ -613,15 +809,11 @@ class _PartnerPickerState extends State<_PartnerPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final q = _query.trim().toLowerCase();
-    final list = widget.partners
-        .where(
-          (p) =>
-              q.isEmpty ||
-              p.name.toLowerCase().contains(q) ||
-              (p.email ?? '').toLowerCase().contains(q),
-        )
-        .toList();
+    final variants = searchVariants(_query);
+    final list = [
+      for (final p in widget.partners)
+        if (matchesSearch('${p.name} ${p.email ?? ''}', variants)) p,
+    ];
     return AppSheetLayout(
       header: AppSheetHeader(
         icon: Icons.supervisor_account_outlined,

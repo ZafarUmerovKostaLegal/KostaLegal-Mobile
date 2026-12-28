@@ -252,8 +252,11 @@ void main() {
   });
 }
 
+var _nextId = 21;
+
 ChatWsInbound _inbound(
   int roomId, {
+  int? id,
   int author = 2,
   bool edited = false,
   bool deleted = false,
@@ -263,7 +266,7 @@ ChatWsInbound _inbound(
     edited: edited,
     deleted: deleted,
     message: ChatMessage(
-      id: 21,
+      id: id ?? _nextId++,
       roomId: roomId,
       authorUserId: author,
       messageKind: 'text',
@@ -302,7 +305,7 @@ class _ChatMetadata implements ChatRealtime, ChatDirectory {
         isCompanyChannel: false,
         isChannel: false,
         canPost: true,
-        lastMessage: _inbound(8).message,
+        lastMessage: _inbound(8, id: 20).message,
       ),
     ];
   }

@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
 import '../../../../core/error/exceptions.dart';
+import '../../../../core/auth/hidden_accounts.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
+import '../../domain/expense_report.dart';
 import '../../domain/expenses_workflow.dart';
 import '../models/expense_json.dart';
 
@@ -18,9 +23,9 @@ abstract class ExpensesRemoteDataSource {
 
   Future<Expense> getById(String id);
 
-  Future<Expense> create(CreateExpenseParams params);
+  Future<Expense> create(ExpenseInput input);
 
-  Future<Expense> update(String id, UpdateExpenseParams params);
+  Future<Expense> update(String id, ExpenseInput input);
 
   Future<void> delete(String id);
 
@@ -34,8 +39,20 @@ abstract class ExpensesRemoteDataSource {
     required String id,
     required String filePath,
     required String fileName,
-    String kind = 'payment_document',
+    ExpenseFileKind kind = ExpenseFileKind.document,
   });
+
+  Future<Expense> deleteAttachment(String id, String attachmentId);
+
+  Future<Uint8List> attachmentFile(String id, String attachmentId);
+
+  Future<List<ExpensePerson>> partners();
+
+  Future<List<ExpensePerson>> authors();
+
+  Future<List<ExpenseProjectOption>> projects();
+
+  Future<ApprovalRouting> approvalRouting();
 
   Future<List<ExpenseCategoryOption>> projectCategories(String projectId);
 
@@ -49,6 +66,11 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
   static const _base = '/api/v1/expenses';
 
   final ApiClient _api;
+
+  String _path(String id) => '$_base/${Uri.encodeComponent(id)}';
+
+  String _file(String id, String attachmentId) =>
+      '${_path(id)}/attachments/${Uri.encodeComponent(attachmentId)}';
 
   @override
   Future<List<Expense>> list({
@@ -103,6 +125,10 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     put('expenseSubtype', query.expenseSubtype);
     put('paymentMethod', query.paymentMethod);
     put('isReimbursable', query.isReimbursable);
+    put('employeeUserId', query.authorUserId);
+    put('partnerUserId', query.partnerUserId);
+    if (query.awaitingReimbursement) put('awaitingReimbursement', true);
+    if (query.awaitingPayment) put('awaitingPayment', true);
     put('sortBy', query.sortBy);
     put('sortOrder', query.sortOrder);
     return qs;
@@ -110,58 +136,69 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
 
   @override
   Future<Expense> getById(String id) async {
-    final res = await _api.get('$_base/${Uri.encodeComponent(id)}');
+    final res = await _api.get(_path(id));
     return decodeExpense(res.body);
   }
 
-  static String _ymd(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
+  static String? _text(String? value) {
+    final text = (value ?? '').trim();
+    return text.isEmpty ? null : text;
+  }
 
-  @override
-  Future<Expense> create(CreateExpenseParams params) async {
-    final card = (params.reimbursementCardNumber ?? '').replaceAll(
+  Map<String, dynamic> _required(ExpenseInput input) {
+    final card = (input.reimbursementCardNumber ?? '').replaceAll(
       RegExp(r'\D'),
       '',
     );
-    String? text(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
-    final body = <String, dynamic>{
-      'description': params.description.trim(),
-      'expenseDate': _ymd(params.date),
-      'amountUzs': params.amount,
-      'exchangeRate': params.exchangeRate,
-      'expenseType': params.expenseType,
-      'isReimbursable': params.isReimbursable,
-      'paymentMethod': params.paymentMethod,
-      if (params.paymentMethod == 'cash' && card.isNotEmpty)
+    return {
+      'description': input.description.trim(),
+      'expenseDate': expenseIsoDate(input.date),
+      'amountUzs': input.amount,
+      'exchangeRate': input.exchangeRate,
+      'expenseType': input.expenseType,
+      'isReimbursable': input.isReimbursable,
+      'paymentMethod': input.paymentMethod,
+      if (input.paymentMethod == 'cash' && card.isNotEmpty)
         'reimbursementCardNumber': card,
-      if (text(params.projectId) case final v?) 'projectId': v,
-      if (text(params.expenseCategoryId) case final v?) 'expenseCategoryId': v,
-      if (text(params.vendor) case final v?) 'vendor': v,
-      if (text(params.comment) case final v?) 'comment': v,
+      'expenseSubtype': ?_text(input.expenseSubtype),
+      'businessPurpose': ?_text(input.businessPurpose),
     };
-    final res = await _api.post(_base, body: body);
-    return decodeExpense(res.body);
   }
 
   @override
-  Future<Expense> update(String id, UpdateExpenseParams params) async {
-    final res = await _api.put(
-      '$_base/${Uri.encodeComponent(id)}',
+  Future<Expense> create(ExpenseInput input) async {
+    final res = await _api.post(
+      _base,
       body: {
-        'description': params.description.trim(),
-        'amountUzs': params.amount,
-        if (params.date case final date?) 'expenseDate': _ymd(date),
-        'comment': params.comment.trim(),
+        ..._required(input),
+        'partnerUserId': ?input.partnerUserId,
+        'projectId': ?_text(input.projectId),
+        'expenseCategoryId': ?_text(input.expenseCategoryId),
+        'vendor': ?_text(input.vendor),
+        'comment': ?_text(input.comment),
       },
     );
     return decodeExpense(res.body);
   }
 
   @override
-  Future<void> delete(String id) =>
-      _api.delete('$_base/${Uri.encodeComponent(id)}');
+  Future<Expense> update(String id, ExpenseInput input) async {
+    final res = await _api.put(
+      _path(id),
+      body: {
+        ..._required(input),
+        'partnerUserId': input.partnerUserId,
+        'projectId': _text(input.projectId) ?? '',
+        'expenseCategoryId': _text(input.expenseCategoryId) ?? '',
+        'vendor': _text(input.vendor) ?? '',
+        'comment': _text(input.comment) ?? '',
+      },
+    );
+    return decodeExpense(res.body);
+  }
+
+  @override
+  Future<void> delete(String id) => _api.delete(_path(id));
 
   @override
   Future<Expense> submitAction({
@@ -169,7 +206,7 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     required ExpenseAction action,
     String? reason,
   }) async {
-    final path = '$_base/${Uri.encodeComponent(id)}/${action.path}';
+    final path = '${_path(id)}/${action.path}';
     final Map<String, dynamic>? body;
     if (action.needsReason) {
       final trimmed = (reason ?? '').trim();
@@ -189,12 +226,14 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     required String id,
     required String filePath,
     required String fileName,
-    String kind = 'payment_document',
+    ExpenseFileKind kind = ExpenseFileKind.document,
   }) async {
     final res = await _api.multipart(
       'POST',
-      '$_base/${Uri.encodeComponent(id)}/attachments',
-      fields: {'attachmentKind': kind},
+      '${_path(id)}/attachments',
+      fields: {
+        if (kind != ExpenseFileKind.legacy) 'attachmentKind': kind.apiValue,
+      },
       fileField: 'file',
       filePath: filePath,
       fileName: fileName,
@@ -202,6 +241,39 @@ class ExpensesRemoteDataSourceImpl implements ExpensesRemoteDataSource {
     );
     return decodeExpense(res.body);
   }
+
+  @override
+  Future<Expense> deleteAttachment(String id, String attachmentId) async {
+    final res = await _api.post('${_file(id, attachmentId)}/delete');
+    return decodeExpense(res.body);
+  }
+
+  @override
+  Future<Uint8List> attachmentFile(String id, String attachmentId) async =>
+      (await _api.getBinary(
+        '${_file(id, attachmentId)}/file',
+        timeout: const Duration(minutes: 2),
+      )).bodyBytes;
+
+  @override
+  Future<List<ExpensePerson>> partners() async =>
+      decodeExpensePeople((await _api.get('/api/v1/users/partners')).body);
+
+  @override
+  Future<List<ExpensePerson>> authors() async => decodeExpensePeople(
+    (await _api.get('/api/v1/users/colleagues')).body,
+    activeOnly: true,
+  ).where((p) => !isHiddenSystemUser(email: p.email, name: p.name)).toList();
+
+  @override
+  Future<List<ExpenseProjectOption>> projects() async => decodeExpenseProjects(
+    (await _api.get('/api/v1/time-tracking/projects-for-expenses')).body,
+  );
+
+  @override
+  Future<ApprovalRouting> approvalRouting() async => decodeApprovalRouting(
+    (await _api.get('/api/v1/approval-routing-meta')).body,
+  );
 
   @override
   Future<List<ExpenseCategoryOption>> projectCategories(

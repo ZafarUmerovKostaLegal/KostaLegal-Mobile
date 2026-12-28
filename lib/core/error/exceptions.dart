@@ -1,7 +1,8 @@
 class ServerException implements Exception {
-  const ServerException([this.message = 'Ошибка сервера']);
+  const ServerException([this.message = 'Ошибка сервера', this.statusCode]);
 
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;

@@ -15,7 +15,11 @@ import '../../../features/time_tracking/data/repositories/tt_projects_gateway.da
 import '../../../features/time_tracking/data/repositories/tt_report_prefs_store.dart';
 import '../../../features/time_tracking/data/repositories/tt_settings_repository_impl.dart';
 import '../../../features/time_tracking/data/repositories/tt_statistics_gateway.dart';
+import '../../../features/time_tracking/data/repositories/reminder_marks_store.dart';
+import '../../../features/time_tracking/domain/calendar_reminders.dart';
 import '../../../features/time_tracking/domain/repositories/outlook_calendar_repository.dart';
+import '../../../features/time_tracking/presentation/bloc/calendar_reminder_cubit.dart';
+import '../../../features/time_tracking/presentation/outlook_time_request.dart';
 import '../../../features/time_tracking/domain/repositories/time_tracking_repository.dart';
 import '../../../features/time_tracking/domain/repositories/tt_admin_repositories.dart';
 import '../../../features/time_tracking/domain/repositories/tt_combined_templates.dart';
@@ -52,7 +56,11 @@ void registerTimeTracking(GetIt container) {
     () => TtCombinedTemplatesStore(container()),
   );
   container.registerLazySingleton<TtInvoicePrinter>(
-    () => TtInvoicePrinterImpl(projects: container(), banks: container()),
+    () => TtInvoicePrinterImpl(
+      projects: container(),
+      banks: container(),
+      invoices: container(),
+    ),
   );
   container.registerLazySingleton<TtReportPrefs>(
     () => TtReportPrefsStore(container()),
@@ -66,6 +74,17 @@ void registerTimeTracking(GetIt container) {
   container.registerLazySingleton(
     () => TtOutlookCalendarController(remote: container()),
     dispose: (controller) => controller.dispose(),
+  );
+  container.registerLazySingleton(
+    OutlookTimeRequest.new,
+    dispose: (request) => request.dispose(),
+  );
+  container.registerLazySingleton<ReminderMarksRepository>(
+    () => ReminderMarksStore(container()),
+  );
+  container.registerLazySingleton(
+    () => CalendarReminderCubit(calendar: container(), marks: container()),
+    dispose: (cubit) => cubit.close(),
   );
   container.registerLazySingleton<TtSettingsRemoteDataSource>(
     () => TtSettingsRemoteDataSourceImpl(apiClient: container()),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../ticket_ui.dart';
 import 'ticket_detail_components.dart';
@@ -15,6 +16,9 @@ class TicketDetailAttachments extends StatelessWidget {
     required this.onPick,
     required this.onRemove,
     required this.onClearSelection,
+    required this.loading,
+    required this.onOpen,
+    required this.onSave,
   });
 
   final String? existingPath;
@@ -25,6 +29,9 @@ class TicketDetailAttachments extends StatelessWidget {
   final VoidCallback onPick;
   final VoidCallback onRemove;
   final VoidCallback onClearSelection;
+  final bool loading;
+  final VoidCallback onOpen;
+  final VoidCallback onSave;
 
   @override
   Widget build(BuildContext context) => TicketDetailPanel(
@@ -35,6 +42,7 @@ class TicketDetailAttachments extends StatelessWidget {
       children: [
         if (existingPath != null && selectedName == null)
           ListTile(
+            onTap: loading ? null : onOpen,
             contentPadding: EdgeInsets.zero,
             leading: const AppIcon(Icons.insert_drive_file_outlined),
             title: Text(
@@ -42,13 +50,23 @@ class TicketDetailAttachments extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: editing
+            subtitle: const Text('Нажмите, чтобы открыть'),
+            trailing: loading
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: AppSpinner(strokeWidth: 2),
+                  )
+                : editing
                 ? IconButton(
                     tooltip: 'Удалить',
                     onPressed: disabled ? null : onRemove,
                     icon: const AppIcon(Icons.delete_outline),
                   )
-                : null,
+                : IconButton(
+                    tooltip: 'Скачать',
+                    onPressed: onSave,
+                    icon: const AppIcon(Icons.download_rounded),
+                  ),
           ),
         if (selectedName case final name?)
           ListTile(

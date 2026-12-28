@@ -49,6 +49,88 @@ ChatReplyTo? parseReplyTo(dynamic raw) {
     authorUserId: _num(o, 'author_user_id', 'authorUserId'),
     body: _str(o, 'body', 'body') ?? '',
     isDeleted: _bool(o, 'is_deleted', 'isDeleted'),
+    cipher: _filled(o['cipher']),
+  );
+}
+
+String? _filled(dynamic value) =>
+    value is String && value.isNotEmpty ? value : null;
+
+int? _maybeInt(Map<String, dynamic> o, String snake, String camel) {
+  final value = o[snake] ?? o[camel];
+  return value is num ? value.toInt() : int.tryParse('$value');
+}
+
+List<int> _ints(dynamic raw) => [
+  if (raw is List)
+    for (final value in raw)
+      if (value is num) value.toInt() else ?int.tryParse('$value'),
+];
+
+List<Map<String, dynamic>> _maps(dynamic raw) => [
+  if (raw is List)
+    for (final item in raw)
+      if (item is Map) Map<String, dynamic>.from(item),
+];
+
+ChatPoll? parsePoll(dynamic raw) {
+  if (raw is! Map) return null;
+  final o = Map<String, dynamic>.from(raw);
+  final id = _num(o, 'id', 'id');
+  if (id == 0) return null;
+  return ChatPoll(
+    id: id,
+    isQuiz: o['kind'] == 'quiz',
+    question: _str(o, 'question', 'question') ?? '',
+    options: [
+      for (final (i, option) in _maps(o['options']).indexed)
+        ChatPollOption(
+          index: _num(option, 'index', 'index', i),
+          text: _str(option, 'text', 'text') ?? '',
+          votes: _num(option, 'votes', 'votes'),
+          voterIds: _ints(option['voter_ids'] ?? option['voterIds']),
+        ),
+    ],
+    allowsMultiple: _bool(o, 'allows_multiple', 'allowsMultiple'),
+    isAnonymous: _bool(o, 'is_anonymous', 'isAnonymous'),
+    isClosed: _bool(o, 'is_closed', 'isClosed'),
+    correctOptionIndex: _maybeInt(
+      o,
+      'correct_option_index',
+      'correctOptionIndex',
+    ),
+    explanation: _filled(o['explanation']),
+    totalVoters: _num(o, 'total_voters', 'totalVoters'),
+    myVotes: _ints(o['my_votes'] ?? o['myVotes']),
+  );
+}
+
+ChatChecklist? parseChecklist(dynamic raw) {
+  if (raw is! Map) return null;
+  final o = Map<String, dynamic>.from(raw);
+  final id = _num(o, 'id', 'id');
+  if (id == 0) return null;
+  return ChatChecklist(
+    id: id,
+    title: _str(o, 'title', 'title') ?? '',
+    tasks: [
+      for (final task in _maps(o['tasks']))
+        ChatTask(
+          id: _num(task, 'id', 'id'),
+          text: _str(task, 'text', 'text') ?? '',
+          cipher: _filled(task['cipher']),
+          completedBy: _maybeInt(
+            task,
+            'completed_by_user_id',
+            'completedByUserId',
+          ),
+        ),
+    ],
+    othersCanComplete: _bool(o, 'others_can_complete', 'othersCanComplete'),
+    othersCanAppend: _bool(o, 'others_can_append', 'othersCanAppend'),
+    canToggle: _bool(o, 'can_toggle', 'canToggle'),
+    canAppend: _bool(o, 'can_append', 'canAppend'),
+    canRemove: _bool(o, 'can_remove', 'canRemove'),
   );
 }
 
@@ -99,6 +181,9 @@ ChatMessage parseChatMessage(Map<String, dynamic> raw) {
     attachments: attachments,
     replyTo: parseReplyTo(raw['reply_to'] ?? raw['replyTo']),
     reactions: parseReactions(raw['reactions']),
+    poll: parsePoll(raw['poll']),
+    checklist: parseChecklist(raw['checklist']),
+    cipher: _filled(raw['cipher']),
   );
 }
 
@@ -123,6 +208,7 @@ ChatRoom parseChatRoom(Map<String, dynamic> raw) {
     isChannel: _bool(raw, 'is_channel', 'isChannel'),
     canPost: hasCanPost ? _bool(raw, 'can_post', 'canPost') : true,
     mutedUntil: _date(raw, 'muted_until', 'mutedUntil'),
+    encrypted: _bool(raw, 'encrypted', 'encrypted'),
   );
 }
 
@@ -137,6 +223,7 @@ ChatPinnedMessage? parsePinnedMessage(dynamic raw) {
     messageKind: _str(o, 'message_kind', 'messageKind') ?? 'text',
     authorUserId: _num(o, 'author_user_id', 'authorUserId'),
     pinnedAt: _date(o, 'pinned_at', 'pinnedAt'),
+    cipher: _filled(o['cipher']),
   );
 }
 

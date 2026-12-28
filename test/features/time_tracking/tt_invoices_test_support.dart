@@ -236,6 +236,15 @@ class FakeInvoices implements TtInvoicesRepository {
   @override
   Future<List<CombinedStaff>> staff() async => people;
 
+  Map<String, String> dates = const {};
+  Object? datesError;
+
+  @override
+  Future<Map<String, String>> expenseDates(String projectId) async {
+    if (datesError case final problem?) throw problem;
+    return dates;
+  }
+
   @override
   Future<void> edit(String id, TtInvoiceEdit edit) async {
     edits.add(edit);
@@ -284,6 +293,14 @@ class FakeInvoices implements TtInvoicesRepository {
   @override
   Future<void> saveCommission(String id, double? amount) =>
       _act('commission', id, amount);
+
+  double? stalePdf;
+
+  @override
+  Future<TtInvoice> saveAmount(String id, double amount) async {
+    await _act('amount', id, amount);
+    return TtInvoice(id: id, clientId: 'c1', total: amount, pdfTotal: stalePdf);
+  }
 
   @override
   Future<TtInvoicePdf?> currentPdf(String id) async => pdf;

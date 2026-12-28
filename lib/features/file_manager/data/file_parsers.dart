@@ -8,51 +8,51 @@ List<Map<Object?, Object?>> fileRows(Object? raw) => [
       if (row is Map) row,
 ];
 
-String _text(Object? raw) => raw is String ? raw.trim() : '';
+String fileText(Object? raw) => raw is String ? raw.trim() : '';
 
-String? _id(Object? raw) => switch (_text(raw)) {
+String? fileId(Object? raw) => switch (fileText(raw)) {
   '' => null,
   final text => text,
 };
 
-int _int(Object? raw) => raw is num ? raw.toInt() : 0;
+int fileInt(Object? raw) => raw is num ? raw.toInt() : 0;
 
 final _zone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$');
 
 DateTime? fileTime(Object? raw) {
-  final text = _text(raw);
+  final text = fileText(raw);
   if (!text.contains('T')) return null;
   return DateTime.tryParse(_zone.hasMatch(text) ? text : '${text}Z')?.toLocal();
 }
 
 FileLevel fileLevel(Object? raw, [FileLevel fallback = FileLevel.none]) =>
-    FileLevel.values.asNameMap()[_text(raw)] ?? fallback;
+    FileLevel.values.asNameMap()[fileText(raw)] ?? fallback;
 
-FileKind _kind(Object? raw) =>
-    FileKind.values.asNameMap()[_text(raw)] ?? FileKind.file;
+FileKind parseKind(Object? raw) =>
+    FileKind.values.asNameMap()[fileText(raw)] ?? FileKind.file;
 
-FileActor _actor(Object? name, Object? at) =>
-    (name: _text(name), at: fileTime(at));
+FileActor parseActor(Object? name, Object? at) =>
+    (name: fileText(name), at: fileTime(at));
 
-List<Crumb> _path(Object? raw) => [
+List<Crumb> parsePath(Object? raw) => [
   for (final row in fileRows(raw))
-    if (_id(row['id']) case final id?) (id: id, name: _text(row['name'])),
+    if (fileId(row['id']) case final id?) (id: id, name: fileText(row['name'])),
 ];
 
 DiskItem? _diskItem(Map<Object?, Object?> row, {required bool folder}) {
-  final id = _id(row['id']);
+  final id = fileId(row['id']);
   if (id == null) return null;
   return DiskItem(
     id: id,
-    name: _text(row['name']),
+    name: fileText(row['name']),
     folder: folder,
-    kind: _kind(row['kind']),
-    size: _int(row['sizeBytes']),
-    count: folder && row['itemCount'] is num ? _int(row['itemCount']) : null,
+    kind: parseKind(row['kind']),
+    size: fileInt(row['sizeBytes']),
+    count: folder && row['itemCount'] is num ? fileInt(row['itemCount']) : null,
     hidden: row['hidden'] == true,
-    parentId: _id(row[folder ? 'parentId' : 'folderId']),
+    parentId: fileId(row[folder ? 'parentId' : 'folderId']),
     updatedAt: fileTime(row['updatedAt']) ?? fileTime(row['createdAt']),
-    path: _path(row['path']),
+    path: parsePath(row['path']),
   );
 }
 
@@ -64,8 +64,8 @@ List<DiskItem> _diskItems(Map<Object?, Object?> data) => [
 DiskView parseDisk(Object? raw) {
   final data = fileMap(raw);
   return DiskView(
-    folderId: _id(data['folderId']),
-    path: _path(data['path']),
+    folderId: fileId(data['folderId']),
+    path: parsePath(data['path']),
     level: fileLevel(
       data['level'],
       data['canManage'] == true
@@ -85,97 +85,105 @@ DiskSearch parseDiskSearch(Object? raw) {
 
 List<FolderNode> parseFolders(Object? raw) => [
   for (final row in fileRows(raw))
-    if (_id(row['id']) case final id?)
+    if (fileId(row['id']) case final id?)
       FolderNode(
         id: id,
-        name: _text(row['name']),
-        parentId: _id(row['parentId']),
-        documents: _int(row['documents']),
+        name: fileText(row['name']),
+        parentId: fileId(row['parentId']),
+        documents: fileInt(row['documents']),
         favorite: row['favorite'] == true,
-        level: switch (_text(fileMap(row['access'])['level'])) {
+        level: switch (fileText(fileMap(row['access'])['level'])) {
           '' || 'own' => null,
           final level => fileLevel(level),
         },
+        special:
+            fileInt(fileMap(row['access'])['entries']) > 0 ||
+            fileMap(row['access'])['inherit'] == false,
       ),
 ];
 
 List<DiskGrant> parseGrants(Object? raw) => [
   for (final row in fileRows(fileMap(raw)['acl']))
-    if (_int(row['userId']) > 0)
+    if (fileInt(row['userId']) > 0)
       (
-        userId: _int(row['userId']),
-        userName: _text(row['userName']),
+        userId: fileInt(row['userId']),
+        userName: fileText(row['userName']),
         level: fileLevel(row['level'], FileLevel.read),
-        note: _text(row['note']),
+        note: fileText(row['note']),
       ),
 ];
 
 List<DeletedFile> parseDeleted(Object? raw) => [
   for (final row in fileRows(fileMap(raw)['items']))
-    if (_id(row['id']) case final id?)
+    if (fileId(row['id']) case final id?)
       DeletedFile(
         id: id,
-        name: _text(row['name']),
-        fromTask: _text(row['source']) == 'task',
-        size: _int(row['sizeBytes']),
-        path: _text(row['path']),
-        deleted: _actor(row['deletedBy'], row['deletedAt']),
+        name: fileText(row['name']),
+        fromTask: fileText(row['source']) == 'task',
+        size: fileInt(row['sizeBytes']),
+        path: fileText(row['path']),
+        deleted: parseActor(row['deletedBy'], row['deletedAt']),
       ),
 ];
 
 List<FilePerson> parsePeople(Object? raw) => [
   for (final row in fileRows(raw is Map ? raw['items'] : raw))
-    if (_int(row['id']) > 0)
+    if (fileInt(row['id']) > 0)
       (
-        id: _int(row['id']),
+        id: fileInt(row['id']),
         name:
             [
               row['name'],
               row['displayName'],
               row['display_name'],
               row['email'],
-            ].map(_text).where((name) => name.isNotEmpty).firstOrNull ??
-            'Сотрудник ${_int(row['id'])}',
+            ].map(fileText).where((name) => name.isNotEmpty).firstOrNull ??
+            'Сотрудник ${fileInt(row['id'])}',
       ),
 ];
 
-FilesMatter? _matter(Map<Object?, Object?> row, {String client = ''}) {
-  final id = _id(row['id']) ?? _id(row['matterId']);
+FilesMatter? parseFilesMatter(Map<Object?, Object?> row, {String client = ''}) {
+  final id = fileId(row['id']) ?? fileId(row['matterId']);
   if (id == null) return null;
-  String either(String key, String other) => _id(row[key]) ?? _text(row[other]);
+  String either(String key, String other) =>
+      fileId(row[key]) ?? fileText(row[other]);
   return FilesMatter(
     id: id,
     name: either('name', 'matterName'),
     code: either('code', 'matterCode'),
-    clientName: _id(row['clientName']) ?? client,
+    clientName: fileId(row['clientName']) ?? client,
     closed: row['closed'] == true,
     level: fileLevel(row['level']),
     mine: row['mine'] == true,
-    documents: _int(row['documents']),
+    documents: fileInt(row['documents']),
     favorite: row['favorite'] == true,
   );
 }
 
-List<FilesMatter> _matters(Object? raw, {String client = ''}) => [
-  for (final row in fileRows(raw)) ?_matter(row, client: client),
+List<FilesMatter> parseFilesMatters(Object? raw, {String client = ''}) => [
+  for (final row in fileRows(raw)) ?parseFilesMatter(row, client: client),
 ];
 
 FilesDirectory parseDirectory(Object? raw) {
   final data = fileMap(raw);
   final viewer = fileMap(data['viewer']);
   return FilesDirectory(
-    userId: _int(viewer['userId']),
+    userId: fileInt(viewer['userId']),
     canManage: viewer['canManage'] == true,
     superAdmin: viewer['superAdmin'] == true,
-    requestable: _matters(data['requestable']),
+    requestable: parseFilesMatters(data['requestable']),
     clients: [
       for (final row in fileRows(data['clients']))
-        if (_id(row['id']) case final id?)
+        if (fileId(row['id']) case final id?)
           FilesClient(
             id: id,
-            name: _text(row['name']),
+            name: fileText(row['name']),
             archived: row['archived'] == true,
-            matters: _matters(row['matters'], client: _text(row['name'])),
+            favorite: row['favorite'] == true,
+            matters: parseFilesMatters(
+              row['matters'],
+              client: fileText(row['name']),
+            ),
           ),
     ],
   );
@@ -183,32 +191,34 @@ FilesDirectory parseDirectory(Object? raw) {
 
 MatterDoc? parseDoc(Object? raw) {
   final row = fileMap(raw);
-  final id = _id(row['id']);
+  final id = fileId(row['id']);
   if (id == null) return null;
   final access = fileMap(row['access']);
   return MatterDoc(
     id: id,
-    name: _text(row['name']),
-    number: _text(row['docNumber']),
-    kind: _kind(row['kind']),
-    docType: _text(row['docType']),
-    description: _text(row['description']),
-    version: _int(row['version']),
-    size: _int(row['sizeBytes']),
-    folderId: _id(row['folderId']),
-    matterId: _text(row['matterId']),
-    matterName: _text(row['matterName']),
-    clientName: _text(row['clientName']),
-    created: _actor(row['createdBy'], row['createdAt']),
-    updated: _actor(row['updatedBy'], row['updatedAt']),
+    name: fileText(row['name']),
+    number: fileText(row['docNumber']),
+    kind: parseKind(row['kind']),
+    docType: fileText(row['docType']),
+    description: fileText(row['description']),
+    version: fileInt(row['version']),
+    size: fileInt(row['sizeBytes']),
+    folderId: fileId(row['folderId']),
+    matterId: fileText(row['matterId']),
+    matterName: fileText(row['matterName']),
+    clientName: fileText(row['clientName']),
+    created: parseActor(row['createdBy'], row['createdAt']),
+    updated: parseActor(row['updatedBy'], row['updatedAt']),
     lockedById: row['checkedOutById'] is num
-        ? _int(row['checkedOutById'])
+        ? fileInt(row['checkedOutById'])
         : null,
-    lockedBy: _text(row['checkedOutBy']),
+    lockedBy: fileText(row['checkedOutBy']),
     lockedAt: fileTime(row['checkedOutAt']),
     favorite: row['favorite'] == true,
     restricted: access['restricted'] == true,
-    readOnly: _text(access['level']) == 'read',
+    readOnly: fileText(access['level']) == 'read',
+    canShare: access['mine'] == true,
+    rules: fileInt(access['entries']),
   );
 }
 
@@ -218,15 +228,15 @@ List<MatterDoc> parseDocs(Object? raw) => [
 
 MatterView? parseMatter(Object? raw) {
   final data = fileMap(raw);
-  final matter = _matter(
+  final matter = parseFilesMatter(
     fileMap(data['matter']),
-    client: _text(fileMap(data['client'])['name']),
+    client: fileText(fileMap(data['client'])['name']),
   );
   if (matter == null) return null;
   return MatterView(
     matter: matter,
-    folderId: _id(data['folderId']),
-    path: _path(data['path']),
+    folderId: fileId(data['folderId']),
+    path: parsePath(data['path']),
     folders: parseFolders(data['folders']),
     documents: parseDocs(data),
   );
@@ -239,23 +249,24 @@ DocDetail? parseDetail(Object? raw) {
   return DocDetail(
     doc: doc,
     level: fileLevel(data['level']),
-    path: _path(data['path']),
+    canShare: data['canManageAccess'] == true,
+    path: parsePath(data['path']),
     versions: [
       for (final row in fileRows(data['versions']))
         (
-          version: _int(row['version']),
-          name: _text(row['name']),
-          size: _int(row['sizeBytes']),
-          comment: _text(row['comment']),
-          author: _actor(row['createdBy'], row['createdAt']),
+          version: fileInt(row['version']),
+          name: fileText(row['name']),
+          size: fileInt(row['sizeBytes']),
+          comment: fileText(row['comment']),
+          author: parseActor(row['createdBy'], row['createdAt']),
         ),
     ]..sort((a, b) => b.version.compareTo(a.version)),
     activity: [
       for (final row in fileRows(data['activity']))
         (
-          action: _text(row['action']),
-          detail: _text(row['detail']),
-          author: _actor(row['userName'], row['at']),
+          action: fileText(row['action']),
+          detail: fileText(row['detail']),
+          author: parseActor(row['userName'], row['at']),
         ),
     ],
   );
@@ -264,16 +275,16 @@ DocDetail? parseDetail(Object? raw) {
 FilesFavorites parseFavorites(Object? raw) {
   final data = fileMap(raw);
   return FilesFavorites(
-    matters: _matters(data['matters']),
+    matters: parseFilesMatters(data['matters']),
     documents: parseDocs(data),
     folders: [
       for (final row in fileRows(data['folders']))
-        if (_id(row['id']) case final id?)
+        if (fileId(row['id']) case final id?)
           (
             id: id,
-            name: _text(row['name']),
-            matterId: _text(row['matterId']),
-            matterName: _text(row['matterName']),
+            name: fileText(row['name']),
+            matterId: fileText(row['matterId']),
+            matterName: fileText(row['matterName']),
           ),
     ],
   );
@@ -281,36 +292,38 @@ FilesFavorites parseFavorites(Object? raw) {
 
 List<TrashItem> parseTrash(Object? raw) => [
   for (final row in fileRows(fileMap(raw)['items']))
-    if (_id(row['id']) case final id?)
+    if (fileId(row['id']) case final id?)
       TrashItem(
         id: id,
-        name: _text(row['name']),
-        folder: _text(row['kind']) == 'folder',
-        kind: _kind(row['fileKind']),
-        size: _int(row['sizeBytes']),
-        documents: _int(row['documents']),
-        matterName: _text(row['matterName']),
-        clientName: _text(row['clientName']),
-        deleted: _actor(row['deletedBy'], row['deletedAt']),
+        name: fileText(row['name']),
+        folder: fileText(row['kind']) == 'folder',
+        kind: parseKind(row['fileKind']),
+        size: fileInt(row['sizeBytes']),
+        documents: fileInt(row['documents']),
+        matterName: fileText(row['matterName']),
+        clientName: fileText(row['clientName']),
+        deleted: parseActor(row['deletedBy'], row['deletedAt']),
         canPurge: row['canPurge'] == true,
+        stored: fileInt(row['storedBytes']),
+        archived: fileText(row['purgedAt']).isNotEmpty,
       ),
 ];
 
 List<AccessRequest> parseRequests(Object? raw) => [
   for (final row in fileRows(fileMap(raw)['requests']))
-    if (_id(row['id']) case final id?)
+    if (fileId(row['id']) case final id?)
       AccessRequest(
         id: id,
-        matterName: _text(row['matterName']),
-        clientName: _text(row['clientName']),
-        user: (id: _int(row['userId']), name: _text(row['userName'])),
+        matterName: fileText(row['matterName']),
+        clientName: fileText(row['clientName']),
+        user: (id: fileInt(row['userId']), name: fileText(row['userName'])),
         level: fileLevel(row['level'], FileLevel.read),
-        reason: _text(row['reason']),
+        reason: fileText(row['reason']),
         status:
-            RequestStatus.values.asNameMap()[_text(row['status'])] ??
+            RequestStatus.values.asNameMap()[fileText(row['status'])] ??
             RequestStatus.pending,
         createdAt: fileTime(row['createdAt']),
-        decided: _actor(row['decidedBy'], row['decidedAt']),
+        decided: parseActor(row['decidedBy'], row['decidedAt']),
       ),
 ];
 
@@ -318,20 +331,20 @@ ArchiveView parseArchive(Object? raw) {
   final data = fileMap(raw);
   if (data['supported'] != true) {
     return ArchiveView(
-      problem: _id(data['reason']) ?? 'Не удалось прочитать архив',
+      problem: fileId(data['reason']) ?? 'Не удалось прочитать архив',
     );
   }
   return ArchiveView(
-    total: _int(data['total']),
+    total: fileInt(data['total']),
     truncated: data['truncated'] == true,
-    size: _int(data['uncompressed']),
+    size: fileInt(data['uncompressed']),
     entries: [
       for (final row in fileRows(data['entries']))
         (
-          index: _int(row['index']),
-          path: _text(row['path']),
+          index: fileInt(row['index']),
+          path: fileText(row['path']),
           folder: row['dir'] == true,
-          size: _int(row['size']),
+          size: fileInt(row['size']),
           encrypted: row['encrypted'] == true,
         ),
     ],
@@ -391,20 +404,27 @@ String htmlToText(String html) => html
 
 MailView parseMail(Object? raw) {
   final data = fileMap(raw);
-  final text = _text(data['text']);
+  final text = fileText(data['text']);
   return MailView(
-    subject: _text(data['subject']),
-    from: _text(data['from']),
-    to: _text(data['to']),
-    cc: _text(data['cc']),
-    date: _text(data['date']),
-    text: text.isNotEmpty ? text : htmlToText(_text(data['html'])),
+    subject: fileText(data['subject']),
+    from: fileText(data['from']),
+    to: fileText(data['to']),
+    cc: fileText(data['cc']),
+    date: fileText(data['date']),
+    text: text.isNotEmpty ? text : htmlToText(fileText(data['html'])),
     attachments: [
       for (final row in fileRows(data['attachments']))
         (
-          index: _int(row['index']),
-          name: _text(row['name']),
-          size: _int(row['size']),
+          index: fileInt(row['index']),
+          name: fileText(row['name']),
+          size: fileInt(row['size']),
+          saved: switch (row['saved']) {
+            final Map<Object?, Object?> saved => (
+              folderPath: fileText(saved['folderPath']),
+              savedBy: fileText(saved['savedBy']),
+            ),
+            _ => null,
+          },
         ),
     ],
   );

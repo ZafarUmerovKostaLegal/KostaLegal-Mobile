@@ -27,6 +27,7 @@ abstract final class K {
 
   static const pinnedChats = 'chat.pinnedChats';
   static const hiddenFolders = 'chat.hiddenFolders';
+  static const recentStickers = 'chat.recentStickers';
 
   static const notifications = 'notify.enabled';
   static const showPreview = 'notify.preview';
@@ -139,6 +140,11 @@ class SettingsState {
     return saved is List ? saved.whereType<String>().toSet() : const {};
   }
 
+  List<String> get recentStickers {
+    final saved = values[K.recentStickers];
+    return saved is List ? saved.whereType<String>().toList() : const [];
+  }
+
   bool get sound => flag(K.sound);
   bool get notifyDirect => flag(K.notifyDirect);
   bool get notifyGroups => flag(K.notifyGroups);
@@ -211,6 +217,15 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (!pinned.remove(chatId)) pinned.add(chatId);
     set(K.pinnedChats, pinned.toList());
   }
+
+  void rememberSticker(String id) => set(
+    K.recentStickers,
+    [
+      id,
+      for (final other in state.recentStickers)
+        if (other != id) other,
+    ].take(16).toList(),
+  );
 
   void setFolderOrder(List<ChatFolder> order) =>
       set(K.folderOrder, [for (final f in order) f.name]);

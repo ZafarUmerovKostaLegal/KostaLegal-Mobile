@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/files/file_device.dart';
 import '../../../../core/files/office_text.dart';
+import '../../../../core/files/office_view.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../domain/file_admin_models.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
 import '../../domain/file_repository.dart';
@@ -21,11 +23,59 @@ Future<void> openFile(BuildContext context, FilesEnv env, FileRef file) =>
           size: file.size,
           file: file,
           bytes: () => env.contents.content(file, inline: true),
+          onKeep: file.matter && file.keepIn != null
+              ? (context, attachment) =>
+                    keepAttachment(context, env, file, attachment)
+              : null,
           onSave: file.canSave
               ? (context, _) => downloadFile(context, env, file)
               : null,
         ),
       ),
+    );
+
+Future<AttachmentSaved?> keepAttachment(
+  BuildContext context,
+  FilesEnv env,
+  FileRef file,
+  MailAttachment attachment,
+) async {
+  try {
+    final view = await env.matters.browse(file.keepIn!, null);
+    if (!context.mounted) return null;
+    final place = await pickFolderPlace(
+      context,
+      folderPlaces(view.folders, root: 'Корень дела'),
+      title: 'Куда сохранить вложение',
+    );
+    if (place == null) return null;
+    final saved = await env.admin.saveAttachment(
+      file.id,
+      attachment.index,
+      place.id,
+    );
+    if (context.mounted) {
+      final folder = saved.folderPath.isEmpty
+          ? 'корень дела'
+          : saved.folderPath;
+      context.showAppMessage(
+        saved.outcome == UploadOutcome.exists ||
+                saved.outcome == UploadOutcome.duplicate
+            ? 'Уже есть в деле: $folder'
+            : 'Сохранено в дело: $folder',
+      );
+    }
+    return saved;
+  } catch (e) {
+    if (context.mounted) context.showAppMessage(userErrorText(e));
+    return null;
+  }
+}
+
+typedef AttachmentKeeper =
+    Future<AttachmentSaved?> Function(
+      BuildContext context,
+      MailAttachment attachment,
     );
 
 typedef FileSaver = void Function(BuildContext context, FileBytes? loaded);
@@ -40,6 +90,7 @@ class FileViewerPage extends StatefulWidget {
     required this.bytes,
     this.file,
     this.onSave,
+    this.onKeep,
   });
 
   final FileDevice device;
@@ -49,6 +100,7 @@ class FileViewerPage extends StatefulWidget {
   final Future<FileBytes> Function() bytes;
   final FileRef? file;
   final FileSaver? onSave;
+  final AttachmentKeeper? onKeep;
 
   @override
   State<FileViewerPage> createState() => _FileViewerPageState();
@@ -173,20 +225,15 @@ class _FileViewerPageState extends State<FileViewerPage> {
                 ),
                 final MailView mail => _Mail(
                   mail: mail,
+                  onKeep: widget.onKeep,
                   onOpen: (attachment) => _openInner(
                     attachment.name,
                     attachment.size,
                     () => widget.contents!.attachment(widget.file!, attachment),
                   ),
                 ),
-                final List<OfficePart> parts => _Office(parts: parts),
-                final String text => SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: SelectableText(
-                    text,
-                    style: const TextStyle(fontSize: 14, height: 1.45),
-                  ),
-                ),
+                final List<OfficePart> parts => OfficeView(parts: parts),
+                final String text => PlainTextView(text: text),
                 _ => _bytes(_loaded!),
               },
       ),
@@ -319,11 +366,36 @@ class _ArchiveState extends State<_Archive> {
   }
 }
 
-class _Mail extends StatelessWidget {
-  const _Mail({required this.mail, required this.onOpen});
+class _Mail extends StatefulWidget {
+  const _Mail({required this.mail, required this.onOpen, this.onKeep});
 
   final MailView mail;
   final ValueChanged<MailAttachment> onOpen;
+  final AttachmentKeeper? onKeep;
+
+  @override
+  State<_Mail> createState() => _MailState();
+}
+
+class _MailState extends State<_Mail> {
+  late final _kept = {
+    for (final attachment in widget.mail.attachments)
+      if (attachment.saved case final saved?)
+        attachment.index: saved.folderPath,
+  };
+  int? _busy;
+
+  MailView get mail => widget.mail;
+
+  Future<void> _keep(MailAttachment attachment) async {
+    setState(() => _busy = attachment.index);
+    final saved = await widget.onKeep!(context, attachment);
+    if (!mounted) return;
+    setState(() {
+      _busy = null;
+      if (saved != null) _kept[attachment.index] = saved.folderPath;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -345,8 +417,20 @@ class _Mail extends StatelessWidget {
         FileRow(
           leading: FileBadge(kind: fileKindOf(attachment.name)),
           title: attachment.name,
-          subtitle: fileSizeLabel(attachment.size),
-          onTap: () => onOpen(attachment),
+          subtitle: switch (_kept[attachment.index]) {
+            null => fileSizeLabel(attachment.size),
+            '' => 'Уже в деле: корень дела',
+            final folder => 'Уже в деле: $folder',
+          },
+          onTap: () => widget.onOpen(attachment),
+          trailing: widget.onKeep == null || _kept.containsKey(attachment.index)
+              ? null
+              : TextButton(
+                  onPressed: _busy == null ? () => _keep(attachment) : null,
+                  child: Text(
+                    _busy == attachment.index ? 'Сохраняем…' : 'В дело',
+                  ),
+                ),
         ),
       const SizedBox(height: 14),
       SelectableText(
@@ -383,118 +467,4 @@ class FactRow extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Office extends StatefulWidget {
-  const _Office({required this.parts});
-
-  final List<OfficePart> parts;
-
-  @override
-  State<_Office> createState() => _OfficeState();
-}
-
-class _OfficeState extends State<_Office> {
-  int _part = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = widget.parts;
-    final rows = parts.isEmpty ? const <List<String>>[] : parts[_part].rows;
-    final columns = rows.fold(
-      0,
-      (max, row) => row.length > max ? row.length : max,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-          child: AppHint(
-            rows.length >= officeRowLimit
-                ? 'Упрощённый просмотр: текст без оформления, показано начало'
-                : 'Упрощённый просмотр: текст без оформления',
-          ),
-        ),
-        if (parts.length > 1)
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final (index, part) in parts.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(part.title),
-                      selected: index == _part,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _part = index),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: rows.isEmpty
-              ? const Center(child: AppHint('Здесь пусто'))
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wide = columns > 3;
-                    final list = ListView.builder(
-                      key: ValueKey(_part),
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: rows.length,
-                      itemBuilder: (context, index) =>
-                          _row(context, rows[index], wide ? columns : 0),
-                    );
-                    if (!wide) return SelectionArea(child: list);
-                    final width = 32 + columns * 140.0;
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: width > constraints.maxWidth
-                            ? width
-                            : constraints.maxWidth,
-                        child: list,
-                      ),
-                    );
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _row(BuildContext context, List<String> cells, int columns) {
-    const style = TextStyle(fontSize: 14, height: 1.45);
-    if (cells.length == 1 && columns == 0) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(cells.single, style: style),
-      );
-    }
-    final line = BorderSide(
-      color: Theme.of(context).colorScheme.outlineVariant,
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(border: Border(bottom: line)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < (columns == 0 ? cells.length : columns); i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 6, 8, 6),
-                child: Text(
-                  i < cells.length ? cells[i] : '',
-                  style: style.copyWith(fontSize: 13),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

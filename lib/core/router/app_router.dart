@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
+import '../../features/home/presentation/hub_badges_cubit.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/info/presentation/pages/help_page.dart';
 import '../../features/info/presentation/pages/rules_page.dart';
@@ -65,7 +67,10 @@ GoRouter createAppRouter({
             path: AppRoutes.home,
             pageBuilder: (context, state) => HomeTransitionPage(
               key: state.pageKey,
-              child: HomePage(tileOrder: container()),
+              child: BlocProvider<HubBadgesCubit>.value(
+                value: container(),
+                child: HomePage(tileOrder: container(), santa: container()),
+              ),
             ),
           ),
           timeTrackingRoute(container),
@@ -92,6 +97,7 @@ GoRouter createAppRouter({
           hrRoute(container),
           internalCommunicationRoute(container),
           faqRoute(),
+          outlookPairRoute(container),
           itSecurityRoute(container),
           GoRoute(
             path: AppRoutes.help,

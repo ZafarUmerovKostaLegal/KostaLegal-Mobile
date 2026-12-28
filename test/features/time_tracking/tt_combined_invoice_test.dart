@@ -212,6 +212,38 @@ void main() {
       expect((document.russian, document.company), (true, 'Alpha'));
       expect(document.address, ['London']);
       expect(document.combined, isNull);
+      final full = parseInvoiceDocument({
+        'v': 1,
+        'manual': true,
+        'cover': {'attentionName': 'Ms. Green', 'introParagraphOverride': null},
+        'timeReport': {
+          'currency': 'usd',
+          'detailSlots': [
+            {'date': '10.12.2026', 'hourlyRate': 'USD 200.00'},
+            {'date': '', 'hourlyRate': ''},
+          ],
+          'summarySlots': [
+            {'initials': 'ANL', 'totalPrice': 'USD 400.00'},
+          ],
+          'reportTitle': 'Own title',
+        },
+        'showServiceInitiatorName': true,
+        'includedPageKeys': ['cover', 'tr:0', 'tr:1', 'bad'],
+      })!;
+      expect(full.cover, {'attentionName': 'Ms. Green'});
+      expect(full.timeReport!.currency, 'USD');
+      expect(full.timeReport!.time.single.rate, 'USD 200.00');
+      expect(full.timeReport!.people.single.amount, 'USD 400.00');
+      expect(full.timeReport!.title, 'Own title');
+      expect(full.initiators, isTrue);
+      expect(full.parts, {InvoicePart.letter, InvoicePart.report});
+      expect(
+        parseInvoiceDocument({
+          'v': 1,
+          'timeReport': <String, Object>{},
+        })!.timeReport,
+        isNull,
+      );
       expect(parseInvoiceDocument({'v': 2}), isNull);
       expect(parseInvoiceDocument(null), isNull);
     });

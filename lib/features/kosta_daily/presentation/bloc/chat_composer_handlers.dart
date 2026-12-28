@@ -28,12 +28,15 @@ extension _ChatComposerHandlers on KostaDailyBloc {
   ) async {
     final text = event.text.trim();
     if (text.isEmpty) return;
-    await _send(
-      emit,
-      (roomId, replyId) => _repository.sendMessage(
-        roomId,
-        body: text,
-        replyToMessageId: replyId,
+    await _reporting(
+      event.result,
+      () => _send(
+        emit,
+        (roomId, replyId) => _repository.sendMessage(
+          roomId,
+          body: text,
+          replyToMessageId: replyId,
+        ),
       ),
     );
   }
@@ -43,19 +46,22 @@ extension _ChatComposerHandlers on KostaDailyBloc {
     Emitter<KostaDailyState> emit,
   ) {
     final caption = event.caption?.trim();
-    return _send(
-      emit,
-      (roomId, replyId) => _repository.uploadMessage(
-        roomId,
-        filePath: event.filePath,
-        fileName: event.fileName,
-        body: (caption == null || caption.isEmpty) ? null : caption,
-        replyToMessageId: replyId,
+    return _reporting(
+      event.result,
+      () => _send(
+        emit,
+        (roomId, replyId) => _repository.uploadMessage(
+          roomId,
+          filePath: event.filePath,
+          fileName: event.fileName,
+          body: (caption == null || caption.isEmpty) ? null : caption,
+          replyToMessageId: replyId,
+        ),
       ),
     );
   }
 
-  Future<void> _send(
+  Future<String?> _send(
     Emitter<KostaDailyState> emit,
     Future<ChatMessage> Function(int roomId, int? replyId) post,
   ) async {
@@ -63,10 +69,12 @@ extension _ChatComposerHandlers on KostaDailyBloc {
     final thread = _thread;
     final current = _ready(session);
     final roomId = current?.activeRoomId;
-    if (current == null || roomId == null || current.sending) return;
+    if (current == null || roomId == null) return 'Чат закрыт';
+    if (current.sending) return 'Дождитесь отправки предыдущего сообщения';
     if (current.activeRoom?.canPost == false) {
-      emit(current.copyWith(errorMessage: 'Нет прав на отправку в этот чат'));
-      return;
+      const problem = 'Нет прав на отправку в этот чат';
+      emit(current.copyWith(errorMessage: problem));
+      return problem;
     }
 
     final replyId = current.replyTo?.id;
@@ -74,7 +82,7 @@ extension _ChatComposerHandlers on KostaDailyBloc {
     try {
       final message = await post(roomId, replyId);
       final latest = _ready(session);
-      if (latest == null) return;
+      if (latest == null) return null;
       final active = latest.activeRoomId == roomId;
       final sameThread = thread == _thread;
       final rooms = [
@@ -100,11 +108,13 @@ extension _ChatComposerHandlers on KostaDailyBloc {
         ),
       );
       if (active) unawaited(_markRead(roomId, message.id));
+      return null;
     } catch (error) {
       final latest = _ready(session, thread: thread);
       if (latest != null) {
         emit(latest.copyWith(sending: false, errorMessage: '$error'));
       }
+      return '$error';
     }
   }
 

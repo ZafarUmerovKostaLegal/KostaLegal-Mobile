@@ -1,3 +1,4 @@
+import '../domain/hub_layout.dart';
 import '../domain/hub_models.dart';
 
 Map<Object?, Object?> hubMap(Object? raw) => raw is Map ? raw : const {};
@@ -345,4 +346,67 @@ List<HubDayPerson> parseHubDay(Object? hub, Object? time) {
         entries: entries[id] ?? const [],
       ),
   ];
+}
+
+HubLayout parseHubLayout(Object? raw) {
+  final row = hubMap(raw);
+  final owned = <String>{};
+  final seen = <String>{};
+  List<String> ids(Object? raw) => [
+    for (final id in hubRows(raw))
+      if (_text(id).isNotEmpty) _text(id),
+  ];
+  return HubLayout(
+    folders: [
+      for (final item in hubRows(row['folders']).map(hubMap))
+        if (_text(item['id']).isNotEmpty && seen.add(_text(item['id'])))
+          HubFolder(
+            id: _text(item['id']),
+            name: _text(item['name']),
+            color:
+                HubFolderColor.values.asNameMap()[_text(item['color'])] ??
+                HubFolderColor.slate,
+            projectIds: [
+              for (final id in ids(item['projectIds']))
+                if (owned.add(id)) id,
+            ],
+            collapsed: item['collapsed'] == true,
+          ),
+    ],
+    archived: ids(row['archivedProjects']).toSet(),
+  );
+}
+
+HubArchive parseHubArchive(Object? raw) {
+  final data = hubMap(raw);
+  if (data['supported'] != true) {
+    final reason = _text(data['reason']);
+    return HubArchive(
+      problem: reason.isEmpty
+          ? 'Не удалось открыть архив. Скачайте его.'
+          : reason,
+    );
+  }
+  final entries = <HubArchiveEntry>[];
+  for (final row in hubRows(data['entries']).map(hubMap)) {
+    final path = _text(row['path']);
+    final index = _int(row['index']);
+    if (index == null ||
+        path.isEmpty ||
+        row['dir'] == true ||
+        path.startsWith('__MACOSX/')) {
+      continue;
+    }
+    final cut = path.lastIndexOf('/');
+    entries.add((
+      index: index,
+      name: path.substring(cut + 1),
+      folder: cut > 0 ? path.substring(0, cut) : '',
+      size: _count(row['size']),
+      locked: row['encrypted'] == true,
+    ));
+  }
+  String key(HubArchiveEntry entry) =>
+      '${entry.folder}/${entry.name}'.toLowerCase();
+  return HubArchive(entries: entries..sort((a, b) => key(a).compareTo(key(b))));
 }

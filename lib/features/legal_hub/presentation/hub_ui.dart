@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/text/keyboard_layout.dart';
 import '../../../core/auth/org_roles.dart';
 import '../../../core/widgets/adaptive_pickers.dart';
 import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_search_sheet.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../domain/hub_layout.dart';
 import '../domain/hub_logic.dart';
 import '../domain/hub_models.dart';
 
@@ -104,6 +106,68 @@ class HubPanel extends StatelessWidget {
     );
   }
 }
+
+class HubTiles extends StatelessWidget {
+  const HubTiles(this.tiles, {super.key});
+
+  final List<(String, int, Color?)> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 600 ? 4 : 2;
+        final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, value, color) in tiles)
+              Container(
+                width: width,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: AppHint(label)),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$value',
+                      style: TextStyle(
+                        fontSize: 17,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: color == null || value == 0
+                            ? scheme.onSurface
+                            : context.readableInk(color),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+const hubFolderColors = {
+  HubFolderColor.slate: hubGray,
+  HubFolderColor.ink: Color(0xFF334155),
+  HubFolderColor.accent: hubBlue,
+  HubFolderColor.warning: hubAmber,
+  HubFolderColor.success: hubGreen,
+  HubFolderColor.error: hubRed,
+};
 
 Future<HubMatter?> pickHubMatter(
   BuildContext context,
@@ -234,7 +298,10 @@ class _PeopleSheetState extends State<_PeopleSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final people = searchHubPeople(_all, _search.text);
+    final people = searchAnyLayout(
+      _search.text,
+      (query) => searchHubPeople(_all, query),
+    );
     final full = _selected.length >= hubPeopleLimit;
     return AppSheetLayout(
       scrollable: false,

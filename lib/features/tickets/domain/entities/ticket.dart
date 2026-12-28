@@ -13,6 +13,8 @@ class Ticket extends Equatable {
     required this.isArchived,
     this.attachmentPath,
     this.createdAt,
+    this.partnerUserId,
+    this.rejectionComment = '',
   });
 
   final int id;
@@ -26,6 +28,8 @@ class Ticket extends Equatable {
   final String category;
   final String priority;
   final bool isArchived;
+  final int? partnerUserId;
+  final String rejectionComment;
 
   Ticket copyWith({
     String? theme,
@@ -34,6 +38,8 @@ class Ticket extends Equatable {
     String? category,
     String? priority,
     bool? isArchived,
+    int? partnerUserId,
+    String? rejectionComment,
   }) {
     return Ticket(
       id: id,
@@ -47,6 +53,8 @@ class Ticket extends Equatable {
       category: category ?? this.category,
       priority: priority ?? this.priority,
       isArchived: isArchived ?? this.isArchived,
+      partnerUserId: partnerUserId ?? this.partnerUserId,
+      rejectionComment: rejectionComment ?? this.rejectionComment,
     );
   }
 
@@ -63,6 +71,8 @@ class Ticket extends Equatable {
     category,
     priority,
     isArchived,
+    partnerUserId,
+    rejectionComment,
   ];
 }
 

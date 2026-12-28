@@ -1,11 +1,13 @@
+import 'dart:typed_data';
+
 import '../entities/vacation_models.dart';
 
-enum LeaveScope { mine, toDecide }
+enum LeaveScope { mine, toDecide, all }
 
 abstract class VacationRepository {
   Future<List<LeaveKind>> fetchKinds();
 
-  Future<LeaveBalance> fetchBalance(int year);
+  Future<LeaveBalance> fetchBalance(int year, {int? employeeUserId});
 
   Future<List<VacationPartner>> fetchPartners();
 
@@ -24,4 +26,8 @@ abstract class VacationRepository {
   Future<LeaveRequest> withdraw(int id, {String? reason});
 
   Future<LeaveRequest> cancel(int id, {String? reason});
+
+  Future<void> delete(int id);
+
+  Future<Uint8List> application(int id);
 }

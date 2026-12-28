@@ -9,19 +9,31 @@ import 'package:provider/provider.dart'
     show ChangeNotifierProvider, MultiProvider, Provider;
 
 import '../core/locale/app_locale_controller.dart';
+import '../core/auth/account_access.dart';
 import '../core/router/app_routes.dart';
+import '../core/shell/app_nav_config.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/system_ui.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/widgets/app_scroll_behavior.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/bloc/auth_state.dart';
+import '../features/festive/presentation/festive_controller.dart';
+import '../features/festive/presentation/widgets/snowfall_overlay.dart';
 import '../features/kosta_daily/presentation/chat_unread_controller.dart';
+import '../features/kosta_daily/presentation/encryption/device_request_cubit.dart';
+import '../features/kosta_daily/presentation/encryption/device_request_host.dart';
 import '../features/kosta_daily/presentation/settings/chat_settings_cubit.dart';
 import '../features/notifications/presentation/bloc/notifications_cubit.dart';
+import '../features/postcard/presentation/postcard_cubit.dart';
+import '../features/postcard/presentation/postcard_overlay.dart';
+import '../features/time_tracking/domain/calendar_reminders.dart';
+import '../features/time_tracking/presentation/bloc/calendar_reminder_cubit.dart';
+import '../features/time_tracking/presentation/outlook_time_request.dart';
 import '../features/time_tracking/presentation/tt_global_timer_controller.dart';
 import '../features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import '../features/time_tracking/presentation/tt_timer_pip_service.dart';
+import '../features/time_tracking/presentation/widgets/calendar_reminder_overlay.dart';
 import '../features/time_tracking/presentation/widgets/tt_global_timer_bar.dart';
 import '../features/time_tracking/presentation/widgets/tt_timer_pip_face.dart';
 
@@ -38,6 +50,11 @@ class KostaLegalApp extends StatefulWidget {
     required this.chatSettings,
     required this.chatUnread,
     required this.inbox,
+    required this.deviceRequests,
+    required this.reminders,
+    required this.timeRequest,
+    required this.festive,
+    required this.postcards,
     required this.startNotifications,
     required this.stopNotifications,
     required this.setNotificationRouteHandler,
@@ -54,6 +71,11 @@ class KostaLegalApp extends StatefulWidget {
   final ChatSettingsCubit chatSettings;
   final ChatUnreadController chatUnread;
   final NotificationsCubit inbox;
+  final DeviceRequestCubit deviceRequests;
+  final CalendarReminderCubit reminders;
+  final OutlookTimeRequest timeRequest;
+  final FestiveController festive;
+  final PostcardCubit postcards;
   final Future<void> Function(int userId) startNotifications;
 
   final Future<void> Function({bool signedOut}) stopNotifications;
@@ -90,16 +112,41 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
       unawaited(widget.chatUnread.start());
       unawaited(widget.inbox.start(state.user));
       unawaited(widget.globalTimer.bindUser(state.user.id));
+      widget.festive.bindUser(state.user.email);
+      widget.postcards.check(state.user.email);
+      if (isMeetingRoomAccount(state.user.email)) {
+        widget.reminders.stop();
+      } else {
+        widget.reminders.start();
+      }
     } else if (state is AuthUnauthenticated || state is AuthFailureState) {
       unawaited(widget.stopNotifications(signedOut: true));
       unawaited(widget.inbox.stop());
+      widget.deviceRequests.reset();
       unawaited(widget.globalTimer.bindUser(null));
+      widget.festive.bindUser(null);
+      widget.postcards.reset();
+      widget.reminders.stop();
+      widget.timeRequest.clear();
     }
+  }
+
+  void Function(CalendarReminder)? _addTime(AuthState state) {
+    final user = state is AuthAuthenticated ? state.user : null;
+    if (!canOpenModule(user, AppNavId.timeTracking)) return null;
+    return (reminder) {
+      widget.timeRequest.queue(reminder.event);
+      final router = widget.router;
+      if (router.state.matchedLocation != AppRoutes.timeTracking) {
+        router.push(AppRoutes.timeTracking);
+      }
+    };
   }
 
   @override
   void dispose() {
     unawaited(_authSubscription.cancel());
+    widget.reminders.stop();
     widget.setNotificationRouteHandler(null);
     unawaited(widget.stopNotifications());
     widget.router.dispose();
@@ -117,6 +164,7 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
         ChangeNotifierProvider.value(value: widget.globalTimer),
         ChangeNotifierProvider.value(value: widget.pipService),
         ChangeNotifierProvider.value(value: widget.chatUnread),
+        ChangeNotifierProvider.value(value: widget.festive),
         Provider.value(value: widget.overlayPrefs),
       ],
       child: MultiBlocProvider(
@@ -162,8 +210,29 @@ class _KostaLegalAppState extends State<KostaLegalApp> {
                             alignment: Alignment.topLeft,
                             fit: StackFit.expand,
                             children: [
-                              ?child,
-                              if (!locked) const TtGlobalTimerOverlay(),
+                              if (child != null)
+                                DeviceRequestHost(
+                                  cubit: widget.deviceRequests,
+                                  navigator:
+                                      widget.router.routerDelegate.navigatorKey,
+                                  child: child,
+                                ),
+                              if (!locked) ...[
+                                const TtGlobalTimerOverlay(),
+                                BlocBuilder<AuthBloc, AuthState>(
+                                  builder: (context, state) =>
+                                      CalendarReminderOverlay(
+                                        cubit: widget.reminders,
+                                        navigator: widget
+                                            .router
+                                            .routerDelegate
+                                            .navigatorKey,
+                                        onAddTime: _addTime(state),
+                                      ),
+                                ),
+                                const SnowfallHost(),
+                                PostcardHost(cubit: widget.postcards),
+                              ],
                             ],
                           ),
                         ),

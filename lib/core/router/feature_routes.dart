@@ -20,16 +20,20 @@ import '../../features/admin/presentation/bloc/admin_users_cubit.dart';
 import '../../features/admin/presentation/bloc/user_card_cubit.dart';
 import '../../features/admin/presentation/pages/admin_page.dart';
 import '../../features/admin/presentation/pages/user_card_page.dart';
+import '../../features/attendance/presentation/attendance_env.dart';
 import '../../features/attendance/presentation/bloc/attendance_bloc.dart';
 import '../../features/attendance/presentation/pages/attendance_page.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/correspondence/domain/corr_models.dart';
 import '../../features/correspondence/presentation/bloc/corr_list_cubit.dart';
 import '../../features/correspondence/presentation/pages/correspondence_page.dart';
 import '../../features/legal_hub/presentation/bloc/hub_cubit.dart';
 import '../../features/legal_hub/presentation/pages/legal_hub_page.dart';
 import '../../features/notifications/domain/notifications_repository.dart';
+import '../../features/outlook_pair/presentation/outlook_pair_cubit.dart';
+import '../../features/outlook_pair/presentation/outlook_pair_page.dart';
 import '../../features/expenses/domain/entities/expense_sections.dart';
 import '../../features/expenses/domain/expense_report.dart';
 import '../../features/expenses/presentation/bloc/corporate_card_cubit.dart';
@@ -53,6 +57,7 @@ import '../../features/inventory/presentation/bloc/inventory_cubit.dart';
 import '../../features/inventory/presentation/bloc/inventory_tag_cubit.dart';
 import '../../features/inventory/presentation/pages/inventory_page.dart';
 import '../../features/inventory/presentation/pages/inventory_tag_page.dart';
+import '../../features/kosta_daily/domain/repositories/chat_encryption_repository.dart';
 import '../../features/kosta_daily/domain/repositories/chat_repository.dart';
 import '../../features/kosta_daily/presentation/bloc/kosta_daily_bloc.dart';
 import '../../features/kosta_daily/presentation/chat_notification_service.dart';
@@ -79,6 +84,7 @@ import '../../features/todo/presentation/pages/todo_page.dart';
 import '../../features/vacation/domain/entities/vacation_models.dart';
 import '../../features/vacation/presentation/bloc/vacation_cubit.dart';
 import '../../features/vacation/presentation/pages/vacation_page.dart';
+import '../../features/vacation/presentation/vacation_env.dart';
 import 'app_routes.dart';
 import 'route_access.dart';
 import 'section_page.dart';
@@ -101,6 +107,7 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
           registry: container(),
           reportPrefs: container(),
           outlook: container(),
+          timeRequest: container(),
           projects: container(),
           statistics: container(),
           firmBanks: container(),
@@ -109,6 +116,7 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
           create: (_) => container<TimesheetBloc>(param1: viewer),
           child: TimeTrackingPage(
             createOnOpen: AppRoutes.wantsCreate(state.uri),
+            openReviews: state.uri.queryParameters['view'] == 'reviews',
           ),
         ),
       ),
@@ -224,7 +232,14 @@ GoRoute expensesRoute(GetIt container) {
     path: AppRoutes.expenses,
     pageBuilder: (context, state) => sectionPage(
       state,
-      withBloc(ExpensesPage(createOnOpen: AppRoutes.wantsCreate(state.uri))),
+      withBloc(
+        ExpensesPage(
+          createOnOpen: AppRoutes.wantsCreate(state.uri),
+          status: state.uri.queryParameters['focus'] == 'pay'
+              ? awaitingReimbursementStatus
+              : null,
+        ),
+      ),
     ),
     routes: [
       for (final (path, section) in const [
@@ -289,6 +304,7 @@ RouteBase chatRoute(GetIt container) => kostaDailyRoutes(
       createBloc: () => container<KostaDailyBloc>(),
       repository: container<ChatRepository>(),
       notifications: container<ChatNotificationService>(),
+      encryption: container<ChatEncryptionRepository>(),
       child: child,
     ),
   ),
@@ -300,7 +316,9 @@ GoRoute attendanceRoute(GetIt container) => GoRoute(
     state,
     BlocProvider(
       create: (_) => container<AttendanceBloc>(),
-      child: const AttendancePage(),
+      child: AttendancePage(
+        env: AttendanceEnv(cameras: container(), exporter: container()),
+      ),
     ),
   ),
 );
@@ -315,6 +333,8 @@ GoRoute vacationRoute(GetIt container) => GoRoute(
       BlocProvider(
         create: (_) => VacationCubit(
           repository: container(),
+          schedule: container(),
+          attendance: container(),
           viewer: VacationViewer(
             id: user?.id ?? 0,
             email: user?.email ?? '',
@@ -323,8 +343,16 @@ GoRoute vacationRoute(GetIt container) => GoRoute(
             position: user?.position,
             permissions: user?.permissions ?? const {},
           ),
+          tab: VacationTab.values.asNameMap()[state.uri.queryParameters['tab']],
         ),
-        child: VacationPage(createOnOpen: AppRoutes.wantsCreate(state.uri)),
+        child: VacationPage(
+          env: VacationEnv(
+            repository: container(),
+            schedule: container(),
+            attendance: container(),
+          ),
+          createOnOpen: AppRoutes.wantsCreate(state.uri),
+        ),
       ),
     );
   },
@@ -409,6 +437,11 @@ GoRoute correspondenceRoute(GetIt container) => GoRoute(
       create: (_) => CorrListCubit(
         repository: container(),
         user: _userOf(context),
+        attention: state.uri.queryParameters['view'] == 'attention',
+        direction:
+            CorrDirection.values
+                .asNameMap()[state.uri.queryParameters['direction']] ??
+            CorrDirection.incoming,
         changes: container<NotificationsLive>().received.where(
           (item) => item.type.toLowerCase().startsWith('correspondence'),
         ),
@@ -448,6 +481,8 @@ GoRoute fileManagerRoute(GetIt container) => GoRoute(
           contents: container(),
           uploads: container(),
           queue: container(),
+          access: container(),
+          admin: container(),
         ),
         userId: user?.id,
         canSeeDeleted: canAccessAdminPanel(user?.role, user?.position),
@@ -481,6 +516,20 @@ GoRoute itSecurityRoute(GetIt container) => GoRoute(
             ..load(),
       child: ItSecurityPage(
         env: SecurityEnv(repository: container(), reports: container()),
+      ),
+    ),
+  ),
+);
+
+GoRoute outlookPairRoute(GetIt container) => GoRoute(
+  path: AppRoutes.outlookPair,
+  pageBuilder: (context, state) => sectionPage(
+    state,
+    BlocProvider(
+      create: (_) => OutlookPairCubit(container()),
+      child: OutlookPairPage(
+        onDone: () =>
+            context.canPop() ? context.pop() : context.go(AppRoutes.home),
       ),
     ),
   ),

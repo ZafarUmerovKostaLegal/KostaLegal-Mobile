@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/features/legal_hub/domain/hub_layout.dart';
+import 'package:kosta_legal/features/legal_hub/domain/hub_logic.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_models.dart';
 import 'package:kosta_legal/features/legal_hub/presentation/bloc/hub_cubit.dart';
 import 'package:kosta_legal/features/legal_hub/presentation/bloc/hub_day_cubit.dart';
@@ -48,6 +50,33 @@ void main() {
       expect(cubit.state.error, 'Нет связи');
       expect(cubit.state.tasks, hasLength(1));
       expect(cubit.state.teamError, isNull);
+    });
+
+    test('folders and columns are saved, a failure brings them back', () async {
+      const layout = HubLayout(
+        folders: [HubFolder(id: 'f1', name: 'Суды')],
+      );
+      final columns = <HubColumn>[...hubColumns, (id: 'c-1', label: 'Суд')];
+      await cubit.load();
+      await pumpEventQueue();
+      expect(await cubit.saveLayout(layout), isNull);
+      expect(await cubit.saveColumns(columns), isNull);
+      expect(repository.layoutRow, layout);
+      expect(cubit.state.columns, columns);
+      repository.problem = hubOffline;
+      expect(await cubit.saveLayout(const HubLayout()), 'Нет связи');
+      expect(await cubit.saveColumns(hubColumns), 'Нет связи');
+      expect(cubit.state.layout, layout);
+      expect(cubit.state.columns, columns);
+    });
+
+    test('settings that did not load are never overwritten', () async {
+      repository.boardProblem = hubOffline;
+      await cubit.load();
+      await pumpEventQueue();
+      expect(await cubit.saveLayout(const HubLayout()), hubBoardNotReady);
+      expect(await cubit.saveColumns(hubColumns), hubBoardNotReady);
+      expect(repository.calls, isEmpty);
     });
 
     test('a burst of live changes causes one refresh', () async {

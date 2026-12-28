@@ -9,6 +9,7 @@ class AppNotification extends Equatable {
     this.recipientId,
     this.createdAt,
     this.archived = false,
+    this.photoPath,
   });
 
   final String uuid;
@@ -18,6 +19,7 @@ class AppNotification extends Equatable {
   final int? recipientId;
   final DateTime? createdAt;
   final bool archived;
+  final String? photoPath;
 
   bool get personal => recipientId != null;
 
@@ -30,5 +32,6 @@ class AppNotification extends Equatable {
     recipientId,
     createdAt,
     archived,
+    photoPath,
   ];
 }

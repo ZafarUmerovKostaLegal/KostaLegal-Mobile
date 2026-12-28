@@ -10,7 +10,9 @@ import '../../models/models.dart';
 import '../../state/chats_cubit.dart';
 import '../../widgets/adaptive_panel.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/mute_sheet.dart';
 import '../../widgets/section_card.dart';
+import 'add_members_panel.dart';
 
 Future<void> showChatInfo(BuildContext context, String chatId) {
   context.read<ChatsCubit>().loadMembers();
@@ -20,13 +22,20 @@ Future<void> showChatInfo(BuildContext context, String chatId) {
   );
 }
 
+Future<bool> confirmDeleteGroup(BuildContext context, Chat chat) =>
+    confirmAction(
+      context,
+      title: 'Удалить группу?',
+      message:
+          'Группа «${chat.title}» и её сообщения будут удалены для всех '
+          'участников.',
+      confirmLabel: 'Удалить',
+    );
+
 class ChatInfoPanel extends StatelessWidget {
   const ChatInfoPanel({super.key, required this.chatId});
 
   final String chatId;
-
-  bool _canEdit(Chat chat) =>
-      chat.type == ChatType.group && chat.room?.isChannel != true;
 
   Future<void> _rename(BuildContext context, Chat chat) async {
     final cubit = context.read<ChatsCubit>();
@@ -38,17 +47,22 @@ class ChatInfoPanel extends StatelessWidget {
     if (value != null) cubit.renameChat(chat.id, value);
   }
 
+  Future<void> _exclude(BuildContext context, Chat chat, AppUser user) async {
+    final cubit = context.read<ChatsCubit>();
+    final ok = await confirmAction(
+      context,
+      title: 'Исключить участника?',
+      message: '${user.name} больше не будет видеть сообщения этой группы.',
+      confirmLabel: 'Исключить',
+    );
+    if (ok) cubit.removeMember(chat.id, user.id);
+  }
+
   Future<void> _delete(BuildContext context, Chat chat) async {
     final cubit = context.read<ChatsCubit>();
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context);
-    final leave = chat.type != ChatType.direct && !chat.isOwner;
-    final ok = await confirmAction(
-      context,
-      title: leave ? 'Покинуть чат?' : 'Удалить чат?',
-      message: '«${chat.title}» исчезнет из списка вместе с перепиской.',
-      confirmLabel: leave ? 'Покинуть' : 'Удалить',
-    );
+    final ok = await confirmDeleteGroup(context, chat);
     if (!ok) return;
     navigator.pop();
     router.go(Routes.chats);
@@ -66,7 +80,7 @@ class ChatInfoPanel extends StatelessWidget {
         if (chat == null) {
           return const Scaffold(body: Center(child: Text('Чат удалён')));
         }
-        final canEdit = _canEdit(chat);
+        final canEdit = chat.room?.canManageGroup ?? false;
         final isGroup = chat.type == ChatType.group;
         final isChannel = chat.type == ChatType.channel;
         final title = switch (chat.type) {
@@ -133,7 +147,10 @@ class ChatInfoPanel extends StatelessWidget {
                   SwitchListTile.adaptive(
                     title: const Text('Уведомления'),
                     value: !chat.muted,
-                    onChanged: (_) => cubit.toggleMute(chat.id),
+                    subtitle: chat.muted
+                        ? Text('Выключены ${muteLabel(chat.room?.mutedUntil)}')
+                        : null,
+                    onChanged: (_) => showMuteOptions(context, chat),
                   ),
                   if (chat.room?.isCompanyChannel != true)
                     SwitchListTile.adaptive(
@@ -166,12 +183,35 @@ class ChatInfoPanel extends StatelessWidget {
                       ListTile(
                         leading: Avatar.user(state.me, size: 36),
                         title: const Text('Вы'),
+                        trailing: state.adminIds.contains(kMeId)
+                            ? const _AdminMark()
+                            : null,
                       ),
                       for (final id in chat.memberIds)
                         if (state.user(id) case final user?)
                           ListTile(
                             leading: Avatar.user(user, size: 36),
                             title: Text(user.name),
+                            subtitle: user.role.isEmpty
+                                ? null
+                                : Text(user.role),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (state.adminIds.contains(id))
+                                  const _AdminMark(),
+                                if (canEdit)
+                                  IconButton(
+                                    tooltip: 'Исключить',
+                                    icon: const AppIcon(
+                                      Icons.person_remove_outlined,
+                                      size: 20,
+                                    ),
+                                    onPressed: () =>
+                                        _exclude(context, chat, user),
+                                  ),
+                              ],
+                            ),
                             onTap: isGroup || isChannel
                                 ? () {
                                     final router = GoRouter.of(context);
@@ -184,33 +224,55 @@ class ChatInfoPanel extends StatelessWidget {
                                   }
                                 : null,
                           ),
+                      if (chat.room?.canManageMembers ?? false)
+                        ListTile(
+                          leading: AppIcon(
+                            Icons.person_add_alt_1_outlined,
+                            color: scheme.primary,
+                          ),
+                          title: Text(
+                            'Добавить участников',
+                            style: TextStyle(color: scheme.primary),
+                          ),
+                          onTap: () => showAddMembers(context, chat),
+                        ),
                     ],
                   ],
                 ),
 
-              SectionCard(
-                children: [
-                  if (chat.type != ChatType.saved &&
-                      chat.room?.isCompanyChannel != true)
+              if (canEdit)
+                SectionCard(
+                  children: [
                     ListTile(
                       leading: AppIcon(
                         Icons.delete_outline,
                         color: scheme.error,
                       ),
                       title: Text(
-                        chat.type != ChatType.direct && !chat.isOwner
-                            ? 'Покинуть чат'
-                            : 'Удалить чат',
+                        'Удалить группу',
                         style: TextStyle(color: scheme.error),
                       ),
                       onTap: () => _delete(context, chat),
                     ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         );
       },
     );
   }
+}
+
+class _AdminMark extends StatelessWidget {
+  const _AdminMark();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'админ',
+    style: TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
 }

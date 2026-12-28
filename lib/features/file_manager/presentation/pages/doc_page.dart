@@ -10,21 +10,29 @@ import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
 import '../../domain/file_repository.dart';
+import '../admin/admin_parts.dart';
+import '../admin/document_access_page.dart';
 import '../bloc/doc_cubit.dart';
 import '../files_ui.dart';
 import 'file_viewer_page.dart';
 
 typedef FilesViewer = ({int userId, bool manager});
 
-FileRef docRef(MatterDoc doc, {required bool save, int? version, int? size}) =>
-    FileRef(
-      id: doc.id,
-      name: doc.name,
-      size: size ?? doc.size,
-      matter: true,
-      version: version,
-      canSave: save,
-    );
+FileRef docRef(
+  MatterDoc doc, {
+  required bool save,
+  bool keep = false,
+  int? version,
+  int? size,
+}) => FileRef(
+  id: doc.id,
+  name: doc.name,
+  size: size ?? doc.size,
+  matter: true,
+  version: version,
+  canSave: save,
+  keepIn: keep && doc.matterId.isNotEmpty ? doc.matterId : null,
+);
 
 Future<bool> openDocument(
   BuildContext context,
@@ -351,8 +359,11 @@ class _DocPageState extends State<DocPage> {
         children: [
           Expanded(
             child: FilledButton.icon(
-              onPressed: () =>
-                  openFile(context, _env, docRef(doc, save: rights.save)),
+              onPressed: () => openFile(
+                context,
+                _env,
+                docRef(doc, save: rights.save, keep: detail.level.canEdit),
+              ),
               icon: const AppIcon(Icons.visibility_outlined, size: 18),
               label: const Text('Просмотр'),
             ),
@@ -421,6 +432,26 @@ class _DocPageState extends State<DocPage> {
           onTap: () => _discard(doc, other: rights.lockedByOther),
         ),
       ],
+      if (detail.canShare)
+        AppSheetAction(
+          icon: Icons.lock_person_outlined,
+          label: 'Доступ к файлу',
+          hint: doc.restricted
+              ? 'Файл видят только автор, партнёры и отмеченные люди'
+              : 'Кто видит и может изменять файл',
+          onTap: () async {
+            await openFilesPage(
+              context,
+              DocumentAccessPage(
+                env: _env,
+                documentId: doc.id,
+                title: doc.name,
+              ),
+            );
+            _cubit.changed = true;
+            await _cubit.load();
+          },
+        ),
       const SizedBox(height: 10),
       const AppSectionTitle('Свойства'),
       for (final (label, value, edit) in [

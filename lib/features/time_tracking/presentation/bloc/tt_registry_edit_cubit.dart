@@ -31,7 +31,11 @@ class TtRegistryEditCubit extends Cubit<TtRegistryEditState> {
   final TtInvoicesRepository invoices;
   final AccountingRepository registry;
 
-  Future<bool> _run(Future<void> Function() action, String done) async {
+  Future<bool> _run(
+    Future<void> Function() action,
+    String done, {
+    String Function()? result,
+  }) async {
     if (state.busy) return false;
     final TtRegistryEditState(:changes, :messageId) = state;
     emit(
@@ -43,7 +47,7 @@ class TtRegistryEditCubit extends Cubit<TtRegistryEditState> {
       emit(
         TtRegistryEditState(
           changes: changes + 1,
-          message: done,
+          message: result?.call() ?? done,
           messageId: messageId + 1,
         ),
       );
@@ -80,6 +84,19 @@ class TtRegistryEditCubit extends Cubit<TtRegistryEditState> {
     () => invoices.saveCommission(registryInvoiceId(row), amount),
     'Комиссия сохранена',
   );
+
+  Future<bool> saveAmount(RegistryRow row, double amount) {
+    const done = 'Сумма изменена';
+    var stale = false;
+    return _run(
+      () async {
+        final saved = await invoices.saveAmount(registryInvoiceId(row), amount);
+        stale = saved.pdfTotal != null;
+      },
+      done,
+      result: () => stale ? '$done. Не забудьте заменить PDF' : done,
+    );
+  }
 
   Future<bool> saveNote(
     RegistryRow row,

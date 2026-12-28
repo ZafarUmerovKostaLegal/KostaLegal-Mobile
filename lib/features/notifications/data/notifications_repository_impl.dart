@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,6 +44,17 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
     );
     return parseNotification(jsonDecode(utf8.decode(response.bodyBytes))) ??
         (throw const ServerException('Сервер не вернул уведомление'));
+  }
+
+  @override
+  Future<Uint8List> photo(String path) async {
+    final safe = path
+        .replaceFirst(RegExp('^/?api/v1/media/'), '')
+        .split('/')
+        .where((part) => part.isNotEmpty && part != '.' && part != '..')
+        .map(Uri.encodeComponent)
+        .join('/');
+    return (await _api.getBinary('/api/v1/media/$safe')).bodyBytes;
   }
 
   @override

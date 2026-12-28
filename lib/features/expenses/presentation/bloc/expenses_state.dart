@@ -39,8 +39,11 @@ class ExpensesReady extends ExpensesState {
     this.detailError,
     this.actionError,
     this.actionMessage,
-    this.createRequestId,
     this.deletedId,
+    this.offset = 0,
+    this.available = 0,
+    this.loadingMore = false,
+    this.counts = const {},
   });
 
   final int authUserId;
@@ -65,8 +68,13 @@ class ExpensesReady extends ExpensesState {
   final String? detailError;
   final String? actionError;
   final String? actionMessage;
-  final Object? createRequestId;
   final String? deletedId;
+  final int offset;
+  final int available;
+  final bool loadingMore;
+  final Map<String?, int> counts;
+
+  bool get hasMore => section.isList && offset < available;
 
   List<ExpenseSection> get sections =>
       ExpenseAccess.visibleSections(role, position);
@@ -104,9 +112,11 @@ class ExpensesReady extends ExpensesState {
     bool clearError = false,
     String? actionMessage,
     bool clearMessage = false,
-    Object? createRequestId,
-    bool clearCreateRequestId = false,
     String? deletedId,
+    int? offset,
+    int? available,
+    bool loadingMore = false,
+    Map<String?, int>? counts,
   }) {
     return ExpensesReady(
       authUserId: authUserId,
@@ -134,10 +144,11 @@ class ExpensesReady extends ExpensesState {
       actionMessage: clearMessage
           ? null
           : (actionMessage ?? this.actionMessage),
-      createRequestId: clearCreateRequestId
-          ? null
-          : (createRequestId ?? this.createRequestId),
       deletedId: deletedId,
+      offset: offset ?? this.offset,
+      available: available ?? this.available,
+      loadingMore: loadingMore,
+      counts: counts ?? this.counts,
     );
   }
 
@@ -162,8 +173,11 @@ class ExpensesReady extends ExpensesState {
     detailError,
     actionError,
     actionMessage,
-    createRequestId,
     deletedId,
+    offset,
+    available,
+    loadingMore,
+    counts,
   ];
 }
 

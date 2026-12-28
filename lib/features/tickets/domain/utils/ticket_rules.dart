@@ -2,6 +2,15 @@ import '../entities/ticket.dart';
 
 enum TicketStatusKind { open, closed, inProgress, approval, impossible }
 
+bool isTicketOnApproval(Ticket ticket) =>
+    ticketStatusKind(ticket.status) == TicketStatusKind.approval;
+
+bool canDecideTicket(Ticket ticket, int meId) =>
+    isTicketOnApproval(ticket) && ticket.partnerUserId == meId;
+
+String visibleRejection(Ticket ticket) =>
+    isTicketOnApproval(ticket) ? '' : ticket.rejectionComment.trim();
+
 enum TicketPriorityKind { high, medium, low }
 
 enum TicketStatsBucket { open, inProgress, closed, impossible }

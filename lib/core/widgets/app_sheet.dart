@@ -581,7 +581,7 @@ class AppSheetCancelButton extends StatelessWidget {
             fontSize: 14,
           ),
         ),
-        child: Text(label),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
       ),
     );
   }

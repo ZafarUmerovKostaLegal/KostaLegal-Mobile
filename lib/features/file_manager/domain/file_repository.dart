@@ -68,7 +68,7 @@ abstract class MattersRepository {
   Future<void> decide(String requestId, {FileLevel? level});
 }
 
-enum FavoriteKind { matter, folder, document }
+enum FavoriteKind { client, matter, folder, document }
 
 abstract class FileContents {
   Future<FileBytes> content(FileRef file, {bool inline = false});

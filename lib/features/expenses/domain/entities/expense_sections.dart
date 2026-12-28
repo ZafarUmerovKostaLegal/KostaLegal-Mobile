@@ -22,6 +22,8 @@ enum ExpenseSection {
   bool get hasStatusFilter => this != approvals && this != cash;
 }
 
+const expensesPageSize = 100;
+
 abstract final class ExpenseAccess {
   static bool canSeeCash(String? role, String? position) =>
       hasPartnerAccess(role, position);
@@ -52,8 +54,9 @@ abstract final class ExpenseAccess {
     String? role,
     String? position,
     String? email,
-  ) =>
-      hasPartnerAccess(role, position) ||
+  ) => hasPartnerAccess(role, position) || isCompanyExpenseActor(email);
+
+  static bool isCompanyExpenseActor(String? email) =>
       _companyExpenseEmails.contains((email ?? '').trim().toLowerCase());
 
   static List<ExpenseSection> visibleSections(String? role, String? position) {
@@ -186,6 +189,31 @@ String _ymd(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
+enum ExpenseSort {
+  createdAt('По дате создания'),
+  expenseDate('По дате расхода');
+
+  const ExpenseSort(this.label);
+
+  final String label;
+}
+
+const awaitingReimbursementStatus = 'awaiting_reimbursement';
+const awaitingPaymentStatus = 'awaiting_payment';
+
+const expenseStatusFilters = <(String?, String)>[
+  (null, 'Все'),
+  ('pending_approval', 'На согласовании'),
+  ('revision_required', 'На доработку'),
+  ('approved', 'Одобрено'),
+  (awaitingReimbursementStatus, 'Ожидает компенсацию'),
+  (awaitingPaymentStatus, 'Ожидает оплаты'),
+  ('paid', 'Оплачено'),
+  ('rejected', 'Отказано'),
+  ('draft', 'Черновики'),
+  ('withdrawn', 'Отозваны'),
+];
+
 class ExpenseFilters extends Equatable {
   const ExpenseFilters({
     this.search = '',
@@ -193,6 +221,10 @@ class ExpenseFilters extends Equatable {
     this.type,
     this.category,
     this.reimbursable,
+    this.dates,
+    this.author,
+    this.partner,
+    this.sort = ExpenseSort.createdAt,
   });
 
   final String search;
@@ -202,9 +234,16 @@ class ExpenseFilters extends Equatable {
 
   final String? category;
   final bool? reimbursable;
+  final (DateTime, DateTime)? dates;
+  final ExpensePerson? author;
+  final ExpensePerson? partner;
+  final ExpenseSort sort;
 
   int get activeCount =>
-      (period == ExpensePeriod.all ? 0 : 1) +
+      (period == ExpensePeriod.all && dates == null ? 0 : 1) +
+      (author == null ? 0 : 1) +
+      (partner == null ? 0 : 1) +
+      (sort == ExpenseSort.createdAt ? 0 : 1) +
       (type == null ? 0 : 1) +
       (category == null ? 0 : 1) +
       (reimbursable == null ? 0 : 1);
@@ -218,6 +257,10 @@ class ExpenseFilters extends Equatable {
     bool clearCategory = false,
     bool? reimbursable,
     bool clearReimbursable = false,
+    (DateTime, DateTime)? Function()? dates,
+    ExpensePerson? Function()? author,
+    ExpensePerson? Function()? partner,
+    ExpenseSort? sort,
   }) {
     return ExpenseFilters(
       search: search ?? this.search,
@@ -227,6 +270,10 @@ class ExpenseFilters extends Equatable {
       reimbursable: clearReimbursable
           ? null
           : (reimbursable ?? this.reimbursable),
+      dates: dates == null ? this.dates : dates(),
+      author: author == null ? this.author : author(),
+      partner: partner == null ? this.partner : partner(),
+      sort: sort ?? this.sort,
     );
   }
 
@@ -238,6 +285,10 @@ class ExpenseFilters extends Equatable {
       type: type != null && types.containsKey(type) ? type : null,
       category: section == ExpenseSection.partners ? category : null,
       reimbursable: reimbursable,
+      dates: dates,
+      author: author,
+      partner: section == ExpenseSection.partners ? partner : null,
+      sort: sort,
     );
   }
 
@@ -245,9 +296,10 @@ class ExpenseFilters extends Equatable {
     ExpenseSection section, {
     String? status,
     DateTime? now,
-    int limit = 100,
+    int limit = expensesPageSize,
+    int? skip,
   }) {
-    final range = period.range(now ?? DateTime.now());
+    final range = dates ?? period.range(now ?? DateTime.now());
     final q = search.trim();
     String? scope;
     String? expenseType;
@@ -274,8 +326,15 @@ class ExpenseFilters extends Equatable {
       case ExpenseSection.cash:
         break;
     }
+    final reimbursement = status == awaitingReimbursementStatus;
+    final vendor = status == awaitingPaymentStatus;
     return ExpensesListQuery(
-      status: status,
+      status: reimbursement || vendor ? 'approved' : status,
+      awaitingReimbursement: reimbursement,
+      awaitingPayment: vendor,
+      skip: skip,
+      authorUserId: author?.id,
+      partnerUserId: section == ExpenseSection.partners ? partner?.id : null,
       dateFrom: range == null ? null : _ymd(range.$1),
       dateTo: range == null ? null : _ymd(range.$2),
       q: q.isEmpty ? null : q,
@@ -284,15 +343,25 @@ class ExpenseFilters extends Equatable {
       expenseType: expenseType,
       excludeExpenseType: exclude,
       expenseSubtype: section == ExpenseSection.partners ? category : null,
-      paymentMethod: payment,
-      isReimbursable: reimbursable,
-      sortBy: 'createdAt',
+      paymentMethod: reimbursement ? 'cash' : payment,
+      isReimbursable: vendor ? true : reimbursable,
+      sortBy: sort.name,
       sortOrder: 'desc',
     );
   }
 
   @override
-  List<Object?> get props => [search, period, type, category, reimbursable];
+  List<Object?> get props => [
+    search,
+    period,
+    type,
+    category,
+    reimbursable,
+    dates,
+    author,
+    partner,
+    sort,
+  ];
 }
 
 bool belongsToCorporateCard(Expense e) =>

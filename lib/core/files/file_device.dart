@@ -22,6 +22,13 @@ abstract class FileDevice {
 
   Future<bool> save(FileContent content);
 
+  Future<String?> pickText() async {
+    final files = await pick(FileSource.file, extensions: const ['txt']);
+    return files.isEmpty ? null : readText(files.first);
+  }
+
+  Future<String> readText(LocalFile file) => File(file.path).readAsString();
+
   Widget pdf(FileContent content);
 }
 

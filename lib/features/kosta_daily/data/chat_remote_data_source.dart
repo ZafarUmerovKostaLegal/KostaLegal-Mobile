@@ -56,6 +56,23 @@ abstract class ChatRemoteDataSource {
   Future<List<ChatRoomMember>> fetchMembers(int roomId);
   Future<List<ChatRoomMember>> addMembers(int roomId, List<int> userIds);
   Future<List<ChatRoomMember>> removeMember(int roomId, int userId);
+
+  Future<ChatMessage> createPoll(
+    int roomId,
+    NewPoll poll, {
+    int? replyToMessageId,
+    String? cipher,
+  });
+  Future<ChatMessage> votePoll(int pollId, int optionIndex);
+  Future<ChatMessage> closePoll(int pollId);
+  Future<ChatMessage> createChecklist(
+    int roomId,
+    NewChecklist checklist, {
+    String? cipher,
+  });
+  Future<ChatMessage> toggleTask(int checklistId, int taskId);
+  Future<ChatMessage> addTask(int checklistId, String text);
+  Future<ChatMessage> removeTask(int checklistId, int taskId);
 }
 
 class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
@@ -314,6 +331,76 @@ class ChatRemoteDataSourceImpl implements ChatRemoteDataSource {
     final res = await _transport.delete('$_base/rooms/$roomId/members/$userId');
     return parseRoomMembers(jsonDecode(res.body));
   }
+
+  ChatMessage _message(ChatHttpResponse response) => parseChatMessage(
+    Map<String, dynamic>.from(jsonDecode(response.body) as Map),
+  );
+
+  @override
+  Future<ChatMessage> createPoll(
+    int roomId,
+    NewPoll poll, {
+    int? replyToMessageId,
+    String? cipher,
+  }) async => _message(
+    await _transport.post('$_base/rooms/$roomId/polls', {
+      'kind': poll.isQuiz ? 'quiz' : 'poll',
+      'question': poll.question,
+      'options': poll.options,
+      'allowsMultiple': poll.allowsMultiple,
+      'isAnonymous': poll.isAnonymous,
+      'correctOptionIndex': ?poll.correctOptionIndex,
+      'explanation': ?poll.explanation,
+      'replyToMessageId': ?replyToMessageId,
+      'cipher': ?cipher,
+    }),
+  );
+
+  @override
+  Future<ChatMessage> votePoll(int pollId, int optionIndex) async => _message(
+    await _transport.post('$_base/polls/$pollId/vote', {
+      'optionIndex': optionIndex,
+    }),
+  );
+
+  @override
+  Future<ChatMessage> closePoll(int pollId) async =>
+      _message(await _transport.post('$_base/polls/$pollId/close', {}));
+
+  @override
+  Future<ChatMessage> createChecklist(
+    int roomId,
+    NewChecklist checklist, {
+    String? cipher,
+  }) async => _message(
+    await _transport.post('$_base/rooms/$roomId/checklists', {
+      'title': checklist.title,
+      'tasks': checklist.tasks,
+      'othersCanComplete': checklist.othersCanComplete,
+      'othersCanAppend': checklist.othersCanAppend,
+      'cipher': ?cipher,
+    }),
+  );
+
+  @override
+  Future<ChatMessage> toggleTask(int checklistId, int taskId) async => _message(
+    await _transport.post(
+      '$_base/checklists/$checklistId/items/$taskId/toggle',
+      {},
+    ),
+  );
+
+  @override
+  Future<ChatMessage> addTask(int checklistId, String text) async => _message(
+    await _transport.post('$_base/checklists/$checklistId/tasks', {
+      'text': text,
+    }),
+  );
+
+  @override
+  Future<ChatMessage> removeTask(int checklistId, int taskId) async => _message(
+    await _transport.delete('$_base/checklists/$checklistId/items/$taskId'),
+  );
 
   @override
   Future<Map<int, String>> fetchPublicDisplayNames(List<int> userIds) async {

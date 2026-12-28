@@ -29,6 +29,7 @@ class TtReportsPanel extends StatefulWidget {
     this.today,
     this.user,
     this.initialPendingCount = 0,
+    this.openReviews = false,
     this.onPendingCountChanged,
     this.save = saveTtReportFile,
   });
@@ -36,6 +37,7 @@ class TtReportsPanel extends StatefulWidget {
   final DateTime? today;
   final User? user;
   final int initialPendingCount;
+  final bool openReviews;
   final ValueChanged<int>? onPendingCountChanged;
   final TtReportFileSaver save;
 
@@ -70,7 +72,11 @@ class _TtReportsPanelState extends State<TtReportsPanel> {
       today: today,
       user: user,
     );
-    unawaited(_builder.start());
+    unawaited(
+      _builder.start().whenComplete(() {
+        if (mounted && widget.openReviews) _select(TtReportSection.forReview);
+      }),
+    );
     unawaited(_pending.load());
     if (_builder.state.filters.section == TtReportSection.partnerConfirmed) {
       unawaited(_confirmed.load());

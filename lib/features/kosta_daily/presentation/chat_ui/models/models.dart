@@ -42,7 +42,7 @@ class AppUser {
 
 enum ChatType { direct, group, channel, saved }
 
-enum MessageKind { text, image, file, voice, sticker }
+enum MessageKind { text, image, file, sticker, gif, poll, checklist }
 
 enum MessageStatus { sending, sent, read }
 
@@ -59,7 +59,9 @@ class Message {
     this.fileName,
     this.fileSize,
     this.filePath,
-    this.voiceDuration,
+    this.mediaUrl,
+    this.poll,
+    this.checklist,
     this.edited = false,
     this.deleted = false,
     this.reactions = const {},
@@ -81,7 +83,9 @@ class Message {
   final String? fileSize;
 
   final String? filePath;
-  final Duration? voiceDuration;
+  final String? mediaUrl;
+  final ChatPoll? poll;
+  final ChatChecklist? checklist;
   final bool edited;
 
   final bool deleted;
@@ -105,10 +109,14 @@ class Message {
         return text.isEmpty ? 'Фото' : 'Фото · $text';
       case MessageKind.file:
         return fileName ?? 'Файл';
-      case MessageKind.voice:
-        return 'Голосовое сообщение';
       case MessageKind.sticker:
         return 'Стикер $text';
+      case MessageKind.gif:
+        return 'GIF';
+      case MessageKind.poll:
+        return poll?.isQuiz == true ? 'Викторина: $text' : 'Опрос: $text';
+      case MessageKind.checklist:
+        return 'Чеклист: $text';
     }
   }
 
@@ -128,7 +136,9 @@ class Message {
       fileName: fileName,
       fileSize: fileSize,
       filePath: filePath,
-      voiceDuration: voiceDuration,
+      mediaUrl: mediaUrl,
+      poll: poll,
+      checklist: checklist,
       edited: edited,
       deleted: deleted,
       reactions: reactions ?? this.reactions,

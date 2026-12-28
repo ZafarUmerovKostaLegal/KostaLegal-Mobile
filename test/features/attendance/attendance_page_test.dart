@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/features/attendance/domain/entities/attendance_status.dart';
+import 'package:kosta_legal/features/attendance/presentation/attendance_env.dart';
 import 'package:kosta_legal/features/attendance/presentation/bloc/attendance_bloc.dart';
+import 'package:kosta_legal/features/attendance/presentation/bloc/attendance_event.dart';
 import 'package:kosta_legal/features/attendance/presentation/pages/attendance_page.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
 import 'package:kosta_legal/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kosta_legal/features/auth/presentation/bloc/auth_state.dart';
 
+import '../../support/fake_file_device.dart';
 import 'attendance_bloc_test.dart';
+import 'attendance_env_support.dart';
 
 class _Authenticated extends Cubit<AuthState> implements AuthBloc {
   _Authenticated([String role = 'администратор'])
@@ -27,7 +31,105 @@ class _Authenticated extends Cubit<AuthState> implements AuthBloc {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+AttendanceEnv _env({
+  FakeCameras? cameras,
+  FakeExporter? exporter,
+  FakeFileDevice? device,
+}) => AttendanceEnv(
+  cameras: cameras ?? FakeCameras(),
+  exporter: exporter ?? FakeExporter(),
+  device: device ?? FakeFileDevice(),
+);
+
 void main() {
+  for (final (role, canManage) in [
+    ('Партнер', true),
+    ('Офис менеджер', false),
+  ]) {
+    testWidgets(
+      'camera data and exports for $role',
+      (tester) async {
+        tester.view
+          ..physicalSize = const Size(400, 1400)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final repo = FakeAttendance();
+        final cameras = FakeCameras();
+        final exporter = FakeExporter();
+        final device = FakeFileDevice()
+          ..files = const [(path: '/t.csv', name: 't.csv', size: 9)];
+        final bloc = AttendanceBloc(
+          repository: repo,
+          today: () => day,
+          now: () => DateTime(2026, 1, 2, 20),
+        )..add(const AttendanceStarted());
+        final auth = _Authenticated(role);
+        addTearDown(bloc.close);
+        addTearDown(auth.close);
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<AuthBloc>.value(value: auth),
+              BlocProvider<AttendanceBloc>.value(value: bloc),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: AttendancePage(
+                  env: _env(
+                    cameras: cameras,
+                    exporter: exporter,
+                    device: device,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Камеры опрошены в 09:05'), findsOneWidget);
+        expect(
+          find.byTooltip('Загрузка с камер'),
+          canManage ? findsOneWidget : findsNothing,
+        );
+
+        await tester.tap(find.text('Выгрузить в Excel'));
+        await tester.pumpAndSettle();
+        expect(exporter.calls, ['period:$day:$day:2']);
+        expect(device.saved, ['period.xlsx']);
+        bloc.add(const AttendanceEmployeesChanged({'c:cam-9'}));
+        await tester.pumpAndSettle(const Duration(seconds: 6));
+        await tester.tap(find.text('Excel по сотруднику'));
+        await tester.pumpAndSettle();
+        expect(exporter.calls.last, 'employee:Alice:$day:$day:1');
+        if (!canManage) return;
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+        final loads = repo.dailyCalls;
+        await tester.tap(find.byTooltip('Загрузка с камер'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Импорт CSV'));
+        await tester.pumpAndSettle();
+        expect(cameras.calls, contains('import:t.csv'));
+        expect(find.textContaining('Импортировано 4 отметки'), findsOneWidget);
+        expect(repo.dailyCalls, loads + 1);
+
+        await tester.tap(find.byTooltip('Загрузка с камер'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Обновить с камер'));
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(find.text('Загружаем отметки с камер…'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(cameras.calls, contains('reload:$day:$day'));
+        expect(find.text('Загружаем отметки с камер…'), findsNothing);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+  }
+
   testWidgets('an office manager only views and explains their own row', (
     tester,
   ) async {
@@ -59,7 +161,9 @@ void main() {
           BlocProvider<AuthBloc>.value(value: auth),
           BlocProvider<AttendanceBloc>.value(value: bloc),
         ],
-        child: const MaterialApp(home: Scaffold(body: AttendancePage())),
+        child: MaterialApp(
+          home: Scaffold(body: AttendancePage(env: _env())),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -111,6 +215,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: AttendancePage(
+              env: _env(),
               pickExplanation: () async {
                 picks++;
                 return (path: 'picked.png', name: 'scan.png');

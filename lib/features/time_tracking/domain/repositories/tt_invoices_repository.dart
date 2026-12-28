@@ -45,6 +45,8 @@ abstract interface class TtInvoicesRepository {
 
   Future<void> saveCommission(String id, double? amount);
 
+  Future<TtInvoice> saveAmount(String id, double amount);
+
   Future<TtInvoicePdf?> currentPdf(String id);
 
   Future<TtReportFile> downloadPdf(String id, String fileName);
@@ -64,6 +66,8 @@ abstract interface class TtInvoicesRepository {
   );
 
   Future<List<TtBlockingExpense>> blockingExpenses(String projectId);
+
+  Future<Map<String, String>> expenseDates(String projectId);
 
   Future<Set<String>> confirmedEntryIds(String snapshotId);
 

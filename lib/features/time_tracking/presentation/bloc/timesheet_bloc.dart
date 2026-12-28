@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../../core/error/parallel.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../domain/entities/time_entry.dart';
 import '../../domain/entities/timesheet_project_option.dart';
@@ -138,11 +139,9 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
         ),
         now: _now(),
       );
-      final (timer, projects, period) = await (
-        timerFuture,
-        projectsFuture,
-        periodFuture,
-      ).wait;
+      final (timer, projects, period) = await unwrapParallel(
+        (timerFuture, projectsFuture, periodFuture).wait,
+      );
       await _emitLoaded(
         emit,
         authUserId: event.authUserId,

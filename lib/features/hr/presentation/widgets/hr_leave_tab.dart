@@ -40,8 +40,8 @@ class HrLeaveTab extends StatelessWidget {
           AppErrorBanner(error, onRetry: context.read<HrCardCubit>().load)
         else if (employee == null)
           AppHint(
-            'Сотрудника нет в графике отпусков $year. Добавить его можно в '
-            'разделе «График отпусков» на сайте.',
+            'Сотрудника нет в графике отпусков $year. Он появится, когда вы '
+            'откроете «График отпусков» → «Сотрудники графика».',
           )
         else if (spans.isEmpty)
           const AppHint('Отмеченных отсутствий за год пока нет'),

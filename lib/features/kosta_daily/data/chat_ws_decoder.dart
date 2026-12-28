@@ -21,6 +21,8 @@ ChatWsEvent? decodeChatWsFrame(Object? data) {
       case 'message':
       case 'message_edited':
       case 'message_deleted':
+      case 'poll_vote':
+      case 'poll_closed':
         if (roomId == null || payload is! Map) return null;
         final rawMessage = payload['message'] ?? payload;
         if (rawMessage is! Map || _id(rawMessage, 'id', 'id') == null) {
@@ -30,7 +32,7 @@ ChatWsEvent? decodeChatWsFrame(Object? data) {
         return ChatWsMessageEvent(
           roomId: roomId,
           message: message,
-          edited: type == 'message_edited',
+          edited: type != 'message' && type != 'message_deleted',
           deleted: type == 'message_deleted' || message.isDeleted,
         );
       case 'reaction':
@@ -53,7 +55,7 @@ ChatWsEvent? decodeChatWsFrame(Object? data) {
         if (roomId == null) return null;
         ChatRoom? room;
         final roomRaw = payload is Map ? (payload['room'] ?? payload) : null;
-        if (roomRaw is Map) {
+        if (roomRaw is Map && _id(roomRaw, 'id', 'id') != null) {
           room = parseChatRoom(Map<String, dynamic>.from(roomRaw));
         }
         return ChatWsRoomEvent(roomId: roomId, room: room);
@@ -64,6 +66,10 @@ ChatWsEvent? decodeChatWsFrame(Object? data) {
       case 'members_removed':
         if (roomId == null) return null;
         return ChatWsMembersEvent(roomId: roomId);
+      case 'e2e_updated':
+        return const ChatWsKeysEvent();
+      case 'e2e_device':
+        return const ChatWsDeviceEvent();
       case 'error':
         return ChatWsError('${map['error'] ?? 'Ошибка чата'}');
       default:

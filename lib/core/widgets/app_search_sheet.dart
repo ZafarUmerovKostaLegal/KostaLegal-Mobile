@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../text/keyboard_layout.dart';
 import 'app_controls.dart';
 import 'app_sheet.dart';
 
@@ -66,7 +67,8 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
     body: Column(
       children: [
         TextField(
-          onChanged: (query) => setState(() => _items = widget.search(query)),
+          onChanged: (query) =>
+              setState(() => _items = searchAnyLayout(query, widget.search)),
           decoration: appInputDecoration(
             context,
             widget.searchHint,

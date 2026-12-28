@@ -1,3 +1,4 @@
+import '../../../core/text/keyboard_layout.dart';
 import '../../../core/auth/org_roles.dart';
 import '../../auth/domain/entities/user.dart';
 import 'hub_models.dart';
@@ -31,6 +32,7 @@ const _review = {
   'reviewing',
 };
 const _archives = ['zip', 'rar', '7z', 'tar', 'gz'];
+const _archiveNames = {..._archives, 'tgz'};
 
 String hubYmd(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-${_two(day.month)}-${_two(day.day)}';
@@ -129,7 +131,7 @@ List<HubTask> hubVisible(
   HubFocus focus = HubFocus.all,
   String search = '',
 }) {
-  final words = normalizeOrgRoleKey(search).split(' ');
+  final variants = searchVariants(search);
   return [
     for (final task in tasks)
       if (task.archived == (focus == HubFocus.archive) &&
@@ -139,12 +141,13 @@ List<HubTask> hubVisible(
               task.priority == HubPriority.high && !hubFinished(task),
             _ => true,
           } &&
-          _matches(task, words))
+          _matches(task, variants))
         task,
   ];
 }
 
-bool _matches(HubTask task, List<String> words) {
+bool _matches(HubTask task, List<String> variants) {
+  if (variants.isEmpty) return true;
   final text = normalizeOrgRoleKey(
     [
       task.title,
@@ -152,7 +155,9 @@ bool _matches(HubTask task, List<String> words) {
       for (final person in task.assignees) person.name,
     ].join(' '),
   );
-  return words.every(text.contains);
+  return variants.any(
+    (variant) => normalizeOrgRoleKey(variant).split(' ').every(text.contains),
+  );
 }
 
 String hubProjectKey(HubTask task) {
@@ -398,3 +403,13 @@ List<HubDayPerson> sortHubDay(List<HubDayPerson> people) =>
           ? events
           : normalizeOrgRoleKey(a.name).compareTo(normalizeOrgRoleKey(b.name));
     });
+
+bool isHubArchive(String name) =>
+    name.contains('.') &&
+    _archiveNames.contains(name.split('.').last.toLowerCase());
+
+String hubFileSize(int bytes) {
+  if (bytes < 1024) return '$bytes Б';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).ceil()} КБ';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} МБ';
+}

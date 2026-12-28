@@ -2,9 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/layout/responsive_layout.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
 import '../../domain/file_models.dart';
+import '../admin/addin_page.dart';
+import '../admin/admin_parts.dart';
+import '../admin/audit_page.dart';
+import '../admin/mail_rules_page.dart';
+import '../admin/matrix_page.dart';
+import '../admin/monitoring_page.dart';
+import '../admin/security_page.dart';
+import '../admin/template_page.dart';
 import '../bloc/disk_cubit.dart';
 import '../files_ui.dart';
 import '../widgets/disk_tab.dart';
@@ -69,6 +78,85 @@ class _FileManagerPageState extends State<FileManagerPage> {
       viewer: _viewer,
       folderId: folderId,
     );
+    await _directory.load();
+  }
+
+  void _showRequests() {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.settings.name != filesAdminRoute);
+    setState(() => _tab = 4);
+    _requests.load();
+  }
+
+  Future<void> _more() async {
+    final directory = _rights ?? const FilesDirectory();
+    final env = widget.env;
+    final picked = await showAppActionSheet<Widget Function()>(
+      context: context,
+      title: 'Ещё',
+      caption: 'Файловый менеджер',
+      icon: Icons.more_horiz_rounded,
+      actions: [
+        AppSheetActionItem(
+          value: () => MailRulesPage(env: env, directory: directory),
+          icon: Icons.mail_outline_rounded,
+          label: 'Правила почты',
+          hint: 'Письма сохраняются в дела сами',
+        ),
+        if (_manager) ...[
+          AppSheetActionItem(
+            value: () => SecurityPage(
+              env: env,
+              directory: directory,
+              onMatter: _matter,
+              onRequests: _showRequests,
+            ),
+            icon: Icons.shield_outlined,
+            label: 'Безопасность',
+            hint: 'Кто видит документы дел',
+          ),
+          AppSheetActionItem(
+            value: () => MatrixPage(env: env, directory: directory),
+            icon: Icons.apps_rounded,
+            label: 'Матрица доступа',
+          ),
+          AppSheetActionItem(
+            value: () => AuditLogPage(env: env, directory: directory),
+            icon: Icons.history_rounded,
+            label: 'Журнал аудита',
+          ),
+          AppSheetActionItem(
+            value: () => MonitoringPage(
+              env: env,
+              onRequests: _showRequests,
+              onAudit: () => openFilesPage(
+                context,
+                AuditLogPage(env: env, directory: directory),
+              ),
+            ),
+            icon: Icons.insights_outlined,
+            label: 'Мониторинг',
+            hint: 'Нужен пароль',
+          ),
+          AppSheetActionItem(
+            value: () => AddinPage(env: env),
+            icon: Icons.badge_outlined,
+            label: 'Kosta File',
+            hint: 'Надстройка Outlook, Word, Excel и PowerPoint',
+          ),
+          AppSheetActionItem(
+            value: () => TemplatePage(env: env),
+            icon: Icons.folder_copy_outlined,
+            label: 'Шаблоны',
+            hint: 'Папки нового дела',
+          ),
+        ],
+      ],
+    );
+    if (picked == null || !mounted) return;
+    await openFilesPage(context, picked());
     await _directory.load();
   }
 
@@ -149,6 +237,7 @@ class _FileManagerPageState extends State<FileManagerPage> {
                 onDocument: _document,
                 onPreview: _preview,
                 onRequested: _requests.load,
+                onMore: _more,
               ),
               2 => FavoritesTab(
                 env: widget.env,

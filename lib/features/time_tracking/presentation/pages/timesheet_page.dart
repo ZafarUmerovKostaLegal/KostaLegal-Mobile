@@ -16,6 +16,7 @@ import '../bloc/timesheet_bloc.dart';
 import '../bloc/timesheet_event.dart';
 import '../bloc/timesheet_state.dart';
 import '../tt_global_timer_controller.dart';
+import '../outlook_time_request.dart';
 import '../tt_outlook_calendar_controller.dart';
 import '../widgets/timesheet_content.dart';
 import '../widgets/timesheet_entry_editor_sheet.dart';
@@ -28,6 +29,7 @@ class TimesheetPage extends StatefulWidget {
     this.embedded = false,
     this.createOnOpen = false,
     this.outlook,
+    this.timeRequest,
   });
 
   final bool createOnOpen;
@@ -35,6 +37,7 @@ class TimesheetPage extends StatefulWidget {
   final bool embedded;
 
   final TtOutlookCalendarController? outlook;
+  final OutlookTimeRequest? timeRequest;
 
   @override
   State<TimesheetPage> createState() => _TimesheetPageState();
@@ -53,7 +56,28 @@ class _TimesheetPageState extends State<TimesheetPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.timeRequest?.addListener(_onTimeRequest);
     _start(context.read<AuthBloc>().state);
+  }
+
+  void _onTimeRequest() => setState(() {});
+
+  void _openRequested(TimesheetReady state) {
+    final request = widget.timeRequest;
+    if (request == null || !request.hasPending) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final event = request.take();
+      if (event == null) return;
+      final start = OutlookCalendarHelpers.parseDateTime(
+        event.startDateTime,
+        event.startTimeZone,
+      );
+      unawaited(
+        _openFromOutlook(context, state, event, start ?? DateTime.now()),
+      );
+    });
   }
 
   void _start(AuthState auth) {
@@ -69,6 +93,7 @@ class _TimesheetPageState extends State<TimesheetPage>
 
   @override
   void dispose() {
+    widget.timeRequest?.removeListener(_onTimeRequest);
     WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
@@ -332,6 +357,7 @@ class _TimesheetPageState extends State<TimesheetPage>
             }
           }
           openCreateOnce(() => _openEditor(this.context, state));
+          _openRequested(state);
           return TimesheetContent(
             state: state,
             embedded: widget.embedded,

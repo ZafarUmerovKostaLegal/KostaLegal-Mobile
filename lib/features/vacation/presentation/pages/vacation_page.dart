@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/create_on_open.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
 import '../bloc/vacation_cubit.dart';
+import '../vacation_env.dart';
 import '../vacation_ui.dart';
 import '../widgets/leave_request_form.dart';
 import '../widgets/vacation_calendar_tab.dart';
@@ -14,7 +15,9 @@ import '../widgets/vacation_home_tab.dart';
 import '../widgets/vacation_requests_tab.dart';
 
 class VacationPage extends StatefulWidget {
-  const VacationPage({super.key, this.createOnOpen = false});
+  const VacationPage({super.key, required this.env, this.createOnOpen = false});
+
+  final VacationEnv env;
 
   final bool createOnOpen;
 
@@ -36,7 +39,10 @@ class _VacationPageState extends State<VacationPage> with CreateOnOpen {
   Future<void> _refresh() => context.read<VacationCubit>().refresh();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RepositoryProvider.value(value: widget.env, child: _page(context));
+
+  Widget _page(BuildContext context) {
     return BlocConsumer<VacationCubit, VacationState>(
       listenWhen: (a, b) => a.messageId != b.messageId && b.message != null,
       listener: (context, state) => context.showAppMessage(state.message!),

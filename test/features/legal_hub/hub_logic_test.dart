@@ -77,6 +77,8 @@ void main() {
     expect(ids(HubFocus.urgent), ['hot']);
     expect(ids(HubFocus.archive), ['old']);
     expect(ids(HubFocus.all, ' СВЕТЛОВА  hot'), ['hot']);
+
+    expect(ids(HubFocus.all, 'cdtnkjdf'), ['late', 'hot']);
     expect(ids(HubFocus.all, 'нет'), isEmpty);
   });
 

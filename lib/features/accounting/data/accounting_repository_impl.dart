@@ -72,7 +72,7 @@ RegistrySheet decodeRegistrySheet(String year, Map<String, dynamic> json) {
         row['$k'] = v == null ? '' : '$v';
       });
       if ((row['id'] ?? '').trim().isEmpty) row['id'] = 'row-${i + 1}';
-      rows.add(normalizeRegistryRow(row));
+      rows.add(normalizeRegistryRow(row, system: year == registrySystemYear));
     }
   }
   return RegistrySheet(

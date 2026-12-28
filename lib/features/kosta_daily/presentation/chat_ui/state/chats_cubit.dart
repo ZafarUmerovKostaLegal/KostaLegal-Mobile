@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../core/auth/hidden_accounts.dart';
+import '../../../domain/chat_media.dart';
 import '../../../domain/chat_ui_helpers.dart';
 import '../../../domain/entities/chat_entities.dart';
 import '../../bloc/kosta_daily_bloc.dart';
@@ -25,6 +27,7 @@ class ChatsState {
     this.pins = const ChatPins(),
     this.membersLoaded = false,
     this.colleagues = const [],
+    this.adminIds = const {},
   });
 
   final Map<String, AppUser> users;
@@ -41,6 +44,7 @@ class ChatsState {
   final bool membersLoaded;
 
   final List<AppUser> colleagues;
+  final Set<String> adminIds;
 
   late final List<Chat> sorted = List<Chat>.of(chats)
     ..sort((a, b) {
@@ -186,11 +190,10 @@ class ChatsCubit extends Cubit<ChatsState> {
 
   void togglePin(String chatId) => _settings.togglePinnedChat(chatId);
 
-  void toggleMute(String chatId) {
-    final chat = state.chatById(chatId);
+  void mute(String chatId, int? minutes) {
     final id = int.tryParse(chatId);
-    if (chat == null || id == null) return;
-    _bloc.add(KostaDailyMuteRoom(roomId: id, minutes: chat.muted ? null : 0));
+    if (id == null) return;
+    _bloc.add(KostaDailyMuteRoom(roomId: id, minutes: minutes));
   }
 
   void markRead(String chatId) {}
@@ -202,30 +205,116 @@ class ChatsCubit extends Cubit<ChatsState> {
 
   void loadMembers() => _bloc.add(const KostaDailyLoadMembers());
 
-  void sendText(String chatId, String text, {String? replyToId}) {
+  Future<bool> sendText(String chatId, String text, {String? replyToId}) async {
     final body = text.trim();
-    if (body.isEmpty || !_isActive(chatId)) return;
+    if (body.isEmpty || !_isActive(chatId)) return false;
     _applyReply(replyToId);
-    _bloc.add(KostaDailySendText(body));
+    final result = Completer<String?>();
+    _bloc.add(KostaDailySendText(body, result: result));
+    return await result.future == null;
   }
 
-  void sendFile(
-    String chatId, {
-    required String path,
-    required String name,
-    required int size,
-    required bool isImage,
+  Future<bool> sendFiles(
+    String chatId,
+    List<({String path, String name})> files, {
     String? caption,
     String? replyToId,
-  }) {
-    if (!_isActive(chatId)) return;
-    _applyReply(replyToId);
-    _bloc.add(
-      KostaDailySendFile(filePath: path, fileName: name, caption: caption),
-    );
+  }) async {
+    for (final (i, file) in files.indexed) {
+      if (!_isActive(chatId)) return false;
+      if (i == 0) _applyReply(replyToId);
+      final result = Completer<String?>();
+      _bloc.add(
+        KostaDailySendFile(
+          filePath: file.path,
+          fileName: file.name,
+          caption: i == 0 ? caption : null,
+          result: result,
+        ),
+      );
+      if (await result.future != null) return false;
+    }
+    return true;
   }
 
-  void sendSticker(String chatId, String sticker) => sendText(chatId, sticker);
+  Future<bool> sendSticker(
+    String chatId,
+    String stickerId, {
+    String? replyToId,
+  }) => sendText(chatId, stickerBody(stickerId), replyToId: replyToId);
+
+  Future<bool> sendGif(String chatId, String url, {String? replyToId}) =>
+      sendText(chatId, gifBody(url), replyToId: replyToId);
+
+  Future<String?> createPoll(String chatId, NewPoll poll, {String? replyToId}) {
+    if (!_isActive(chatId)) return Future.value('Чат закрыт');
+    _applyReply(replyToId);
+    final result = Completer<String?>();
+    _bloc.add(KostaDailyCreatePoll(poll, result: result));
+    return result.future;
+  }
+
+  Future<String?> createChecklist(String chatId, NewChecklist checklist) {
+    if (!_isActive(chatId)) return Future.value('Чат закрыт');
+    final result = Completer<String?>();
+    _bloc.add(KostaDailyCreateChecklist(checklist, result: result));
+    return result.future;
+  }
+
+  void votePoll(int pollId, int optionIndex) =>
+      _bloc.add(KostaDailyVotePoll(pollId, optionIndex));
+
+  void closePoll(int pollId) => _bloc.add(KostaDailyClosePoll(pollId));
+
+  void toggleTask(int checklistId, int taskId) =>
+      _bloc.add(KostaDailyToggleTask(checklistId, taskId));
+
+  Future<String?> addTask(int checklistId, String text) {
+    final result = Completer<String?>();
+    _bloc.add(KostaDailyAddTask(checklistId, text, result: result));
+    return result.future;
+  }
+
+  void removeTask(int checklistId, int taskId) =>
+      _bloc.add(KostaDailyRemoveTask(checklistId, taskId));
+
+  Future<String?> addMembers(String chatId, List<String> userIds) {
+    final id = int.tryParse(chatId);
+    if (id == null) return Future.value('Чат закрыт');
+    final result = Completer<String?>();
+    _bloc.add(KostaDailyAddMembers(id, _ids(userIds), result: result));
+    return result.future;
+  }
+
+  void removeMember(String chatId, String userId) {
+    final room = int.tryParse(chatId);
+    final user = int.tryParse(userId);
+    if (room == null || user == null) return;
+    _bloc.add(KostaDailyRemoveMember(room, user));
+  }
+
+  Future<bool> reveal(String messageId) {
+    final id = int.tryParse(messageId);
+    if (id == null) return Future.value(false);
+    final found = Completer<bool>();
+    _bloc.add(KostaDailyRevealMessage(id, found));
+    return found.future;
+  }
+
+  List<String> search(String chatId, String query) {
+    final chat = state.chatById(chatId);
+    if (chat == null) return const [];
+    return [
+      for (final message in chat.messages)
+        if (message.source case final source?)
+          if (messageMatches(
+            source,
+            state.user(message.senderId)?.name ?? '',
+            query,
+          ))
+            message.id,
+    ];
+  }
 
   void toggleReaction(String chatId, String messageId, String emoji) {
     final id = int.tryParse(messageId);
@@ -346,7 +435,9 @@ class ChatsCubit extends Cubit<ChatsState> {
         lastSeen: c.position.isEmpty ? 'сотрудник' : c.position,
       );
       users[user.id] = user;
-      colleagues.add(user);
+      if (!isHiddenSystemUser(email: c.email, name: c.name)) {
+        colleagues.add(user);
+      }
     }
     colleagues.sort(
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
@@ -362,7 +453,16 @@ class ChatsCubit extends Cubit<ChatsState> {
           ? const <ChatAttachment>[]
           : m.attachments;
       final first = attachments.isEmpty ? null : attachments.first;
-      final body = m.isDeleted ? '' : formatMessagePreview(m.body);
+      final sticker = m.isDeleted ? null : stickerGlyphOf(m.body);
+      final gif = m.isDeleted ? null : gifUrlOf(m.body);
+      final poll = m.isDeleted ? null : m.poll;
+      final checklist = m.isDeleted ? null : m.checklist;
+      final body = m.isDeleted
+          ? ''
+          : poll?.question ??
+                checklist?.title ??
+                sticker ??
+                (isGifBody(m.body) ? '' : m.body);
       final reactions = <String, int>{};
       final mine = <String>{};
       for (final r in m.reactions) {
@@ -376,9 +476,18 @@ class ChatsCubit extends Cubit<ChatsState> {
         senderId: _uid(m.authorUserId, meId),
         time: m.createdAt?.toLocal() ?? DateTime.now(),
         text: body,
-        kind: first == null
-            ? MessageKind.text
-            : (first.isImage ? MessageKind.image : MessageKind.file),
+        kind: switch (first) {
+          _ when poll != null => MessageKind.poll,
+          _ when checklist != null => MessageKind.checklist,
+          _ when sticker != null => MessageKind.sticker,
+          _ when gif != null => MessageKind.gif,
+          null => MessageKind.text,
+          final file when file.isImage => MessageKind.image,
+          _ => MessageKind.file,
+        },
+        mediaUrl: gif,
+        poll: poll,
+        checklist: checklist,
         status: MessageStatus.sent,
         replyToId: reply?.messageId.toString(),
         fileName: first?.fileName,
@@ -427,7 +536,15 @@ class ChatsCubit extends Cubit<ChatsState> {
         messages = const [];
       }
 
-      final members = active ? s.members : const <ChatRoomMember>[];
+      final members = [...?(active ? s.members : null)]
+        ..sort((a, b) {
+          final adminA = a.role == 'admin';
+          if (adminA != (b.role == 'admin')) return adminA ? -1 : 1;
+          return s
+              .labelFor(a.userId)
+              .toLowerCase()
+              .compareTo(s.labelFor(b.userId).toLowerCase());
+        });
       for (final m in members) {
         if (m.userId != meId) userFor(m.userId);
       }
@@ -441,7 +558,7 @@ class ChatsCubit extends Cubit<ChatsState> {
         subtitle = roomSubtitle(room);
       }
 
-      final owner = room.myRole == 'owner' || room.myRole == 'admin';
+      final owner = room.myRole == 'admin';
       chats.add(
         Chat(
           id: room.id.toString(),
@@ -480,6 +597,10 @@ class ChatsCubit extends Cubit<ChatsState> {
       pins: s.pins,
       membersLoaded: s.members.isNotEmpty,
       colleagues: colleagues,
+      adminIds: {
+        for (final m in s.members)
+          if (m.role == 'admin') _uid(m.userId, meId),
+      },
     );
   }
 

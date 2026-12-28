@@ -136,6 +136,13 @@ void main() {
               onStatusChanged: (_) {},
               onComment: (_) {},
               onRefresh: () async {},
+              actions: TicketDetailActions(
+                partners: () async => const [],
+                submit: (_) async {},
+                approve: () async {},
+                reject: (_) async {},
+                attachment: (_) => throw StateError('no file'),
+              ),
             ),
           ),
         ),

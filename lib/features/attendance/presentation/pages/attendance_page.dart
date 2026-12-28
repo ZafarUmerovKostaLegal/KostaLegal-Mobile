@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../../../core/layout/responsive_layout.dart';
@@ -15,10 +17,14 @@ import '../../domain/entities/attendance_row.dart';
 import '../../domain/entities/attendance_status.dart';
 import '../../domain/entities/workday_settings.dart';
 import '../../domain/utils/attendance_logic.dart';
+import '../../domain/utils/camera_logic.dart';
+import '../attendance_env.dart';
 import '../attendance_explanation_picker.dart';
 import '../bloc/attendance_bloc.dart';
 import '../bloc/attendance_event.dart';
 import '../bloc/attendance_state.dart';
+import '../bloc/camera_cubit.dart';
+import '../widgets/attendance_camera_card.dart';
 import '../widgets/attendance_employee_picker.dart';
 import '../widgets/attendance_overview.dart';
 import '../widgets/attendance_row_sheet.dart';
@@ -30,9 +36,11 @@ import '../widgets/workday_settings_sheet.dart';
 class AttendancePage extends StatefulWidget {
   const AttendancePage({
     super.key,
+    required this.env,
     this.pickExplanation = pickAttendanceExplanation,
   });
 
+  final AttendanceEnv env;
   final AttendanceExplanationPicker pickExplanation;
 
   @override
@@ -41,6 +49,8 @@ class AttendancePage extends StatefulWidget {
 
 class _AttendancePageState extends State<AttendancePage> {
   bool _picking = false;
+  bool _exporting = false;
+  late final _cameras = CameraCubit(widget.env.cameras);
 
   @override
   void initState() {
@@ -55,6 +65,12 @@ class _AttendancePageState extends State<AttendancePage> {
       }
       context.read<AttendanceBloc>().add(const AttendanceStarted());
     });
+  }
+
+  @override
+  void dispose() {
+    _cameras.close();
+    super.dispose();
   }
 
   AttendanceBloc get _bloc => context.read<AttendanceBloc>();
@@ -82,6 +98,36 @@ class _AttendancePageState extends State<AttendancePage> {
       if (mounted) _showMessage('$e');
     } finally {
       _picking = false;
+    }
+  }
+
+  Future<void> _export(AttendanceState state) async {
+    setState(() => _exporting = true);
+    final exporter = widget.env.exporter;
+    try {
+      final person = state.singleEmployee
+          ? state.employees
+                .where((e) => e.key == state.selectedKeys.first)
+                .firstOrNull
+          : null;
+      final file = person == null
+          ? await exporter.period(
+              dateFrom: state.dateFrom,
+              dateTo: state.dateTo,
+              rows: state.visibleRows,
+            )
+          : await exporter.employee(
+              name: person.name,
+              dateFrom: state.dateFrom,
+              dateTo: state.dateTo,
+              rows: state.scopedRows,
+            );
+      final saved = await widget.env.device.save(file);
+      if (mounted && saved) context.showAppMessage('Файл сохранён');
+    } catch (error) {
+      if (mounted) context.showAppMessage(userErrorText(error));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -145,6 +191,9 @@ class _AttendancePageState extends State<AttendancePage> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthBloc>().state;
+    final canManageCameras =
+        auth is AuthAuthenticated &&
+        canManageCameraData(auth.user.role, auth.user.position);
     final canEditSettings =
         auth is AuthAuthenticated &&
         canAccessAdminPanel(auth.user.role, auth.user.position);
@@ -229,6 +278,47 @@ class _AttendancePageState extends State<AttendancePage> {
                                     ? _periodFooter(scopedPeople)
                                     : _dayFooter(state, counts),
                               ),
+                              const SizedBox(height: 8),
+                              BlocProvider.value(
+                                value: _cameras,
+                                child: AttendanceCameraCard(
+                                  dateFrom: state.dateFrom,
+                                  dateTo:
+                                      state.dateTo.compareTo(state.today) > 0
+                                      ? state.today
+                                      : state.dateTo,
+                                  canManage: canManageCameras,
+                                  device: widget.env.device,
+                                  onChanged: () =>
+                                      _bloc.add(const AttendanceRefreshed()),
+                                ),
+                              ),
+                              if (state.rows.isNotEmpty)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed:
+                                        _exporting ||
+                                            state.loading ||
+                                            visible.isEmpty
+                                        ? null
+                                        : () => _export(state),
+                                    icon: _exporting
+                                        ? const SizedBox.square(
+                                            dimension: 18,
+                                            child: AppSpinner(strokeWidth: 2),
+                                          )
+                                        : const AppIcon(
+                                            Icons.table_view_outlined,
+                                            size: 20,
+                                          ),
+                                    label: Text(
+                                      state.singleEmployee
+                                          ? 'Excel по сотруднику'
+                                          : 'Выгрузить в Excel',
+                                    ),
+                                  ),
+                                ),
                               if (state.isPeriod && !state.singleEmployee) ...[
                                 const SizedBox(height: 10),
                                 AppSegmentedControl<AttendanceView>(

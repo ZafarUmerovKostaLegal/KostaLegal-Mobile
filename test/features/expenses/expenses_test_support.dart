@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 import 'package:kosta_legal/core/error/failures.dart';
 import 'package:kosta_legal/features/expenses/domain/entities/expense.dart';
 import 'package:kosta_legal/features/expenses/domain/entities/expense_sections.dart';
+import 'package:kosta_legal/features/expenses/domain/expense_form.dart';
 import 'package:kosta_legal/features/expenses/domain/repositories/expenses_repository.dart';
 
 const draft = Expense(
@@ -12,15 +15,25 @@ const draft = Expense(
   description: 'Travel',
 );
 
+final taxi = ExpenseInput(
+  amount: 25,
+  description: ' taxi ',
+  date: DateTime(2026, 1, 2),
+  expenseType: 'other',
+  isReimbursable: false,
+  paymentMethod: 'transfer',
+  exchangeRate: 12000,
+);
+
 class FakeExpensesRepository implements ExpensesRepository {
   Future<Either<Failure, List<Expense>>> Function(ExpensesListQuery)? onList;
   Future<Either<Failure, Expense>> Function(String)? onDetail;
-  Future<Either<Failure, Expense>> Function(CreateExpenseParams)? onCreate;
+  Future<Either<Failure, Expense>> Function(ExpenseInput)? onCreate;
   Future<Either<Failure, Expense>> Function(String, ExpenseAction, String?)?
   onAction;
 
   final queries = <ExpensesListQuery>[];
-  final creates = <CreateExpenseParams>[];
+  final creates = <ExpenseInput>[];
   final actions = <(String, ExpenseAction, String?)>[];
 
   @override
@@ -35,14 +48,20 @@ class FakeExpensesRepository implements ExpensesRepository {
   Future<Either<Failure, CashLedger>> Function(String?)? onCash;
 
   final countQueries = <ExpensesListQuery>[];
+  Future<Either<Failure, ExpensesListResult>> Function(ExpensesListQuery)?
+  onPage;
 
   @override
   Future<Either<Failure, ExpensesListResult>> listPage(
     ExpensesListQuery query,
   ) async {
-    if (query.limit == 1 && query.status == 'pending_approval') {
+    if (query.limit == 1) {
       countQueries.add(query);
       return const Right(ExpensesListResult(items: [], total: 4));
+    }
+    if (onPage case final page?) {
+      queries.add(query);
+      return page(query);
     }
     final result = await list(query: query);
     return result.map((items) => ExpensesListResult(items: items));
@@ -63,25 +82,22 @@ class FakeExpensesRepository implements ExpensesRepository {
   }
 
   @override
-  Future<Either<Failure, Expense>> create(CreateExpenseParams params) async {
-    creates.add(params);
+  Future<Either<Failure, Expense>> create(ExpenseInput input) async {
+    creates.add(input);
     final create = onCreate;
-    return create == null ? const Right(draft) : await create(params);
+    return create == null ? const Right(draft) : await create(input);
   }
 
-  final updates = <(String, UpdateExpenseParams)>[];
+  final updates = <(String, ExpenseInput)>[];
   final deletes = <String>[];
   Failure? writeFailure;
 
   @override
-  Future<Either<Failure, Expense>> update(
-    String id,
-    UpdateExpenseParams params,
-  ) async {
-    updates.add((id, params));
+  Future<Either<Failure, Expense>> update(String id, ExpenseInput input) async {
+    updates.add((id, input));
     final failure = writeFailure;
     if (failure != null) return Left(failure);
-    return Right(draft.copyWith(description: params.description));
+    return Right(draft.copyWith(description: input.description));
   }
 
   @override
@@ -104,7 +120,8 @@ class FakeExpensesRepository implements ExpensesRepository {
         : await submit(id, action, reason);
   }
 
-  final uploads = <(String, String)>[];
+  final uploads = <(String, String, ExpenseFileKind)>[];
+  Failure? uploadFailure;
   List<ExpenseCategoryOption> categories = const [];
   CbuRates rates = const CbuRates(
     uzsPerUsd: 12000,
@@ -116,11 +133,52 @@ class FakeExpensesRepository implements ExpensesRepository {
     required String id,
     required String filePath,
     required String fileName,
-    String kind = 'payment_document',
+    ExpenseFileKind kind = ExpenseFileKind.document,
   }) async {
-    uploads.add((id, fileName));
+    uploads.add((id, fileName, kind));
+    final failure = uploadFailure;
+    return failure == null ? getById(id) : Left(failure);
+  }
+
+  final removedFiles = <(String, String)>[];
+  Either<Failure, Uint8List> file = Right(Uint8List.fromList('%PDF'.codeUnits));
+  List<ExpensePerson> people = const [];
+  List<ExpenseProjectOption> projectList = const [];
+  ApprovalRouting routing = const ApprovalRouting();
+  final rateDates = <String>[];
+  Failure? ratesFailure;
+
+  @override
+  Future<Either<Failure, Expense>> deleteAttachment(
+    String id,
+    String attachmentId,
+  ) async {
+    removedFiles.add((id, attachmentId));
     return getById(id);
   }
+
+  @override
+  Future<Either<Failure, Uint8List>> attachmentFile(
+    String id,
+    String attachmentId,
+  ) async => file;
+
+  @override
+  Future<Either<Failure, List<ExpensePerson>>> partners() async =>
+      Right(people);
+
+  List<ExpensePerson> staff = const [];
+
+  @override
+  Future<Either<Failure, List<ExpensePerson>>> authors() async => Right(staff);
+
+  @override
+  Future<Either<Failure, List<ExpenseProjectOption>>> projects() async =>
+      Right(projectList);
+
+  @override
+  Future<Either<Failure, ApprovalRouting>> approvalRouting() async =>
+      Right(routing);
 
   @override
   Future<Either<Failure, List<ExpenseCategoryOption>>> projectCategories(
@@ -128,5 +186,9 @@ class FakeExpensesRepository implements ExpensesRepository {
   ) async => Right(categories);
 
   @override
-  Future<Either<Failure, CbuRates>> cbuRates(String date) async => Right(rates);
+  Future<Either<Failure, CbuRates>> cbuRates(String date) async {
+    rateDates.add(date);
+    final failure = ratesFailure;
+    return failure == null ? Right(rates) : Left(failure);
+  }
 }

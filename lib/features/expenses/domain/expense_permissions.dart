@@ -60,6 +60,22 @@ bool isExpenseAuthor(Expense e, ExpenseViewer viewer) =>
 bool isModerationBlockedForOwnExpense(Expense e, ExpenseViewer viewer) =>
     viewer.canModerate && isExpenseAuthor(e, viewer);
 
+String expenseStatusText(Expense e) {
+  final own = isEmployeePersonalFundsPayout(e);
+  return switch (e.status) {
+    ExpenseStatus.approved when own => 'Ожидает компенсацию',
+    ExpenseStatus.approved when e.expenseType != 'partner_expense' =>
+      'Ожидает оплаты',
+    ExpenseStatus.paid when own => 'Возмещено',
+    _ => e.statusLabel,
+  };
+}
+
+String expenseActionText(Expense e, ExpenseAction action) =>
+    action == ExpenseAction.pay && isEmployeePersonalFundsPayout(e)
+    ? 'Возместить'
+    : action.label;
+
 bool canConfirmExpensePayout(Expense e, ExpenseViewer viewer) {
   if (isEmployeePersonalFundsPayout(e)) {
     return viewer.isPaymentConfirmer || viewer.canModerate;
@@ -133,4 +149,42 @@ bool showOwnPendingModerationHint(Expense e, ExpenseViewer viewer) {
   if (e.expenseType == 'partner_expense') return false;
   return e.status == ExpenseStatus.pendingApproval &&
       isModerationBlockedForOwnExpense(e, viewer);
+}
+
+const _receiptUploadStatuses = {
+  ExpenseStatus.pendingApproval,
+  ExpenseStatus.approved,
+  ExpenseStatus.paid,
+  ExpenseStatus.notReimbursable,
+};
+
+const _editableStatuses = {ExpenseStatus.draft, ExpenseStatus.revisionRequired};
+
+const _documentStatuses = {
+  ..._editableStatuses,
+  ExpenseStatus.pendingApproval,
+  ExpenseStatus.approved,
+  ExpenseStatus.paid,
+};
+
+bool canUploadExpenseReceipt(Expense e, ExpenseViewer viewer) =>
+    _receiptUploadStatuses.contains(e.status) &&
+    (viewer.canModerate || isExpenseAuthor(e, viewer));
+
+bool canDeleteExpenseFile(
+  Expense e,
+  ExpenseAttachment file,
+  ExpenseViewer viewer,
+) {
+  if (canAccessAdminOnlyModules(viewer.role)) return true;
+  final document = file.kind == ExpenseFileKind.document;
+  if (isExpenseAuthor(e, viewer)) {
+    return document
+        ? _documentStatuses.contains(e.status)
+        : _editableStatuses.contains(e.status) ||
+              _receiptUploadStatuses.contains(e.status);
+  }
+  return viewer.canModerate &&
+      file.kind == ExpenseFileKind.receipt &&
+      _receiptUploadStatuses.contains(e.status);
 }

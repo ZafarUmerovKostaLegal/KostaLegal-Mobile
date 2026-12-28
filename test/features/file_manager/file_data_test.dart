@@ -302,7 +302,12 @@ void main() {
         encrypted: false,
       ));
       expect(entry.name, 'б.txt');
-      await contents.attachment(doc, (index: 0, name: 'x', size: 1));
+      await contents.attachment(doc, (
+        index: 0,
+        name: 'x',
+        size: 1,
+        saved: null,
+      ));
       expect(requests.map(target), [
         'GET /api/v1/files/documents/d/content?version=3&inline=true',
         'GET /api/v1/legal-hub/drive/files/f?inline=true',

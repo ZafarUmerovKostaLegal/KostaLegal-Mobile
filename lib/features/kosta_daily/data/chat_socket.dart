@@ -66,6 +66,14 @@ class ChatWsMembersEvent extends ChatWsEvent {
   final int roomId;
 }
 
+class ChatWsKeysEvent extends ChatWsEvent {
+  const ChatWsKeysEvent();
+}
+
+class ChatWsDeviceEvent extends ChatWsEvent {
+  const ChatWsDeviceEvent();
+}
+
 class ChatWsError extends ChatWsEvent {
   const ChatWsError(this.message);
   final String message;

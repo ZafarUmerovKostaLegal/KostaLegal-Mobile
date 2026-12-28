@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../domain/entities/ticket.dart';
 import '../../domain/entities/ticket_write.dart';
+import '../../domain/repositories/tickets_live.dart';
 import '../../domain/repositories/tickets_repository.dart';
 import '../../domain/use_cases/ticket_workflows.dart';
 import '../../domain/utils/ticket_rules.dart';
@@ -93,6 +94,10 @@ class _CreateRequested extends TicketsListCreateSubmitted {
       );
 
   final Completer<String> result;
+}
+
+class _ListSynced extends TicketsListEvent {
+  const _ListSynced();
 }
 
 abstract class TicketsListState extends Equatable {
@@ -295,10 +300,13 @@ class TicketsListFailure extends TicketsListState {
 }
 
 class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
-  TicketsListBloc({required TicketsRepository repository})
-    : _queries = TicketQueries(repository),
-      _writes = TicketWrites(repository),
-      super(const TicketsListInitial()) {
+  TicketsListBloc({
+    required TicketsRepository repository,
+    TicketsLive? live,
+    Duration syncDelay = const Duration(milliseconds: 120),
+  }) : _queries = TicketQueries(repository),
+       _writes = TicketWrites(repository),
+       super(const TicketsListInitial()) {
     on<TicketsListStarted>(_onStarted);
     on<TicketsListRefreshed>(_onRefreshed);
     on<TicketsListStatusFilterChanged>(_onStatusFilter);
@@ -306,6 +314,50 @@ class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
     on<TicketsListFiltersCleared>(_onFiltersCleared);
     on<TicketsListSearchChanged>(_onSearch);
     on<TicketsListCreateSubmitted>(_onCreate);
+    on<_ListSynced>(_onSynced);
+    _events = live?.events.listen((_) {
+      _sync?.cancel();
+      _sync = Timer(syncDelay, () {
+        if (!isClosed) add(const _ListSynced());
+      });
+    });
+  }
+
+  StreamSubscription<Object?>? _events;
+  Timer? _sync;
+  int _syncRevision = 0;
+
+  @override
+  Future<void> close() async {
+    _sync?.cancel();
+    await _events?.cancel();
+    return super.close();
+  }
+
+  Future<void> _onSynced(
+    _ListSynced event,
+    Emitter<TicketsListState> emit,
+  ) async {
+    if (state is! TicketsListReady) return;
+    final revision = _listingRevision;
+    final sync = ++_syncRevision;
+    try {
+      final listing = await _queries.listing();
+      final latest = state;
+      if (latest is! TicketsListReady ||
+          revision != _listingRevision ||
+          sync != _syncRevision) {
+        return;
+      }
+      emit(
+        latest.copyWith(
+          tickets: listing.tickets,
+          displayNames: {...latest.displayNames, ...listing.displayNames},
+        ),
+      );
+    } catch (_) {
+      return;
+    }
   }
 
   final TicketQueries _queries;

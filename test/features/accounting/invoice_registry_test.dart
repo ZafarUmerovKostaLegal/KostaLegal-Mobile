@@ -55,6 +55,58 @@ const _keys = ['seqNo', 'billedTo', 'details', 'clientNumber'];
 List<String> _ids(List<RegistryRow> rows) => [for (final r in rows) r['id']!];
 
 void main() {
+  group('несколько партнёров в счёте', () {
+    test('сумма делится до цента', () {
+      expect(
+        splitRegistryMoney({
+          'partner': 'AAA, NFH, VBG',
+        }, '100').map((part) => (part.partner, part.amount)),
+        [('AAA', 33.34), ('NFH', 33.33), ('VBG', 33.33)],
+      );
+      expect(
+        splitRegistryMoney({
+          'partner': 'AAA, NFH',
+          'partnerShares': 'AAA=0.7;NFH=0.3',
+        }, '1,000.00').map((part) => part.amount),
+        [700, 300],
+      );
+      expect(splitRegistryMoney({'partner': 'AAA'}, '100'), isEmpty);
+      expect(splitRegistryMoney({'partner': 'AAA, NFH'}, ''), isEmpty);
+    });
+
+    test('фильтр и список партнёров видят каждого', () {
+      final rows = [
+        {'partner': 'AAA, NFH'},
+        {'partner': 'nfh'},
+        {'partner': 'MAD'},
+      ];
+      expect(registryPartnerOptions(rows), ['AAA', 'MAD', 'NFH']);
+      expect(
+        filterRegistryRows(
+          rows,
+          const RegistryFilter(partners: {'NFH'}),
+          const [],
+        ),
+        hasLength(2),
+      );
+    });
+  });
+
+  test('сумма счёта, старый PDF и коды системного листа', () {
+    expect(registryAmountChange({'amount': '10'}, '0').problem, isNotNull);
+    expect(registryAmountChange({'amount': '10'}, '1 250,505').to, 1250505);
+    expect(registryAmountChange({'amount': '10'}, '1 250.505').to, 1250.51);
+    expect(registryStalePdf({'amount': '2', 'pdfAmount': ''}), isEmpty);
+    expect(
+      registryStalePdf({'amount': '2', 'pdfAmount': '1'}),
+      contains('в нём сумма 1'),
+    );
+    expect(
+      normalizeRegistryRow({'partner': 'VBG'}, system: true)['partner'],
+      'VBG',
+    );
+  });
+
   group('years and columns', () {
     test('labels and sheet names follow the web registry', () {
       expect(registryYearLabel(registrySystemYear), '2026 (система)');
@@ -119,6 +171,7 @@ void main() {
     });
 
     test('partner aliases map to canonical codes', () {
+      expect(registryPartnerCodes('AAA, NFH;aaa'), ['AAA', 'NFH']);
       expect(registryPartnerCode('aa'), 'AAA');
       expect(registryPartnerCode(' VBG '), 'VGB');
       expect(registryPartnerCode('SHY'), 'SHMYU');

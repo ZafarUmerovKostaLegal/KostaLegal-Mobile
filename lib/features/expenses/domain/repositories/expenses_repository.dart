@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/failures.dart';
 import '../entities/expense.dart';
 import '../entities/expense_sections.dart';
+import '../expense_form.dart';
 
 abstract class ExpensesRepository {
   Future<Either<Failure, List<Expense>>> list({
@@ -15,12 +18,9 @@ abstract class ExpensesRepository {
 
   Future<Either<Failure, Expense>> getById(String id);
 
-  Future<Either<Failure, Expense>> create(CreateExpenseParams params);
+  Future<Either<Failure, Expense>> create(ExpenseInput input);
 
-  Future<Either<Failure, Expense>> update(
-    String id,
-    UpdateExpenseParams params,
-  );
+  Future<Either<Failure, Expense>> update(String id, ExpenseInput input);
 
   Future<Either<Failure, void>> delete(String id);
 
@@ -34,8 +34,26 @@ abstract class ExpensesRepository {
     required String id,
     required String filePath,
     required String fileName,
-    String kind = 'payment_document',
+    ExpenseFileKind kind = ExpenseFileKind.document,
   });
+
+  Future<Either<Failure, Expense>> deleteAttachment(
+    String id,
+    String attachmentId,
+  );
+
+  Future<Either<Failure, Uint8List>> attachmentFile(
+    String id,
+    String attachmentId,
+  );
+
+  Future<Either<Failure, List<ExpensePerson>>> partners();
+
+  Future<Either<Failure, List<ExpensePerson>>> authors();
+
+  Future<Either<Failure, List<ExpenseProjectOption>>> projects();
+
+  Future<Either<Failure, ApprovalRouting>> approvalRouting();
 
   Future<Either<Failure, List<ExpenseCategoryOption>>> projectCategories(
     String projectId,

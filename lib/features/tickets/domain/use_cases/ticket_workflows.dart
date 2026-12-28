@@ -1,4 +1,6 @@
+import '../../../../core/error/parallel.dart';
 import '../entities/ticket.dart';
+import '../entities/ticket_partner.dart';
 import '../entities/ticket_write.dart';
 import '../repositories/tickets_repository.dart';
 import '../utils/ticket_rules.dart';
@@ -30,13 +32,13 @@ class TicketQueries {
   }
 
   Future<TicketDetails> details(String uuid) async {
-    final (ticket, comments) = await (
-      _repository.getTicket(uuid),
-      _repository.getComments(uuid),
-    ).wait;
+    final (ticket, comments) = await unwrapParallel(
+      (_repository.getTicket(uuid), _repository.getComments(uuid)).wait,
+    );
     final names = await _repository.resolveDisplayNames(
       {
         ticket.createdByUserId,
+        ?ticket.partnerUserId,
         ...comments.map((comment) => comment.userId),
       }.toList(),
     );
@@ -107,6 +109,29 @@ class TicketWrites {
     );
     if (input.isEmpty) return null;
     return _repository.updateTicket(uuid, input);
+  }
+}
+
+class TicketApprovals {
+  const TicketApprovals(this._repository);
+
+  final TicketsRepository _repository;
+
+  Future<List<TicketPartner>> partners() async =>
+      [...await _repository.getPartners()]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  Future<Ticket> submit(String uuid, int partnerId) =>
+      _repository.submitForApproval(uuid, partnerId);
+
+  Future<Ticket> approve(String uuid) => _repository.approve(uuid);
+
+  Future<Ticket> reject(String uuid, String comment) async {
+    final text = comment.trim();
+    if (text.isEmpty) {
+      throw const TicketValidationException('Укажите причину отказа');
+    }
+    return _repository.reject(uuid, text);
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/error/exceptions.dart';
 import '../../../core/network/api_client.dart';
+import '../domain/hub_layout.dart';
 import '../domain/hub_logic.dart';
 import '../domain/hub_models.dart';
 import '../domain/hub_repository.dart';
@@ -53,8 +54,69 @@ class HubRepositoryImpl implements HubRepository {
   }
 
   @override
-  Future<List<HubColumn>> columns() async =>
-      parseHubColumns(await _json(_api.get('$_base/board')), hubColumns);
+  Future<HubBoard> board() async {
+    final raw = await _json(_api.get('$_base/board'));
+    return (
+      columns: parseHubColumns(raw, hubColumns),
+      layout: parseHubLayout(hubMap(raw)['folders']),
+    );
+  }
+
+  Future<Map<Object?, Object?>> _boardPart(String name) async =>
+      hubMap(hubMap(await _json(_api.get('$_base/board')))[name]);
+
+  @override
+  Future<HubLayout> saveLayout(HubLayout layout) async {
+    final saved = await _boardPart('folders');
+    final known = {
+      for (final row in hubRows(saved['folders']).reversed.map(hubMap))
+        row['id']: row,
+    };
+    return parseHubLayout(
+      await _json(
+        _api.put(
+          '$_base/board/folders',
+          body: {
+            'hideLocked': saved['hideLocked'] == true,
+            'sidebarOrder': hubRows(saved['sidebarOrder']),
+            'archivedClients': hubRows(saved['archivedClients']),
+            'archivedProjects': layout.archived.toList(),
+            'folders': [
+              for (final folder in layout.folders)
+                {
+                  'id': folder.id,
+                  'name': folder.name,
+                  'color': folder.color.name,
+                  'projectIds': folder.projectIds,
+                  'collapsed': folder.collapsed,
+                  'clientOrder': hubRows(known[folder.id]?['clientOrder']),
+                },
+            ],
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<List<HubColumn>> saveColumns(List<HubColumn> columns) async {
+    final saved = await _boardPart('columns');
+    final result = await _json(
+      _api.put(
+        '$_base/board/columns',
+        body: {
+          'custom': [
+            for (final column in columns)
+              if (isHubCustomColumn(column))
+                {'id': column.id, 'title': column.label},
+          ],
+          'order': [for (final column in columns) column.id],
+          'collapsed': hubRows(saved['collapsed']),
+        },
+      ),
+    );
+    return parseHubColumns({'columns': result}, hubColumns);
+  }
 
   @override
   Future<List<HubTeam>> teams() async =>
@@ -229,6 +291,24 @@ class HubRepositoryImpl implements HubRepository {
   Future<HubContent> download(String id, HubFile file) async {
     final response = await _api.getBinary(_file(id, file.id), timeout: _slow);
     return (name: file.name, bytes: response.bodyBytes);
+  }
+
+  @override
+  Future<HubArchive> archive(String id, HubFile file) async => parseHubArchive(
+    await _json(_api.get('${_file(id, file.id)}/archive', timeout: _slow)),
+  );
+
+  @override
+  Future<HubContent> archiveEntry(
+    String id,
+    HubFile file,
+    HubArchiveEntry entry,
+  ) async {
+    final response = await _api.getBinary(
+      '${_file(id, file.id)}/archive/${entry.index}',
+      timeout: _slow,
+    );
+    return (name: entry.name, bytes: response.bodyBytes);
   }
 
   @override

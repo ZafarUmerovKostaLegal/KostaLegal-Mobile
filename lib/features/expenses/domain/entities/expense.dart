@@ -95,35 +95,39 @@ enum ExpenseAction {
   String get reasonField => this == reject ? 'reason' : 'comment';
 }
 
-class CreateExpenseParams extends Equatable {
-  const CreateExpenseParams({
+class ExpenseInput extends Equatable {
+  const ExpenseInput({
     required this.amount,
     required this.description,
     required this.date,
-    this.currency = 'UZS',
-    this.expenseType = 'other',
-    this.isReimbursable = true,
-    this.paymentMethod = 'cash',
-    this.exchangeRate = 1,
+    required this.expenseType,
+    required this.isReimbursable,
+    required this.paymentMethod,
+    required this.exchangeRate,
+    this.expenseSubtype,
+    this.partnerUserId,
     this.reimbursementCardNumber,
     this.projectId,
     this.expenseCategoryId,
     this.vendor,
+    this.businessPurpose,
     this.comment,
   });
 
   final double amount;
   final String description;
   final DateTime date;
-  final String currency;
   final String expenseType;
   final bool isReimbursable;
   final String paymentMethod;
   final double exchangeRate;
+  final String? expenseSubtype;
+  final int? partnerUserId;
   final String? reimbursementCardNumber;
   final String? projectId;
   final String? expenseCategoryId;
   final String? vendor;
+  final String? businessPurpose;
   final String? comment;
 
   @override
@@ -131,34 +135,99 @@ class CreateExpenseParams extends Equatable {
     amount,
     description,
     date,
-    currency,
     expenseType,
     isReimbursable,
     paymentMethod,
     exchangeRate,
+    expenseSubtype,
+    partnerUserId,
     reimbursementCardNumber,
     projectId,
     expenseCategoryId,
     vendor,
+    businessPurpose,
     comment,
   ];
 }
 
-class UpdateExpenseParams extends Equatable {
-  const UpdateExpenseParams({
-    required this.amount,
-    required this.description,
-    required this.date,
-    this.comment = '',
+enum ExpenseFileKind {
+  document('payment_document', 'Документ для оплаты'),
+  receipt('payment_receipt', 'Квитанция об оплате'),
+  legacy('', 'Вложение');
+
+  const ExpenseFileKind(this.apiValue, this.label);
+
+  final String apiValue;
+  final String label;
+
+  static ExpenseFileKind fromApi(String? value) => values.firstWhere(
+    (kind) => kind.apiValue == (value ?? '').trim(),
+    orElse: () => legacy,
+  );
+}
+
+class ExpenseAttachment extends Equatable {
+  const ExpenseAttachment({
+    required this.id,
+    required this.name,
+    this.size = 0,
+    this.kind = ExpenseFileKind.legacy,
+    this.uploadedAt,
   });
 
-  final double amount;
-  final String description;
-  final DateTime? date;
-  final String comment;
+  final String id;
+  final String name;
+  final int size;
+  final ExpenseFileKind kind;
+  final DateTime? uploadedAt;
 
   @override
-  List<Object?> get props => [amount, description, date, comment];
+  List<Object?> get props => [id, name, size, kind, uploadedAt];
+}
+
+class ExpenseStatusChange extends Equatable {
+  const ExpenseStatusChange({
+    required this.status,
+    required this.userId,
+    this.comment,
+    this.at,
+  });
+
+  final ExpenseStatus status;
+  final int userId;
+  final String? comment;
+  final DateTime? at;
+
+  @override
+  List<Object?> get props => [status, userId, comment, at];
+}
+
+class ExpensePerson extends Equatable {
+  const ExpensePerson({required this.id, required this.name, this.email});
+
+  final int id;
+  final String name;
+  final String? email;
+
+  @override
+  List<Object?> get props => [id, name, email];
+}
+
+class ExpenseProjectOption extends Equatable {
+  const ExpenseProjectOption({
+    required this.id,
+    required this.name,
+    required this.client,
+    this.code,
+  });
+
+  final String id;
+  final String name;
+  final String client;
+  final String? code;
+
+  @override
+  List<Object?> get props => [id, name, client, code];
 }
 
 class ExpensesListQuery extends Equatable {
@@ -178,6 +247,10 @@ class ExpensesListQuery extends Equatable {
     this.isReimbursable,
     this.sortBy,
     this.sortOrder,
+    this.authorUserId,
+    this.partnerUserId,
+    this.awaitingReimbursement = false,
+    this.awaitingPayment = false,
   });
 
   final String? status;
@@ -196,6 +269,10 @@ class ExpensesListQuery extends Equatable {
   final bool? isReimbursable;
   final String? sortBy;
   final String? sortOrder;
+  final int? authorUserId;
+  final int? partnerUserId;
+  final bool awaitingReimbursement;
+  final bool awaitingPayment;
 
   ExpensesListQuery page({required int skip, required int limit}) =>
       ExpensesListQuery(
@@ -214,6 +291,10 @@ class ExpensesListQuery extends Equatable {
         isReimbursable: isReimbursable,
         sortBy: sortBy,
         sortOrder: sortOrder,
+        authorUserId: authorUserId,
+        partnerUserId: partnerUserId,
+        awaitingReimbursement: awaitingReimbursement,
+        awaitingPayment: awaitingPayment,
       );
 
   @override
@@ -233,6 +314,10 @@ class ExpensesListQuery extends Equatable {
     isReimbursable,
     sortBy,
     sortOrder,
+    authorUserId,
+    partnerUserId,
+    awaitingReimbursement,
+    awaitingPayment,
   ];
 }
 
@@ -265,6 +350,13 @@ class Expense extends Equatable {
     this.partnerUserId,
     this.businessPurpose,
     this.createdAt,
+    this.reimbursementCardNumber,
+    this.attachments = const [],
+    this.history = const [],
+    this.approvedBy,
+    this.approvedAt,
+    this.paidBy,
+    this.paidAt,
   });
 
   final String id;
@@ -294,6 +386,13 @@ class Expense extends Equatable {
   final int? partnerUserId;
   final String? businessPurpose;
   final DateTime? createdAt;
+  final String? reimbursementCardNumber;
+  final List<ExpenseAttachment> attachments;
+  final List<ExpenseStatusChange> history;
+  final ExpensePerson? approvedBy;
+  final DateTime? approvedAt;
+  final ExpensePerson? paidBy;
+  final DateTime? paidAt;
 
   String get statusLabel => status.label;
 
@@ -351,6 +450,13 @@ class Expense extends Equatable {
       partnerUserId: partnerUserId,
       businessPurpose: businessPurpose,
       createdAt: createdAt,
+      reimbursementCardNumber: reimbursementCardNumber,
+      attachments: attachments,
+      history: history,
+      approvedBy: approvedBy,
+      approvedAt: approvedAt,
+      paidBy: paidBy,
+      paidAt: paidAt,
     );
   }
 
@@ -383,6 +489,13 @@ class Expense extends Equatable {
     partnerUserId,
     businessPurpose,
     createdAt,
+    reimbursementCardNumber,
+    attachments,
+    history,
+    approvedBy,
+    approvedAt,
+    paidBy,
+    paidAt,
   ];
 }
 

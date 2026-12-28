@@ -14,6 +14,7 @@ import '../../domain/hub_models.dart';
 import '../../domain/hub_repository.dart';
 import '../bloc/hub_task_cubit.dart';
 import '../hub_ui.dart';
+import '../pages/hub_archive_page.dart';
 import 'hub_task_sections.dart';
 
 enum _Tab {
@@ -407,6 +408,19 @@ class _HubTaskSheetState extends State<HubTaskSheet> {
   }
 
   Future<void> _open(HubFile file) async {
+    if (isHubArchive(file.name)) {
+      await Navigator.of(context, rootNavigator: true).push<void>(
+        MaterialPageRoute(
+          builder: (_) => HubArchivePage(
+            repository: widget.repository,
+            device: widget.device,
+            taskId: _task.id,
+            file: file,
+          ),
+        ),
+      );
+      return;
+    }
     final content = await _content(file);
     if (content == null || !mounted) return;
     await Navigator.of(context, rootNavigator: true).push<void>(

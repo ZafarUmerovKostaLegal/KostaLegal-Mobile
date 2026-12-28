@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/features/vacation/data/vacation_parsers.dart';
 import 'package:kosta_legal/features/vacation/domain/entities/vacation_models.dart';
+import 'package:kosta_legal/features/vacation/domain/utils/vacation_access.dart';
 import 'package:kosta_legal/features/vacation/domain/utils/vacation_logic.dart';
 
 import 'vacation_test_support.dart';

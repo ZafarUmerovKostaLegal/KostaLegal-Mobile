@@ -1,3 +1,4 @@
+import '../../../core/auth/hidden_accounts.dart';
 import '../domain/contacts_models.dart';
 
 Iterable<Map<Object?, Object?>> _maps(Object? json) =>
@@ -20,7 +21,11 @@ List<Colleague> parseColleagues(Object? json) => [
   for (final m in _maps(json is Map ? json['items'] : json))
     if (_id(m['id']) case final id?)
       if (!_flag(m, 'isBlocked', 'is_blocked') &&
-          !_flag(m, 'isArchived', 'is_archived'))
+          !_flag(m, 'isArchived', 'is_archived') &&
+          !isHiddenSystemUser(
+            email: _text(m['email']),
+            name: _text(_any(m, 'displayName', 'display_name')),
+          ))
         Colleague(
           id: id,
           name: _text(_any(m, 'displayName', 'display_name')),

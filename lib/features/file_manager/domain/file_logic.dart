@@ -277,6 +277,7 @@ DocRights docRights(
 List<FilesClient> visibleClients(
   FilesDirectory directory, {
   required bool mine,
+  bool favorites = false,
   String query = '',
 }) {
   final text = query.trim();
@@ -284,6 +285,7 @@ List<FilesClient> visibleClients(
       matter.level != FileLevel.none &&
       matter.level != FileLevel.deny &&
       (!mine || matter.mine) &&
+      (!favorites || matter.favorite || client.favorite) &&
       (text.isEmpty ||
           fileMatches('${client.name} ${matter.name} ${matter.code}', text));
   final clients = <FilesClient>[];
@@ -294,6 +296,7 @@ List<FilesClient> visibleClients(
     ];
     if (matters.isEmpty) continue;
     matters.sort((a, b) {
+      if (a.favorite != b.favorite) return a.favorite ? -1 : 1;
       if (a.closed != b.closed) return a.closed ? 1 : -1;
       return compareFileNames(a.name, b.name);
     });
@@ -302,11 +305,13 @@ List<FilesClient> visibleClients(
         id: client.id,
         name: client.name,
         archived: client.archived,
+        favorite: client.favorite,
         matters: matters,
       ),
     );
   }
   return clients..sort((a, b) {
+    if (a.favorite != b.favorite) return a.favorite ? -1 : 1;
     if (a.archived != b.archived) return a.archived ? 1 : -1;
     return compareFileNames(a.name, b.name);
   });

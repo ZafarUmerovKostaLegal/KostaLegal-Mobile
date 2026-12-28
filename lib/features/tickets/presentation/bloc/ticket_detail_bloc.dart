@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/auth/org_roles.dart';
 import '../../domain/entities/ticket.dart';
+import '../../domain/entities/ticket_partner.dart';
 import '../../domain/entities/ticket_write.dart';
+import '../../domain/repositories/tickets_live.dart';
 import '../../domain/repositories/tickets_repository.dart';
 import '../../domain/use_cases/ticket_workflows.dart';
+import '../../domain/utils/ticket_rules.dart';
 
 abstract class TicketDetailEvent extends Equatable {
   const TicketDetailEvent();
@@ -33,7 +37,12 @@ class TicketDetailStarted extends TicketDetailEvent {
 }
 
 class TicketDetailRefreshed extends TicketDetailEvent {
-  const TicketDetailRefreshed();
+  const TicketDetailRefreshed({this.silent = false});
+
+  final bool silent;
+
+  @override
+  List<Object?> get props => [silent];
 }
 
 class TicketDetailStatusChanged extends TicketDetailEvent {
@@ -100,6 +109,13 @@ class _EditRequested extends TicketDetailUpdated {
   final Completer<void> result;
 }
 
+class _DecisionRequested extends TicketDetailEvent {
+  const _DecisionRequested(this.send, this.result);
+
+  final Future<Ticket> Function(String uuid) send;
+  final Completer<void> result;
+}
+
 abstract class TicketDetailState extends Equatable {
   const TicketDetailState();
   @override
@@ -129,6 +145,7 @@ class TicketDetailReady extends TicketDetailState {
     this.saving = false,
     this.sendingComment = false,
     this.savedFlash = false,
+    this.deciding = false,
     this.errorMessage,
   });
 
@@ -145,6 +162,7 @@ class TicketDetailReady extends TicketDetailState {
   final bool saving;
   final bool sendingComment;
   final bool savedFlash;
+  final bool deciding;
   final String? errorMessage;
 
   bool get canManage => canManageTicket(
@@ -153,6 +171,8 @@ class TicketDetailReady extends TicketDetailState {
     currentUserId: meId,
     ticketAuthorId: ticket.createdByUserId,
   );
+
+  bool get canDecide => canDecideTicket(ticket, meId);
 
   String labelFor(int userId) {
     if (userId == meId) return 'Вы';
@@ -169,6 +189,7 @@ class TicketDetailReady extends TicketDetailState {
     bool? saving,
     bool? sendingComment,
     bool? savedFlash,
+    bool? deciding,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -186,6 +207,7 @@ class TicketDetailReady extends TicketDetailState {
       saving: saving ?? this.saving,
       sendingComment: sendingComment ?? this.sendingComment,
       savedFlash: savedFlash ?? this.savedFlash,
+      deciding: deciding ?? this.deciding,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -204,6 +226,7 @@ class TicketDetailReady extends TicketDetailState {
     saving,
     sendingComment,
     savedFlash,
+    deciding,
     errorMessage,
   ];
 }
@@ -216,21 +239,40 @@ class TicketDetailFailure extends TicketDetailState {
 }
 
 class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
-  TicketDetailBloc({required TicketsRepository repository})
-    : _repository = repository,
-      _queries = TicketQueries(repository),
-      _writes = TicketWrites(repository),
-      super(const TicketDetailInitial()) {
+  TicketDetailBloc({
+    required TicketsRepository repository,
+    TicketsLive? live,
+    this.syncDelay = const Duration(milliseconds: 120),
+  }) : _repository = repository,
+       _queries = TicketQueries(repository),
+       _writes = TicketWrites(repository),
+       _approvals = TicketApprovals(repository),
+       super(const TicketDetailInitial()) {
     on<TicketDetailStarted>(_onStarted);
     on<TicketDetailRefreshed>(_onRefreshed);
     on<TicketDetailStatusChanged>(_onStatusChanged);
     on<TicketDetailUpdated>(_onUpdated);
     on<TicketDetailCommentSubmitted>(_onComment);
+    on<_DecisionRequested>(_onDecision);
+    _events = live?.events.listen((event) {
+      final current = state;
+      if (current is! TicketDetailReady || !event.touches(current.uuid)) {
+        return;
+      }
+      _sync?.cancel();
+      _sync = Timer(syncDelay, () {
+        if (!isClosed) add(const TicketDetailRefreshed(silent: true));
+      });
+    });
   }
 
   final TicketsRepository _repository;
   final TicketQueries _queries;
   final TicketWrites _writes;
+  final TicketApprovals _approvals;
+  final Duration syncDelay;
+  StreamSubscription<Object?>? _events;
+  Timer? _sync;
   int _session = 0;
   int _dataRevision = 0;
 
@@ -238,6 +280,31 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
     final result = Completer<void>();
     add(_EditRequested(draft, result));
     return result.future;
+  }
+
+  Future<List<TicketPartner>> partners() => _approvals.partners();
+
+  Future<Uint8List> attachment(String path) => _repository.attachment(path);
+
+  Future<void> submitForApproval(int partnerId) =>
+      _decide((uuid) => _approvals.submit(uuid, partnerId));
+
+  Future<void> approve() => _decide(_approvals.approve);
+
+  Future<void> reject(String comment) =>
+      _decide((uuid) => _approvals.reject(uuid, comment));
+
+  Future<void> _decide(Future<Ticket> Function(String uuid) send) {
+    final result = Completer<void>();
+    add(_DecisionRequested(send, result));
+    return result.future;
+  }
+
+  @override
+  Future<void> close() async {
+    _sync?.cancel();
+    await _events?.cancel();
+    return super.close();
   }
 
   TicketDetailReady? _readyFor(int session) {
@@ -295,7 +362,7 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
       );
     } catch (e) {
       final latest = _readyFor(session);
-      if (latest != null && revision == _dataRevision) {
+      if (!event.silent && latest != null && revision == _dataRevision) {
         emit(latest.copyWith(errorMessage: '$e'));
       }
     }
@@ -329,6 +396,48 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
       if (latest != null) {
         emit(latest.copyWith(updatingStatus: false, errorMessage: '$e'));
       }
+    }
+  }
+
+  Future<void> _onDecision(
+    _DecisionRequested event,
+    Emitter<TicketDetailState> emit,
+  ) async {
+    final current = state;
+    if (current is! TicketDetailReady ||
+        current.deciding ||
+        current.updatingStatus ||
+        current.saving) {
+      event.result.completeError(StateError('Действие уже выполняется'));
+      return;
+    }
+    final session = _session;
+    emit(current.copyWith(deciding: true, clearError: true));
+    try {
+      final updated = await event.send(current.uuid);
+      Map<int, String> names = const {};
+      if (updated.partnerUserId case final partner?
+          when !current.displayNames.containsKey(partner)) {
+        try {
+          names = await _repository.resolveDisplayNames([partner]);
+        } catch (_) {}
+      }
+      final latest = _readyFor(session);
+      if (latest != null) {
+        _dataRevision++;
+        emit(
+          latest.copyWith(
+            ticket: updated,
+            displayNames: {...latest.displayNames, ...names},
+            deciding: false,
+          ),
+        );
+      }
+      event.result.complete();
+    } catch (e) {
+      final latest = _readyFor(session);
+      if (latest != null) emit(latest.copyWith(deciding: false));
+      event.result.completeError(e);
     }
   }
 

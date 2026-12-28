@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'app_notification.dart';
 
 abstract interface class NotificationsRepository {
@@ -7,6 +9,8 @@ abstract interface class NotificationsRepository {
     required String title,
     required String description,
   });
+
+  Future<Uint8List> photo(String path);
 
   Future<void> archive(String uuid);
 

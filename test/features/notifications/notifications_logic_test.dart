@@ -40,12 +40,16 @@ void main() {
     );
     expect(
       notificationTarget(item('expense_payment_confirmation', 'Подтвердите')),
-      AppRoutes.expenses,
+      AppRoutes.expensesPayouts,
     );
-    expect(notificationTarget(item('todo_board_invited')), AppRoutes.todo);
+    expect(
+      notificationTarget(item('todo_board_invited')),
+      AppRoutes.todoInvites,
+    );
+    expect(notificationTarget(item('todo_card_assigned')), AppRoutes.todo);
     expect(
       notificationTarget(item('vacation_new')),
-      AppRoutes.vacationSchedule,
+      AppRoutes.vacationTab('inbox'),
     );
     expect(
       notificationTarget(item('invoice_issued')),
@@ -54,7 +58,19 @@ void main() {
     expect(notificationTarget(item('general')), isNull);
     expect(
       notificationTarget(item('correspondence_review')),
-      AppRoutes.correspondence,
+      AppRoutes.correspondenceAttention(outgoing: true),
+    );
+    expect(
+      notificationTarget(item('correspondence_incoming')),
+      AppRoutes.correspondenceAttention(),
+    );
+    expect(
+      notificationTarget(item('correspondence_rejected')),
+      '/correspondence?direction=outgoing',
+    );
+    expect(
+      notificationTarget(item('report_for_review')),
+      AppRoutes.timeTrackingReviews,
     );
   });
 

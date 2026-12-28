@@ -19,7 +19,10 @@ class Composer extends StatefulWidget {
     required this.onPickImages,
     required this.onPickFiles,
     required this.onSticker,
-    required this.onVoice,
+    required this.onGif,
+    required this.onPoll,
+    this.onChecklist,
+    this.recentStickers = const [],
     this.replyTo,
     this.replyAuthor,
     this.onCancelReply,
@@ -27,11 +30,14 @@ class Composer extends StatefulWidget {
     this.maxWidth = double.infinity,
   });
 
-  final ValueChanged<String> onSend;
-  final VoidCallback onPickImages;
-  final VoidCallback onPickFiles;
+  final Future<bool> Function(String text) onSend;
+  final Future<bool> Function(String caption) onPickImages;
+  final Future<bool> Function(String caption) onPickFiles;
   final ValueChanged<String> onSticker;
-  final VoidCallback onVoice;
+  final ValueChanged<String> onGif;
+  final VoidCallback onPoll;
+  final VoidCallback? onChecklist;
+  final List<String> recentStickers;
   final Message? replyTo;
   final String? replyAuthor;
   final VoidCallback? onCancelReply;
@@ -95,12 +101,23 @@ class _ComposerState extends State<Composer> {
     return KeyEventResult.handled;
   }
 
-  void _send() {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    widget.onSend(text);
     _controller.clear();
     if (Adaptive.isDesktop) _focus.requestFocus();
+    final sent = await widget.onSend(text);
+    if (sent || !mounted || _controller.text.isNotEmpty) return;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  Future<void> _sendFiles(Future<bool> Function(String caption) pick) async {
+    final caption = _controller.text;
+    final sent = await pick(caption.trim());
+    if (sent && mounted && _controller.text == caption) _controller.clear();
   }
 
   void _insert(String emoji) {
@@ -126,14 +143,26 @@ class _ComposerState extends State<Composer> {
     final result = await showActionsMenu(
       context,
       position: position,
-      actions: const [
-        MenuAction('image', 'Фото или изображение', Icons.image_outlined),
-        MenuAction('file', 'Файл', Icons.description_outlined),
+      title: 'Прикрепить',
+      actions: [
+        const MenuAction('image', 'Фото или изображение', Icons.image_outlined),
+        const MenuAction('file', 'Файл', Icons.description_outlined),
+        const MenuAction('poll', 'Опрос или викторина', Icons.poll_outlined),
+        if (widget.onChecklist != null)
+          const MenuAction('checklist', 'Чеклист', Icons.checklist_rounded),
       ],
     );
     if (!mounted) return;
-    if (result == 'image') widget.onPickImages();
-    if (result == 'file') widget.onPickFiles();
+    switch (result) {
+      case 'image':
+        await _sendFiles(widget.onPickImages);
+      case 'file':
+        await _sendFiles(widget.onPickFiles);
+      case 'poll':
+        widget.onPoll();
+      case 'checklist':
+        widget.onChecklist?.call();
+    }
   }
 
   Widget _glass(BuildContext context) {
@@ -213,7 +242,7 @@ class _ComposerState extends State<Composer> {
                                 SizedBox.square(
                                   dimension: 46,
                                   child: IconButton(
-                                    tooltip: 'Эмодзи и стикеры',
+                                    tooltip: 'Эмодзи, стикеры и GIF',
                                     icon: AppIcon(
                                       _panelOpen
                                           ? Icons.keyboard_outlined
@@ -238,21 +267,12 @@ class _ComposerState extends State<Composer> {
                         width: 46,
                         height: 46,
                         color: _hasText ? scheme.primary : null,
-                        child: _hasText
-                            ? IconButton(
-                                key: const ValueKey('send'),
-                                tooltip: 'Отправить',
-                                icon: const AppIcon(Icons.send_rounded),
-                                color: scheme.onPrimary,
-                                onPressed: _send,
-                              )
-                            : IconButton(
-                                key: const ValueKey('mic'),
-                                tooltip: 'Голосовое сообщение',
-                                icon: const AppIcon(Icons.mic_none_rounded),
-                                color: scheme.onSurface,
-                                onPressed: widget.onVoice,
-                              ),
+                        child: IconButton(
+                          tooltip: 'Отправить',
+                          icon: const AppIcon(Icons.send_rounded),
+                          color: scheme.onPrimary,
+                          onPressed: _hasText ? _send : null,
+                        ),
                       ),
                     ),
                   ],
@@ -264,6 +284,8 @@ class _ComposerState extends State<Composer> {
                     child: EmojiPanel(
                       onEmoji: _insert,
                       onSticker: widget.onSticker,
+                      onGif: widget.onGif,
+                      recentStickers: widget.recentStickers,
                     ),
                   ),
               ],
@@ -347,7 +369,7 @@ class _ComposerState extends State<Composer> {
                                 minHeight: 40,
                               ),
                               suffixIcon: IconButton(
-                                tooltip: 'Эмодзи и стикеры',
+                                tooltip: 'Эмодзи, стикеры и GIF',
                                 visualDensity: VisualDensity.compact,
                                 icon: AppIcon(
                                   _panelOpen
@@ -370,42 +392,17 @@ class _ComposerState extends State<Composer> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        AnimatedSwitcher(
-                          duration: Motion.fast,
-                          switchInCurve: Motion.enter,
-                          switchOutCurve: Motion.exit,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: animation,
-                                  child: child,
-                                ),
+                        IconButton.filled(
+                          tooltip: 'Отправить',
+                          icon: const AppIcon(Icons.send_rounded, size: 20),
+                          style: IconButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radius,
                               ),
-                          child: _hasText
-                              ? IconButton.filled(
-                                  key: const ValueKey('send'),
-                                  tooltip: 'Отправить',
-                                  icon: const AppIcon(
-                                    Icons.send_rounded,
-                                    size: 20,
-                                  ),
-                                  style: IconButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        AppTheme.radius,
-                                      ),
-                                    ),
-                                  ),
-                                  onPressed: _send,
-                                )
-                              : IconButton(
-                                  key: const ValueKey('mic'),
-                                  tooltip: 'Голосовое сообщение',
-                                  icon: const AppIcon(Icons.mic_none_rounded),
-                                  color: scheme.onSurfaceVariant,
-                                  onPressed: widget.onVoice,
-                                ),
+                            ),
+                          ),
+                          onPressed: _hasText ? _send : null,
                         ),
                       ],
                     ),
@@ -424,6 +421,8 @@ class _ComposerState extends State<Composer> {
                             child: EmojiPanel(
                               onEmoji: _insert,
                               onSticker: widget.onSticker,
+                              onGif: widget.onGif,
+                              recentStickers: widget.recentStickers,
                             ),
                           )
                         : const SizedBox(width: double.infinity),

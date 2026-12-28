@@ -1,0 +1,37 @@
+{
+ "me": {
+  "publicKey": "BNUEGi6Gk4HtZlKkI/Ewy5YG9m08ix3bReb+4GM2rHLLwBi12XsTkaOv78fkUoW1ZmIqXVbxUHUyuMbU0f4CA7Q=",
+  "secret": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgB78D1HYmE5bdvszt+qW6CsP5zGzMzEPbv19/lCud/LGhRANCAATVBBouhpOB7WZSpCPxMMuWBvZtPIsd20Xm/uBjNqxyy8AYtdl7E5Gjr+/H5FKFtWZiKl1W8VB1MrjG1NH+AgO0"
+ },
+ "peer": {
+  "publicKey": "BAcCkHMe9A3IhjfyOKCkxPA89c1bCT8IlFCedttYnolvCzHUYiPZnsiTojsp1n7O+g/7FAnPTN7Ql4v3gXu5JBQ=",
+  "secret": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgb503FjOYopo4+dOShPlR/mKAJmEmP1iLPb//bfHE+LqhRANCAAQHApBzHvQNyIY38jigpMTwPPXNWwk/CJRQnnbbWJ6Jbwsx1GIj2Z7Ik6I7KdZ+zvoP+xQJz0ze0JeL94F7uSQU"
+ },
+ "company": {
+  "publicKey": "BMD7nLuzImXRy85bvjpgeqceipmRDdG790Rla1gJ3O3r1eqKHwkYhDkXHfy7MTVY9oR8PRzt5eX1UmZFChEDqbo=",
+  "secret": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgQoF5t7XsP4tOz2GE7V62frCwkJ4TcWUEHNH3gYg962KhRANCAATA+5y7syJl0cvOW746YHqnHoqZkQ3Ru/dEZWtYCdzt69Xqih8JGIQ5Fx38uzE1WPaEfD0c7eXl9VJmRQoRA6m6"
+ },
+ "device": {
+  "publicKey": "BNE0bsfnFLqlRi1c7ySM04k0jkphf63vGhVSjprJMS8omjUk9e+cx7fP5ksjwZEmEyXYagxYO/tWiAIp5nx+wVs=",
+  "secret": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg8R9sYM19ejMOK7fWJLI4WiuzKqNNRfjPu/jWQEAa0jqhRANCAATRNG7H5xS6pUYtXO8kjNOJNI5KYX+t7xoVUo6ayTEvKJo1JPXvnMe3z+ZLI8GRJhMl2GoMWDv7VogCKeZ8fsFb"
+ },
+ "roomKey": "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tk=",
+ "wrapped": "BJFHxix+E+MlPxyRbxbJfye/L9eMrRUgdvYH9yGjWxXoFXgp8f+7FmS4neKAsLpjjFWFAHnvkJtBPMkezDhQae6aO8LtVfgjnCa4Wydsqd8Q2og4kewU7KAshAnx885BugSOwt6uvG2PEkopI8xv59iDCXL/s+b+4lkeCIs=",
+ "code": "T2731-HFQ30-66BBA-W550M-CPH6V",
+ "backup": "PeNUAyAgtAqFlbuBCKZzaztbr53/uSFLMY/FpRHnGwsqX0guoeFUgVOJRZ0kR6+1VFmvcDEUruCxa6lfd9dB3OuR4uXPhex8riC5KOl89se6Z/bzZ0qmtAK7/sqslBTl1AqrB3FKlwKq4M7PILfpp6vod5EXnGjDfoWGi8eSqwwoQCBQ9yHrOZFXHciR3R19Rh5uX6Cx2RtKTY97sOcWxJYohU+vX8IPuka2OoFT5yvQ1mt6P6c=",
+ "escrow": "BLG92UoJlB6WqmMSF80cnSJhm1Z6mMxY/yjX2aDqK8WiitoWdDYznFyRrHs70wyT6yFMTuUzcBvxWmA8l9RzPtg6npw4l/kDsF+ihdROl6RL3RGuwbwYNKkcnsgsTFnHS0hdE+1JmykM0EcSH5izjy2Jc8vaCVir5sE4v6jcZxdj4wgdQ4Sv5N36EHPIVc5eByMY5nq9DQK0eS1aj3l9ZSzwFDBm5f3ab1a/BegF7VFHQ0WdJC2bTjoZATzY5pFJFABAuXiGZ6OQIok7cytLsFvM4T07Yu+Sy3arsKVHbzqCkdF5hCVN",
+ "deviceSealed": "BMBCAGPje/2/nnlqh31X1n0w/6B6ZW4dMfHUYHsVfv2Ji9QjK14A7cf/5FAQ/nl1QgyokgzvJBymHRIKjfbBX5kPhRgeUnxPZoS1pGnDDRFAOiNk+So45v6Qv/nR1hjJKQUHX0KBbGtQ2p/NK78TGN1sK9VdIWM0NNTwXpUiWHntG0yDj51d8HXTbipTil9RNV10pAUHXyQFDrEm9gduT8aUI8Th1CKqO9KKOJB+loivZfMfe9tHRzjHvVGe7VvrK4Szv1I+qrGSNuZ4yWLjdUAAHsZR9IFp1AoqpmZJCYcUrG544DRr",
+ "nonceA": "4yM3ITIeTzh/lR9yjcAU5n+r+MTAIdFf2j4zNhtmjuA=",
+ "nonceB": "FFeJZAHl3Q8eJkXcjlTT6hwOp5V0rD0sIgRjUVH4eb8=",
+ "commitment": "rkT4pmN5pl5luMqoWvvHu0jkU2Gnbaq89O+D2tBNG5A=",
+ "number": "797 911",
+ "fingerprint": "11629 44056 03149 05963 11211 32779",
+ "companyFile": "Kosta Daily: ключ компании\r\n\r\nЭтим ключом можно открыть любой зашифрованный чат и выдать сотруднику новый код восстановления.\r\nХраните файл вне сервера, минимум в двух местах. Восстановить его нельзя.\r\n\r\nKEY:MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgQoF5t7XsP4tOz2GE7V62frCwkJ4TcWUEHNH3gYg962KhRANCAATA+5y7syJl0cvOW746YHqnHoqZkQ3Ru/dEZWtYCdzt69Xqih8JGIQ5Fx38uzE1WPaEfD0c7eXl9VJmRQoRA6m6\r\n",
+ "text": "e2e1.3.uOUGkOlM//H6NsbHme+dGH6jghbEPKBwdsJx7zRrHlQNnANsK4Mq2fJuxktJdas6AA1UuWTxrSo=",
+ "poll": "e2e1.3.ru+CrnZJEfMnMQ31YZcvVogt2fh/cfuh+pwf1lQkMyO4mOcvnA+TjD8++V7mw5sAO+IwSbgLvGcA58oEBnrOqwK9eUHWQlFtCFNY3KdzHQAWjjFKuVkGdDm6l8z6bXDBi8ce9C8LEx/9VnT+FAAvJr17+PtaDwmhwFgSOQ==",
+ "checklist": "e2e1.3.1BY+D5ahAtMv2jRhCCdKvrdT7ss6g2aqflN6Fq8SRhgbYvD7oxskxh+OWqJnb+9NkoXBGxBypYw=",
+ "task": "e2e1.3./J8S0t6we74U4EK2d/jL67G2l9PnyTikzgQ8/e+JML3NookXi2Y2Dmqh1oyltQ==",
+ "fileCipher": "e2e1.3.Wr7hmfeJBzqDmcrlTGHj9RmxNNJPj6yQbF9jDBKNPixzEcljsbjzjccPH1zpZ/8hDxwzfJsObQroqICgPrNxZ8dKwB1ldTYfmheu4o/VKCY9C3gZ8GreihChLAwyNM9ub3CucStRu8g895/t2UhFCShduKrzk4AdkL+VnkWuDNoV721iSETDlikfbi8u4vuHxo9KDRsrfeDlFU03zjMFisNtIHY/IytYxSHb9sJY",
+ "fileBytes": "hXtdIGIdkG0QLsaMyMGuWQFpupt0hk8eLyX78rh73uOidgopEvwPszPy9i+RSbU/LkwllnAIMu9Rq3w=",
+ "filePlain": "Содержимое файла"
+}

@@ -206,6 +206,8 @@ class LeaveRequestDraft extends Equatable {
     required this.dateTo,
     required this.partnerUserId,
     this.reason,
+    this.employeeUserId,
+    this.employeeName,
   });
 
   final String kind;
@@ -213,9 +215,19 @@ class LeaveRequestDraft extends Equatable {
   final String dateTo;
   final int partnerUserId;
   final String? reason;
+  final int? employeeUserId;
+  final String? employeeName;
 
   @override
-  List<Object?> get props => [kind, dateFrom, dateTo, partnerUserId, reason];
+  List<Object?> get props => [
+    kind,
+    dateFrom,
+    dateTo,
+    partnerUserId,
+    reason,
+    employeeUserId,
+    employeeName,
+  ];
 }
 
 class VacationViewer extends Equatable {

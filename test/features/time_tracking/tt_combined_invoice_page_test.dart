@@ -7,10 +7,13 @@ import 'package:kosta_legal/core/theme/app_theme.dart';
 import 'package:kosta_legal/features/file_manager/presentation/pages/file_viewer_page.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_combined_invoice.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice_document.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice_print_options.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/pages/tt_combined_invoice_page.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/pages/tt_invoice_detail_page.dart';
 
 import 'tt_combined_test_support.dart';
+import 'tt_firm_banks_test_support.dart';
 import 'tt_invoices_test_support.dart';
 import 'tt_reports_test_support.dart';
 
@@ -235,6 +238,24 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(find.textContaining('Создать 2'), findsOneWidget);
+  }, variant: platforms);
+
+  testWidgets('parts of the document are chosen before saving', (tester) async {
+    printer.bankList = const [euroBank, rubBank];
+    await pump(tester, at: AppRoutes.timeTrackingInvoicePath('i1'));
+    await tap(tester, find.text('Состав и Word'));
+    await tap(tester, find.text('Сопроводительное письмо'));
+    await tap(tester, find.text('Имя инициатора отдельной колонкой'));
+    await tap(tester, find.text('Русский'));
+    await tap(tester, find.text(rubBank.label));
+    await tap(tester, find.text('Word'));
+    final (options, format) = printer.prints.single;
+    expect(format, InvoiceFileFormat.word);
+    expect(options!.parts, {InvoicePart.report, InvoicePart.invoice});
+    expect(options.initiators, isTrue);
+    expect(options.russian, isTrue);
+    expect(options.bankId, rubBank.id);
+    expect(tester.takeException(), isNull);
   }, variant: platforms);
 
   testWidgets('invoice card opens the print form', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../../../core/error/exceptions.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
 import '../../domain/expense_report.dart';
 
 List<Expense> decodeExpenseList(String body) {
@@ -165,6 +166,107 @@ Expense parseExpense(Map<String, dynamic> json) {
         _int(partner, const ['id']),
     businessPurpose: _str(json, const ['businessPurpose', 'business_purpose']),
     createdAt: _date(json, const ['createdAt', 'created_at']),
+    reimbursementCardNumber: _str(json, const [
+      'reimbursementCardNumber',
+      'reimbursement_card_number',
+    ]),
+    attachments: [
+      for (final row in _rows(json['attachments']))
+        if (_str(row, const ['id']) case final id?)
+          ExpenseAttachment(
+            id: id,
+            name: _str(row, const ['fileName', 'file_name']) ?? 'Файл',
+            size: _int(row, const ['sizeBytes', 'size_bytes']) ?? 0,
+            kind: ExpenseFileKind.fromApi(
+              _str(row, const ['attachmentKind', 'attachment_kind']),
+            ),
+            uploadedAt: _date(row, const ['uploadedAt', 'uploaded_at']),
+          ),
+    ],
+    history: [
+      for (final row in _rows(json['statusHistory'] ?? json['status_history']))
+        ExpenseStatusChange(
+          status: ExpenseStatus.fromApi(
+            _str(row, const ['toStatus', 'to_status']),
+          ),
+          userId:
+              _int(row, const ['changedByUserId', 'changed_by_user_id']) ?? 0,
+          comment: _str(row, const ['comment']),
+          at: _date(row, const ['changedAt', 'changed_at']),
+        ),
+    ],
+    approvedBy: _person(json['approvedBy'] ?? json['approved_by']),
+    approvedAt: _date(json, const ['approvedAt', 'approved_at']),
+    paidBy: _person(json['paidBy'] ?? json['paid_by']),
+    paidAt: _date(json, const ['paidAt', 'paid_at']),
+  );
+}
+
+Iterable<Map<String, dynamic>> _rows(Object? value) => value is List
+    ? value.whereType<Map>().map(Map<String, dynamic>.from)
+    : const [];
+
+Iterable<Map<String, dynamic>> _items(String body, String message) {
+  final decoded = _decode(body, message);
+  return _rows(decoded is Map ? decoded['items'] : decoded);
+}
+
+ExpensePerson? _person(Object? raw) {
+  final json = _asMap(raw);
+  final id = json == null ? null : _int(json, const ['id']);
+  if (json == null || id == null || id <= 0) return null;
+  final email = _str(json, _emailKeys);
+  return ExpensePerson(
+    id: id,
+    name:
+        _str(json, const ['displayName', 'display_name', 'name']) ??
+        email ??
+        'Пользователь #$id',
+    email: email,
+  );
+}
+
+bool _inactive(Map<String, dynamic> row) => const [
+  'is_blocked',
+  'isBlocked',
+  'is_archived',
+  'isArchived',
+].any((key) => row[key] == true);
+
+List<ExpensePerson> decodeExpensePeople(
+  String body, {
+  bool activeOnly = false,
+}) => [
+  for (final row in _items(body, 'Некорректный список сотрудников'))
+    if (!activeOnly || !_inactive(row)) ?_person(row),
+]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+List<ExpenseProjectOption> decodeExpenseProjects(String body) =>
+    [
+      for (final row in _items(body, 'Некорректный список проектов'))
+        if (row['isArchived'] != true && row['is_archived'] != true)
+          if (_str(row, const ['id']) case final id?)
+            ExpenseProjectOption(
+              id: id,
+              name: _str(row, const ['name']) ?? '',
+              client:
+                  _str(row, const ['clientName', 'client_name', 'client']) ??
+                  '',
+              code: _str(row, const ['code']),
+            ),
+    ]..sort((a, b) {
+      final byClient = a.client.toLowerCase().compareTo(b.client.toLowerCase());
+      return byClient != 0
+          ? byClient
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+
+ApprovalRouting decodeApprovalRouting(String body) {
+  final json = _asMap(_decode(body, 'Некорректный ответ настроек')) ?? const {};
+  return ApprovalRouting(
+    lowLimitUzs: json['lowTierEnabled'] == true
+        ? _numOrNull(json, const ['lowLimitUzs'])
+        : null,
   );
 }
 

@@ -47,4 +47,28 @@ void main() {
     expect(byDay['2024-03-15'], isNotEmpty);
     expect(byDay.containsKey('2024-03-16'), isFalse);
   });
+
+  test('an all-day event sent with midnight times stays on its days', () {
+    const ev = OutlookCalendarEvent(
+      id: '3',
+      subject: 'Отпуск',
+      isAllDay: true,
+      startDateTime: '2024-03-15T00:00:00.0000000',
+      startTimeZone: 'UTC',
+      endDateTime: '2024-03-17T00:00:00.0000000',
+      endTimeZone: 'UTC',
+    );
+    final byDay = OutlookCalendarHelpers.indexByDays(
+      [ev],
+      [for (var day = 14; day < 18; day++) DateTime(2024, 3, day)],
+    );
+    expect(byDay.keys, ['2024-03-15', '2024-03-16']);
+    expect(
+      OutlookCalendarHelpers.overlapsDay(
+        const OutlookCalendarEvent(id: '4', isAllDay: true),
+        DateTime(2024, 3, 15),
+      ),
+      isFalse,
+    );
+  });
 }

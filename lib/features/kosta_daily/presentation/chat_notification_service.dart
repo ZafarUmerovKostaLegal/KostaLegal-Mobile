@@ -72,6 +72,7 @@ class ChatNotificationService implements ChatNotificationSession {
   final _openRoomController = StreamController<int>.broadcast();
   final Map<int, ChatRoom> _rooms = {};
   final Map<int, String> _names = {};
+  final Map<int, int> _latest = {};
 
   StreamSubscription<ChatWsInbound>? _sub;
   Future<void>? _starting;
@@ -278,6 +279,7 @@ class ChatNotificationService implements ChatNotificationSession {
     _refreshing = null;
     _rooms.clear();
     _names.clear();
+    _latest.clear();
     return sub;
   }
 
@@ -295,6 +297,9 @@ class ChatNotificationService implements ChatNotificationSession {
       _rooms
         ..clear()
         ..addEntries(rooms.map((r) => MapEntry(r.id, r)));
+      for (final room in rooms) {
+        _remember(room.id, room.lastMessage?.id ?? 0);
+      }
       final names = await _chatNames.lookup(
         meId: meId,
         rooms: rooms,
@@ -304,6 +309,10 @@ class ChatNotificationService implements ChatNotificationSession {
     } catch (_) {}
   }
 
+  void _remember(int roomId, int messageId) {
+    if (messageId > (_latest[roomId] ?? 0)) _latest[roomId] = messageId;
+  }
+
   bool _roomIsVisible(int roomId) => _onChatPage && _activeRoomId == roomId;
 
   Future<void> _onInbound(ChatWsInbound inbound, int epoch) async {
@@ -311,6 +320,9 @@ class ChatNotificationService implements ChatNotificationSession {
     final message = inbound.message;
     if (_epoch != epoch || meId == null || message == null) return;
     if (inbound.edited || inbound.deleted || message.isDeleted) return;
+    final repeated = message.id <= (_latest[inbound.roomId] ?? 0);
+    _remember(inbound.roomId, message.id);
+    if (repeated) return;
     if (message.authorUserId == meId || _roomIsVisible(inbound.roomId)) return;
     final shouldShow = _shouldShow;
     if (shouldShow != null) {
@@ -338,10 +350,8 @@ class ChatNotificationService implements ChatNotificationSession {
   String _label(int id) => _names[id] ?? 'Пользователь $id';
 
   String _senderLine(ChatRoom? room, ChatMessage message) {
-    final text = formatMessagePreview(message.body).trim();
-    final preview = text.isNotEmpty
-        ? text
-        : (message.attachments.isNotEmpty ? 'Файл' : 'Новое сообщение');
+    final text = message.cipher != null ? '' : messagePreview(message).trim();
+    final preview = text.isEmpty ? 'Новое сообщение' : text;
     if (room == null || room.roomType == 'dm') return preview;
     return '${_label(message.authorUserId).split(' ').first}: $preview';
   }

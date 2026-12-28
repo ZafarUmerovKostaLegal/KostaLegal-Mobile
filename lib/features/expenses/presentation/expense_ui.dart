@@ -53,6 +53,13 @@ IconData expenseStatusIcon(ExpenseStatus status) {
   }
 }
 
+String expenseSavedMessage(Expense expense) => switch (expense.status) {
+  ExpenseStatus.draft => 'Черновик сохранён',
+  ExpenseStatus.pendingApproval => 'Заявка отправлена на согласование',
+  ExpenseStatus.approved => 'Расход записан',
+  _ => 'Изменения сохранены',
+};
+
 String formatExpenseDate(DateTime? date) {
   if (date == null) return '—';
   return '${date.day.toString().padLeft(2, '0')}.'

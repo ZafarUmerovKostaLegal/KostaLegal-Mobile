@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../domain/entities/ticket.dart';
+import '../domain/entities/ticket_partner.dart';
 import '../domain/entities/ticket_write.dart';
 import '../domain/repositories/tickets_repository.dart';
 import 'tickets_remote_data_source.dart';
@@ -32,6 +35,23 @@ class TicketsRepositoryImpl implements TicketsRepository {
   @override
   Future<Ticket> updateTicket(String uuid, UpdateTicketInput input) =>
       _remote.updateTicket(uuid, input);
+
+  @override
+  Future<Ticket> submitForApproval(String uuid, int partnerId) =>
+      _remote.submitForApproval(uuid, partnerId);
+
+  @override
+  Future<Ticket> approve(String uuid) => _remote.approve(uuid);
+
+  @override
+  Future<Ticket> reject(String uuid, String comment) =>
+      _remote.reject(uuid, comment);
+
+  @override
+  Future<List<TicketPartner>> getPartners() => _remote.fetchPartners();
+
+  @override
+  Future<Uint8List> attachment(String path) => _remote.fetchAttachment(path);
 
   @override
   Future<List<TicketLookupItem>> getStatuses() => _remote.fetchStatuses();

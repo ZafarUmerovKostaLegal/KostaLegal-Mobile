@@ -125,6 +125,7 @@ class FolderNode {
     this.documents = 0,
     this.favorite = false,
     this.level,
+    this.special = false,
   });
 
   final String id;
@@ -133,6 +134,7 @@ class FolderNode {
   final int documents;
   final bool favorite;
   final FileLevel? level;
+  final bool special;
 }
 
 class FilesMatter {
@@ -164,12 +166,14 @@ class FilesClient {
     required this.id,
     required this.name,
     this.archived = false,
+    this.favorite = false,
     this.matters = const [],
   });
 
   final String id;
   final String name;
   final bool archived;
+  final bool favorite;
   final List<FilesMatter> matters;
 }
 
@@ -211,6 +215,8 @@ class MatterDoc {
     this.favorite = false,
     this.restricted = false,
     this.readOnly = false,
+    this.canShare = false,
+    this.rules = 0,
   });
 
   final String id;
@@ -233,6 +239,8 @@ class MatterDoc {
   final bool favorite;
   final bool restricted;
   final bool readOnly;
+  final bool canShare;
+  final int rules;
 }
 
 class MatterView {
@@ -265,6 +273,7 @@ class DocDetail {
   const DocDetail({
     required this.doc,
     this.level = FileLevel.read,
+    this.canShare = false,
     this.path = const [],
     this.versions = const [],
     this.activity = const [],
@@ -272,6 +281,7 @@ class DocDetail {
 
   final MatterDoc doc;
   final FileLevel level;
+  final bool canShare;
   final List<Crumb> path;
   final List<DocVersion> versions;
   final List<DocEvent> activity;
@@ -312,6 +322,8 @@ class TrashItem {
     this.clientName = '',
     this.deleted = (name: '', at: null),
     this.canPurge = false,
+    this.stored = 0,
+    this.archived = false,
   });
 
   final String id;
@@ -324,6 +336,8 @@ class TrashItem {
   final String clientName;
   final FileActor deleted;
   final bool canPurge;
+  final int stored;
+  final bool archived;
 }
 
 enum RequestStatus {
@@ -368,6 +382,7 @@ class FileRef {
     this.matter = false,
     this.version,
     this.canSave = true,
+    this.keepIn,
   });
 
   final String id;
@@ -376,6 +391,7 @@ class FileRef {
   final bool matter;
   final int? version;
   final bool canSave;
+  final String? keepIn;
 }
 
 typedef ArchiveEntry = ({
@@ -402,7 +418,14 @@ class ArchiveView {
   final int size;
 }
 
-typedef MailAttachment = ({int index, String name, int size});
+typedef SavedAttachment = ({String folderPath, String savedBy});
+
+typedef MailAttachment = ({
+  int index,
+  String name,
+  int size,
+  SavedAttachment? saved,
+});
 
 class MailView {
   const MailView({

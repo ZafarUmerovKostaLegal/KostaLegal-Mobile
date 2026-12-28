@@ -221,14 +221,105 @@ String registryPartnerCode(String raw) {
   return _partnerFixes[t] ?? _partnerFixes[t.toUpperCase()] ?? t;
 }
 
-RegistryRow normalizeRegistryRow(RegistryRow row) {
+List<String> registryPartnerCodes(String raw) {
+  final byKey = <String, String>{};
+  for (final piece in raw.split(RegExp(r'[,;/\n]+'))) {
+    final code = piece.trim();
+    if (code.isNotEmpty) byKey.putIfAbsent(code.toUpperCase(), () => code);
+  }
+  return byKey.values.toList();
+}
+
+typedef PartnerShare = ({String partner, double share});
+
+List<PartnerShare> registryPartnerShares(RegistryRow row) {
+  final partners = [
+    for (final code in registryPartnerCodes(row['partner'] ?? ''))
+      code.toUpperCase(),
+  ];
+  if (partners.isEmpty) return const [];
+  final given = <String, double>{};
+  for (final piece in (row['partnerShares'] ?? '').split(';')) {
+    final parts = piece.split('=');
+    final code = parts.first.trim().toUpperCase();
+    final share = parts.length < 2 ? null : double.tryParse(parts[1].trim());
+    if (share == null || !share.isFinite || share < 0) continue;
+    if (partners.contains(code)) given[code] = (given[code] ?? 0) + share;
+  }
+  final total = given.values.fold<double>(0, (sum, share) => sum + share);
+  final complete = given.length == partners.length && total > 0;
+  return [
+    for (final partner in partners)
+      (
+        partner: partner,
+        share: complete ? given[partner]! / total : 1 / partners.length,
+      ),
+  ];
+}
+
+List<({String partner, double amount})> splitRegistryMoney(
+  RegistryRow row,
+  String raw,
+) {
+  final total = parseRegistryAmount(raw);
+  final shares = registryPartnerShares(row);
+  if (total == null || total <= 0 || shares.length < 2) return const [];
+  final cents = (total * 100).round();
+  final exact = [for (final item in shares) cents * item.share];
+  final parts = [for (final value in exact) (value + 1e-9).floor()];
+  final order = [for (var i = 0; i < shares.length; i++) i]
+    ..sort((a, b) {
+      final byRest = (exact[b] - parts[b]).compareTo(exact[a] - parts[a]);
+      return byRest != 0 ? byRest : a.compareTo(b);
+    });
+  var rest = cents - parts.fold<int>(0, (sum, part) => sum + part);
+  for (var i = 0; rest > 0; i = (i + 1) % order.length, rest--) {
+    parts[order[i]]++;
+  }
+  return [
+    for (final (i, item) in shares.indexed)
+      (partner: item.partner, amount: parts[i] / 100),
+  ];
+}
+
+bool isRegistryRevenue(RegistryRow row) => !const {
+  'отменён',
+  'отменен',
+  'черновик',
+}.contains((row['statusNote'] ?? '').trim().toLowerCase());
+
+String registryStalePdf(RegistryRow row) {
+  final printed = (row['pdfAmount'] ?? '').trim();
+  return printed.isEmpty
+      ? ''
+      : 'PDF не обновлён: в нём сумма $printed, а в счёте уже '
+            '${row['amount'] ?? ''}. Загрузите новый PDF.';
+}
+
+({double from, double to, String? problem}) registryAmountChange(
+  RegistryRow row,
+  String raw,
+) {
+  final from = parseRegistryAmount(row['amount'] ?? '') ?? 0;
+  final to = parseRegistryAmount(raw);
+  if (to == null || to < 0.005) {
+    return (
+      from: from,
+      to: from,
+      problem: 'Введите сумму больше нуля, например 1 250.50',
+    );
+  }
+  return (from: from, to: (to * 100).round() / 100, problem: null);
+}
+
+RegistryRow normalizeRegistryRow(RegistryRow row, {bool system = false}) {
   final out = Map<String, String>.of(row);
   final currency = out['currency'];
   if (currency != null && currency.trim().isNotEmpty) {
     out['currency'] = registryCurrencyCode(currency);
   }
   final partner = out['partner'];
-  if (partner != null && partner.trim().isNotEmpty) {
+  if (!system && partner != null && partner.trim().isNotEmpty) {
     out['partner'] = registryPartnerCode(partner);
   }
   return out;
@@ -605,7 +696,7 @@ List<RegistryRow> filterRegistryRows(
   final search = f.search.trim().toLowerCase();
   final partners = {
     for (final p in f.partners)
-      if (p.trim().isNotEmpty) p.trim().toUpperCase(),
+      for (final code in registryPartnerCodes(p)) code.toUpperCase(),
   };
   final clients = {
     for (final c in f.clients)
@@ -627,7 +718,9 @@ List<RegistryRow> filterRegistryRows(
       return false;
     }
     if (partners.isNotEmpty &&
-        !partners.contains((row['partner'] ?? '').trim().toUpperCase())) {
+        !registryPartnerCodes(
+          row['partner'] ?? '',
+        ).any((code) => partners.contains(code.toUpperCase()))) {
       return false;
     }
     if (clients.isNotEmpty &&
@@ -661,11 +754,13 @@ List<RegistryRow> filterRegistryRows(
 }
 
 List<String> registryPartnerOptions(List<RegistryRow> rows) {
-  final set = <String>{
-    for (final r in rows)
-      if ((r['partner'] ?? '').trim().isNotEmpty) r['partner']!.trim(),
-  };
-  return set.toList()..sort();
+  final byKey = <String, String>{};
+  for (final row in rows) {
+    for (final code in registryPartnerCodes(row['partner'] ?? '')) {
+      byKey.putIfAbsent(code.toUpperCase(), () => code);
+    }
+  }
+  return byKey.values.toList()..sort();
 }
 
 List<String> registryClientOptions(List<RegistryRow> rows) {

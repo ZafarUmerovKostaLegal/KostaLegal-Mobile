@@ -1,9 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
+import '../../../attendance/domain/repositories/attendance_markers_repository.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/entities/vacation_schedule_models.dart';
 import '../../domain/repositories/vacation_repository.dart';
+import '../../domain/repositories/vacation_schedule_repository.dart';
+import '../../domain/utils/vacation_access.dart';
+import '../../domain/utils/vacation_attendance.dart';
 import '../../domain/utils/vacation_logic.dart';
+import 'team_overlap.dart';
 
 enum VacationTab { home, calendar, inbox, requests }
 
@@ -22,9 +31,14 @@ class VacationState extends Equatable {
     this.balanceError,
     this.mine = const [],
     this.inbox = const [],
+    this.all,
+    this.allError,
     this.badge = const LeaveBadge(),
     this.absences = const [],
     this.absenceError,
+    this.lates = const [],
+    this.latesError,
+    this.latesHidden = false,
     this.partners = const [],
     this.busyIds = const {},
     this.error,
@@ -45,14 +59,21 @@ class VacationState extends Equatable {
   final String? balanceError;
   final List<LeaveRequest> mine;
   final List<LeaveRequest> inbox;
+  final List<LeaveRequest>? all;
+  final String? allError;
   final LeaveBadge badge;
   final List<AbsenceDay> absences;
   final String? absenceError;
+  final List<LateMark> lates;
+  final String? latesError;
+  final bool latesHidden;
   final List<VacationPartner> partners;
   final Set<int> busyIds;
   final String? error;
   final String? message;
   final int messageId;
+
+  List<LateMark> get shownLates => latesHidden ? const [] : lates;
 
   bool get canDecide => canDecideVacationRequests(viewer);
 
@@ -71,7 +92,13 @@ class VacationState extends Equatable {
     return local > 0 ? local : badge.toDecide;
   }
 
-  int get minePending => mine.where(isAwaitingDecision).length;
+  List<LeaveRequest> get own =>
+      mine.where((r) => isOwnLeave(r, viewer)).toList();
+
+  int get minePending => own.where(isAwaitingDecision).length;
+
+  LeaveRequest? request(int id) =>
+      [...mine, ...inbox, ...?all].where((r) => r.id == id).firstOrNull;
 
   Map<String, List<AbsenceDay>> get absenceIndex => absencesByDate(absences);
 
@@ -87,10 +114,15 @@ class VacationState extends Equatable {
     bool clearBalanceError = false,
     List<LeaveRequest>? mine,
     List<LeaveRequest>? inbox,
+    List<LeaveRequest>? all,
+    String? Function()? allError,
     LeaveBadge? badge,
     List<AbsenceDay>? absences,
     String? absenceError,
     bool clearAbsenceError = false,
+    List<LateMark>? lates,
+    String? Function()? latesError,
+    bool? latesHidden,
     List<VacationPartner>? partners,
     Set<int>? busyIds,
     String? error,
@@ -111,11 +143,16 @@ class VacationState extends Equatable {
           : balanceError ?? this.balanceError,
       mine: mine ?? this.mine,
       inbox: inbox ?? this.inbox,
+      all: all ?? this.all,
+      allError: allError == null ? this.allError : allError(),
       badge: badge ?? this.badge,
       absences: absences ?? this.absences,
       absenceError: clearAbsenceError
           ? null
           : absenceError ?? this.absenceError,
+      lates: lates ?? this.lates,
+      latesError: latesError == null ? this.latesError : latesError(),
+      latesHidden: latesHidden ?? this.latesHidden,
       partners: partners ?? this.partners,
       busyIds: busyIds ?? this.busyIds,
       error: clearError ? null : error ?? this.error,
@@ -137,9 +174,14 @@ class VacationState extends Equatable {
     balanceError,
     mine,
     inbox,
+    all,
+    allError,
     badge,
     absences,
     absenceError,
+    lates,
+    latesError,
+    latesHidden,
     partners,
     busyIds,
     error,
@@ -156,25 +198,82 @@ String _errorText(Object e) {
 class VacationCubit extends Cubit<VacationState> {
   VacationCubit({
     required VacationRepository repository,
+    required VacationScheduleRepository schedule,
+    required AttendanceMarkersRepository attendance,
     required VacationViewer viewer,
+    VacationTab? tab,
     DateTime Function()? now,
   }) : _repo = repository,
-       super(_initial(viewer, (now ?? DateTime.now)()));
+       _schedule = schedule,
+       _attendance = attendance,
+       _overlap = TeamOverlap(repository, schedule),
+       super(_initial(viewer, (now ?? DateTime.now)()).copyWith(tab: tab));
 
   final VacationRepository _repo;
+  final VacationScheduleRepository _schedule;
+  final AttendanceMarkersRepository _attendance;
+  final TeamOverlap _overlap;
   int _version = 0;
+  int _latesRequest = 0;
+  int? _latesYear;
 
   static VacationState _initial(VacationViewer viewer, DateTime now) =>
       VacationState(viewer: viewer, today: vacationYmd(now), year: now.year);
 
   Future<void> start() => _loadAll(initial: true);
 
-  Future<void> refresh() => _loadAll(initial: false);
+  Future<void> refresh() async {
+    if (_latesYear != null) _loadLates();
+    await _loadAll(initial: false);
+  }
+
+  Future<void> showLates() async {
+    if (_latesYear != state.year) await _loadLates();
+  }
+
+  void toggleLates() => emit(state.copyWith(latesHidden: !state.latesHidden));
+
+  Future<void> _loadLates() async {
+    if (!canManageSchedule(state.viewer)) return;
+    final request = ++_latesRequest;
+    final year = _latesYear = state.year;
+    final (from, end) = ('$year-01-01', '$year-12-31');
+    emit(state.copyWith(latesError: () => null));
+    if (from.compareTo(state.today) > 0) return;
+    try {
+      final markers = await _attendance.markers(
+        dateFrom: from,
+        dateTo: end.compareTo(state.today) > 0 ? state.today : end,
+      );
+      final people = await _schedule.people(year);
+      final hidden = await _schedule.hidden().catchError(
+        (_) => const RosterHidden(),
+      );
+      final partners = await ensurePartners();
+      if (isClosed || request != _latesRequest) return;
+      emit(
+        state.copyWith(
+          lates: lateMarks(
+            markers,
+            year: year,
+            people: people,
+            hidden: hidden,
+            partnerIds: {for (final partner in partners) partner.userId},
+          ),
+        ),
+      );
+    } catch (error) {
+      if (isClosed || request != _latesRequest) return;
+      emit(state.copyWith(latesError: () => userErrorText(error)));
+    }
+  }
 
   void selectTab(VacationTab tab) => emit(state.copyWith(tab: tab));
 
   Future<void> _loadAll({required bool initial}) async {
     final v = ++_version;
+    _overlap.clear();
+    if (state.all != null) loadAll();
     emit(
       state.copyWith(
         load: initial || state.load != VacationLoad.ready
@@ -234,6 +333,17 @@ class VacationCubit extends Cubit<VacationState> {
     }
   }
 
+  Future<void> loadAll() async {
+    if (!state.canDecide) return;
+    emit(state.copyWith(allError: () => null));
+    try {
+      final all = await _repo.fetchRequests(LeaveScope.all);
+      if (!isClosed) emit(state.copyWith(all: sortLeaveRequests(all)));
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(allError: () => _errorText(e)));
+    }
+  }
+
   Future<Object> _balanceOrError(int year) => _repo
       .fetchBalance(year)
       .then<Object>((b) => b)
@@ -247,7 +357,15 @@ class VacationCubit extends Cubit<VacationState> {
   Future<void> changeYear(int year) async {
     if (year == state.year) return;
     final v = ++_version;
-    emit(state.copyWith(year: year, refreshing: true, absences: const []));
+    emit(
+      state.copyWith(
+        year: year,
+        refreshing: true,
+        absences: const [],
+        lates: const [],
+      ),
+    );
+    if (_latesYear != null) _loadLates();
     final res = await Future.wait([
       _balanceOrError(year),
       _absencesOrError(year),
@@ -276,10 +394,24 @@ class VacationCubit extends Cubit<VacationState> {
     return list;
   }
 
-  Future<LeaveBalance?> balanceFor(int year) async {
-    if (state.balance?.year == year) return state.balance;
+  Future<List<StaffOption>> staff() => _schedule.staff(
+    vacationParseYmd(state.today).year,
+    withAccounts: canFileForAny(state.viewer),
+    selfId: state.viewer.id,
+  );
+
+  Future<String?> overlapWarning(String from, String to, {int? employeeId}) =>
+      _overlap.warning(
+        userId: employeeId ?? state.viewer.id,
+        own: employeeId == null,
+        from: from,
+        to: to,
+      );
+
+  Future<LeaveBalance?> balanceFor(int year, {int? employeeId}) async {
+    if (employeeId == null && state.balance?.year == year) return state.balance;
     try {
-      return await _repo.fetchBalance(year);
+      return await _repo.fetchBalance(year, employeeUserId: employeeId);
     } catch (_) {
       return null;
     }
@@ -292,7 +424,10 @@ class VacationCubit extends Cubit<VacationState> {
       emit(
         state.copyWith(
           mine: sortLeaveRequests([created, ...state.mine]),
-          message: 'Заявка #${created.id} отправлена на согласование',
+          message: draft.employeeName == null
+              ? 'Заявка #${created.id} отправлена на согласование'
+              : 'Заявка #${created.id} за сотрудника ${draft.employeeName} '
+                    'отправлена на согласование',
         ),
       );
       _reloadQuietly();
@@ -314,6 +449,42 @@ class VacationCubit extends Cubit<VacationState> {
   Future<bool> cancel(LeaveRequest r, {String? reason}) =>
       _act(r, () => _repo.cancel(r.id, reason: reason), 'Отсутствие отменено');
 
+  Future<Uint8List> application(LeaveRequest r) => _repo.application(r.id);
+
+  Future<bool> delete(LeaveRequest r) async {
+    if (state.busyIds.contains(r.id)) return false;
+    emit(state.copyWith(busyIds: {...state.busyIds, r.id}));
+    try {
+      await _repo.delete(r.id);
+      if (isClosed) return true;
+      List<LeaveRequest> drop(List<LeaveRequest> list) => [
+        for (final x in list)
+          if (x.id != r.id) x,
+      ];
+      emit(
+        state.copyWith(
+          mine: drop(state.mine),
+          inbox: drop(state.inbox),
+          all: state.all == null ? null : drop(state.all!),
+          busyIds: {...state.busyIds}..remove(r.id),
+          message: 'Заявка #${r.id} удалена',
+        ),
+      );
+      _reloadQuietly();
+      return true;
+    } catch (e) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            busyIds: {...state.busyIds}..remove(r.id),
+            message: _errorText(e),
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
   Future<bool> _act(
     LeaveRequest r,
     Future<LeaveRequest> Function() call,
@@ -331,6 +502,7 @@ class VacationCubit extends Cubit<VacationState> {
         state.copyWith(
           mine: swap(state.mine),
           inbox: swap(state.inbox),
+          all: state.all == null ? null : swap(state.all!),
           busyIds: {...state.busyIds}..remove(r.id),
           message: done,
         ),

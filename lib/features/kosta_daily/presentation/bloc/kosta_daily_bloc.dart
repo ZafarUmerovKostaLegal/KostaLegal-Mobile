@@ -10,6 +10,7 @@ import 'chat_thread_updates.dart';
 import 'kosta_daily_event.dart';
 import 'kosta_daily_state.dart';
 
+part 'chat_board_handlers.dart';
 part 'chat_composer_handlers.dart';
 part 'chat_room_actions.dart';
 
@@ -39,8 +40,21 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
     on<KostaDailyUnpinMessage>(_onUnpinMessage);
     on<KostaDailyLoadMembers>(_onLoadMembers);
     on<KostaDailyLoadColleagues>(_onLoadColleagues);
+    on<KostaDailyCreatePoll>(_onCreatePoll);
+    on<KostaDailyCreateChecklist>(_onCreateChecklist);
+    on<KostaDailyVotePoll>(_onVotePoll);
+    on<KostaDailyClosePoll>(_onClosePoll);
+    on<KostaDailyToggleTask>(_onToggleTask);
+    on<KostaDailyAddTask>(_onAddTask);
+    on<KostaDailyRemoveTask>(_onRemoveTask);
+    on<KostaDailyAddMembers>(_onAddMembers);
+    on<KostaDailyRemoveMember>(_onRemoveMember);
+    on<KostaDailyRevealMessage>(_onRevealMessage);
+    on<KostaDailyKeysChanged>(_onKeysChanged);
     on<KostaDailyWsInbound>(_onWsInbound);
   }
+
+  static const revealPages = 30;
 
   final ChatRepository _repository;
   final ChatNames _names;
@@ -299,7 +313,7 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
   List<ChatMessage> _mergePage(ChatMessagesPage page, KostaDailyReady latest) {
     var pageMessages = page.items;
     for (final event in _pageUpdates) {
-      pageMessages = applyThreadInbound(pageMessages, event);
+      pageMessages = applyThreadInbound(pageMessages, event, meId: latest.meId);
     }
     _pageUpdates.clear();
     return mergeMessagesSorted(pageMessages, latest.messages);
@@ -315,6 +329,14 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
     if (event.kind == ChatWsKind.membersChanged &&
         current.activeRoomId == event.roomId) {
       add(const KostaDailyLoadMembers());
+    }
+    if (event.kind == ChatWsKind.keysChanged) {
+      add(const KostaDailyKeysChanged());
+      return;
+    }
+    if (event.kind == ChatWsKind.membersChanged ||
+        (event.kind == ChatWsKind.roomUpdated && event.room == null)) {
+      add(const KostaDailyRefreshed());
     }
     final isActive = current.activeRoomId == event.roomId;
     if (isActive &&

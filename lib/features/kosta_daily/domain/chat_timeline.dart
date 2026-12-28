@@ -22,6 +22,33 @@ List<ChatMessage> mergeMessagesSorted(
   return byId.values.toList()..sort(_compareMessages);
 }
 
+ChatMessage reconcileMessage(
+  ChatMessage incoming, {
+  required int meId,
+  ChatMessage? previous,
+}) {
+  if (incoming.isDeleted) return incoming;
+  final poll = incoming.poll?.seenBy(meId, previous: previous?.poll);
+  final checklist = incoming.checklist?.seenBy(
+    meId,
+    authorId: incoming.authorUserId,
+  );
+  return keepMessageDetails(
+    incoming.copyWith(poll: poll, checklist: checklist),
+    previous,
+  );
+}
+
+ChatMessage keepMessageDetails(ChatMessage incoming, ChatMessage? previous) {
+  if (previous == null || incoming.isDeleted) return incoming;
+  return incoming.copyWith(
+    poll: incoming.poll ?? previous.poll,
+    checklist: incoming.checklist ?? previous.checklist,
+    replyTo: incoming.replyTo ?? previous.replyTo,
+    reactions: incoming.reactions.isEmpty ? previous.reactions : null,
+  );
+}
+
 List<ChatRoom> sortChatRooms(List<ChatRoom> rooms) {
   return [...rooms]..sort((a, b) {
     if (a.isCompanyChannel != b.isCompanyChannel) {
@@ -44,6 +71,7 @@ ChatRoom updateRoomActivity(
       previous.id == message.id ||
       _compareMessages(previous, message) <= 0;
   return room.copyWith(
+    encrypted: room.encrypted || message.cipher != null,
     lastMessage: deleted
         ? (previous?.id == message.id
               ? previous?.copyWith(isDeleted: true)

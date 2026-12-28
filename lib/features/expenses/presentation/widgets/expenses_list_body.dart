@@ -5,21 +5,11 @@ import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_permissions.dart';
 import '../bloc/expenses_state.dart';
 import '../expense_ui.dart';
 import 'expense_cash_view.dart';
 import 'expense_section_bar.dart';
-
-const _statusFilters = <(String?, String)>[
-  (null, 'Все'),
-  ('pending_approval', 'На согласовании'),
-  ('revision_required', 'На доработку'),
-  ('approved', 'Одобрено'),
-  ('paid', 'Оплачено'),
-  ('rejected', 'Отказано'),
-  ('draft', 'Черновики'),
-  ('withdrawn', 'Отозваны'),
-];
 
 class ExpensesListBody extends StatelessWidget {
   const ExpensesListBody({
@@ -34,6 +24,7 @@ class ExpensesListBody extends StatelessWidget {
     this.search,
     this.onSearchChanged,
     this.onOpenReport,
+    this.onLoadMore,
   });
 
   final ExpensesState state;
@@ -48,6 +39,7 @@ class ExpensesListBody extends StatelessWidget {
   final TextEditingController? search;
   final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onOpenReport;
+  final VoidCallback? onLoadMore;
 
   @override
   Widget build(BuildContext context) {
@@ -114,12 +106,15 @@ class ExpensesListBody extends StatelessWidget {
             child: ListView.separated(
               padding: PageInsets.horizontal(context),
               scrollDirection: Axis.horizontal,
-              itemCount: _statusFilters.length,
+              itemCount: expenseStatusFilters.length,
               separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (context, i) {
-                final (status, label) = _statusFilters[i];
+                final (status, label) = expenseStatusFilters[i];
+                final count = ready?.counts[status] ?? 0;
                 return ChoiceChip(
-                  label: Text(label),
+                  label: Text(
+                    count == 0 ? label : '$label ${count > 99 ? '99+' : count}',
+                  ),
                   selected: ready?.statusFilter == status,
                   visualDensity: VisualDensity.compact,
                   onSelected: ready == null || refreshing
@@ -176,6 +171,18 @@ class ExpensesListBody extends StatelessWidget {
             section: section,
             onTap: () => onOpen(expense.id),
           ),
+      if (ready != null && ready.hasMore && !initialLoading)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Center(
+            child: ready.loadingMore
+                ? const AppSpinner()
+                : OutlinedButton(
+                    onPressed: refreshing ? null : onLoadMore,
+                    child: const Text('Показать ещё'),
+                  ),
+          ),
+        ),
     ];
 
     return RefreshIndicator.adaptive(
@@ -337,8 +344,19 @@ class _ActiveFilters extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = filters;
     final chips = <(String, ExpenseFilters)>[
-      if (f.period != ExpensePeriod.all)
+      if (f.dates case (final from, final to))
+        (
+          '${formatExpenseDate(from)} – ${formatExpenseDate(to)}',
+          f.copyWith(dates: () => null),
+        )
+      else if (f.period != ExpensePeriod.all)
         (f.period.label, f.copyWith(period: ExpensePeriod.all)),
+      if (f.author case final author?)
+        ('Автор: ${author.name}', f.copyWith(author: () => null)),
+      if (f.partner case final partner?)
+        (partner.name, f.copyWith(partner: () => null)),
+      if (f.sort != ExpenseSort.createdAt)
+        (f.sort.label, f.copyWith(sort: ExpenseSort.createdAt)),
       if (f.type != null)
         (
           ExpenseCatalog.typeLabel(f.type) ?? f.type!,
@@ -411,7 +429,7 @@ class _ExpenseListTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        expense.statusLabel,
+        expenseStatusText(expense),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,

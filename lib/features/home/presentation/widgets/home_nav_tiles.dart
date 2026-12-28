@@ -8,10 +8,14 @@ import '../../../../core/platform/app_platform.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/shell/app_nav_config.dart';
+import '../../../festive/presentation/widgets/tile_frost.dart';
 import '../../../kosta_daily/presentation/chat_unread_controller.dart';
+import '../../domain/hub_badges.dart';
 import '../../domain/hub_tile_order_repository.dart';
 import '../../model/hub_sections.dart';
 import '../../model/hub_tile.dart';
+import '../hub_badge_routes.dart';
+import '../hub_badges_cubit.dart';
 
 class HomeNavTiles extends StatefulWidget {
   const HomeNavTiles({
@@ -19,12 +23,14 @@ class HomeNavTiles extends StatefulWidget {
     required this.tiles,
     required this.tileOrder,
     this.reorderable = true,
+    this.festive = false,
     this.onOpen,
   });
 
   final List<HubNavTile> tiles;
   final HubTileOrderRepository tileOrder;
   final bool reorderable;
+  final bool festive;
   final ValueChanged<HubNavTile>? onOpen;
 
   @override
@@ -69,7 +75,11 @@ class _HomeNavTilesState extends State<HomeNavTiles> {
             section: sectioned[i].section,
             tiles: sectioned[i].tiles,
             reorderable: widget.reorderable,
-            onOpen: widget.onOpen ?? (tile) => context.push(tile.path),
+            festive: widget.festive,
+            first: i == 0,
+            onOpen:
+                widget.onOpen ??
+                (tile) => context.push(hubTilePath(context, tile)),
             onReorder: (tiles) => _onReorder(sectioned[i].section.id, tiles),
           ),
         ],
@@ -83,6 +93,8 @@ class _HubSectionBlock extends StatelessWidget {
     required this.section,
     required this.tiles,
     required this.reorderable,
+    required this.festive,
+    required this.first,
     required this.onOpen,
     required this.onReorder,
   });
@@ -90,6 +102,8 @@ class _HubSectionBlock extends StatelessWidget {
   final HubSectionDef section;
   final List<HubNavTile> tiles;
   final bool reorderable;
+  final bool festive;
+  final bool first;
   final ValueChanged<HubNavTile> onOpen;
   final ValueChanged<List<HubNavTile>> onReorder;
 
@@ -169,10 +183,12 @@ class _HubSectionBlock extends StatelessWidget {
               spacing: gap,
               runSpacing: gap,
               children: [
-                for (final tile in tiles)
-                  SizedBox(
+                for (final (index, tile) in tiles.indexed)
+                  _FestiveTile(
+                    enabled: festive,
+                    seed: tile.id.hashCode % 97 + 3,
+                    cap: first && index < crossAxisCount,
                     width: tileWidth,
-                    height: 108,
                     child: reorderable
                         ? _ReorderableHubTile(
                             key: ValueKey(tile.id),
@@ -197,6 +213,53 @@ class _HubSectionBlock extends StatelessWidget {
       ],
     );
   }
+}
+
+class _TileFrostSeed {
+  const _TileFrostSeed(this.value);
+
+  final int value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TileFrostSeed && other.value == value;
+
+  @override
+  int get hashCode => value.hashCode;
+}
+
+class _FestiveTile extends StatelessWidget {
+  const _FestiveTile({
+    required this.enabled,
+    required this.seed,
+    required this.cap,
+    required this.width,
+    required this.child,
+  });
+
+  final bool enabled;
+  final int seed;
+  final bool cap;
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: 108,
+    child: Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        Provider<_TileFrostSeed?>.value(
+          value: enabled ? _TileFrostSeed(seed) : null,
+          child: child,
+        ),
+        if (enabled && cap)
+          TileFrost(seed: seed, radius: _tileRadius, cap: true, frost: false),
+      ],
+    ),
+  );
 }
 
 class _ReorderableHubTile extends StatelessWidget {
@@ -315,6 +378,7 @@ class _HubTileCardState extends State<_HubTileCard> {
     final tile = widget.tile;
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final frost = context.watch<_TileFrostSeed?>();
     final active = _pressed || widget.highlighted || widget.dragging;
 
     return PressScale(
@@ -341,77 +405,143 @@ class _HubTileCardState extends State<_HubTileCard> {
           onHighlightChanged: widget.dragging
               ? null
               : (value) => setState(() => _pressed = value),
-          child: Padding(
-            padding: EdgeInsets.all(AppPlatform.isCupertino ? 14 : 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: widget.accentSoft,
-                        borderRadius: BorderRadius.circular(10),
+          child: CustomPaint(
+            painter: frost == null
+                ? null
+                : TileFrostPainter(
+                    seed: frost.value,
+                    radius: _tileRadius,
+                    dark: isDark,
+                  ),
+            child: Padding(
+              padding: EdgeInsets.all(AppPlatform.isCupertino ? 14 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: widget.accentSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: AppIcon(
+                          tile.icon,
+                          size: 18,
+                          color: widget.accent,
+                        ),
                       ),
-                      child: AppIcon(tile.icon, size: 18, color: widget.accent),
-                    ),
-                    const Spacer(),
-                    if (tile.id == AppNavId.kostaDaily.name)
-                      Consumer<ChatUnreadController>(
-                        builder: (context, unread, _) {
-                          if (unread.total <= 0) {
-                            return const SizedBox.shrink();
-                          }
-                          return Container(
-                            constraints: const BoxConstraints(minWidth: 20),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: widget.accent,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              unread.total > 99 ? '99+' : '${unread.total}',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onPrimary,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Text(
-                      tile.label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: true,
-                      textAlign: TextAlign.start,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                        letterSpacing: -0.15,
-                        color: scheme.onSurface,
+                      const Spacer(),
+                      _TileBadges(tileId: tile.id, accent: widget.accent),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(
+                        tile.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: true,
+                        textAlign: TextAlign.start,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                          letterSpacing: -0.15,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TileBadges extends StatelessWidget {
+  const _TileBadges({required this.tileId, required this.accent});
+
+  final String tileId;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tileId == AppNavId.kostaDaily.name) {
+      final unread = context.watch<ChatUnreadController>().total;
+      return unread <= 0
+          ? const SizedBox.shrink()
+          : _CountPill(
+              count: unread,
+              label: '$unread непрочитанных сообщений',
+              color: accent,
+            );
+    }
+    final badge = context.select<HubBadgesCubit?, HubBadge?>(
+      (cubit) => cubit?.state[hubBadgeKinds[tileId]],
+    );
+    if (badge == null) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        if (badge.info > 0)
+          _CountPill(count: badge.info, label: badge.infoLabel, color: null),
+        if (badge.count > 0)
+          _CountPill(count: badge.count, label: badge.label, color: accent),
+      ],
+    );
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({
+    required this.count,
+    required this.label,
+    required this.color,
+  });
+
+  final int count;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final background = color ?? scheme.surfaceContainerHighest;
+    return Semantics(
+      container: true,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          hubBadgeText(count),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: color == null
+                ? scheme.onSurface
+                : ThemeData.estimateBrightnessForColor(background) ==
+                      Brightness.dark
+                ? Colors.white
+                : Colors.black87,
           ),
         ),
       ),

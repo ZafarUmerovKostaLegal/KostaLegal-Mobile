@@ -28,6 +28,7 @@ abstract final class AppRoutes {
   static const expenseDetail = '/expenses/:id';
   static const rules = '/rules';
   static const help = '/help';
+  static const outlookPair = '/outlook-pair';
   static const callSchedule = '/call-schedule';
   static const correspondence = '/correspondence';
   static const accounting = '/accounting';
@@ -42,6 +43,16 @@ abstract final class AppRoutes {
   static const internalCommunication = '/internal-communication';
   static const faq = '/faq';
   static const itSecurity = '/it-security';
+
+  static const timeTrackingReviews = '$timeTracking?view=reviews';
+  static const expensesPayouts = '$expenses?focus=pay';
+  static const todoInvites = '$todo?invites=1';
+
+  static String correspondenceAttention({bool outgoing = false}) =>
+      '$correspondence?view=attention&direction='
+      '${outgoing ? 'outgoing' : 'incoming'}';
+
+  static String vacationTab(String tab) => '$vacationSchedule?tab=$tab';
 
   static String ticketDetailPath(String uuid) => '/ticket/$uuid';
   static String inventoryTag(String code) =>

@@ -5,9 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../auth/domain/entities/user.dart';
+import '../../domain/hub_layout.dart';
 import '../../domain/hub_logic.dart';
 import '../../domain/hub_models.dart';
 import '../../domain/hub_repository.dart';
+
+const hubBoardNotReady =
+    'Настройки доски не загрузились. Обновите страницу и попробуйте ещё раз.';
 
 class HubState extends Equatable {
   const HubState({
@@ -15,6 +19,7 @@ class HubState extends Equatable {
     this.columns = hubColumns,
     this.teams = const [],
     this.stats = const HubStats(),
+    this.layout = const HubLayout(),
     this.loading = true,
     this.error,
     this.teamError,
@@ -24,6 +29,7 @@ class HubState extends Equatable {
   final List<HubColumn> columns;
   final List<HubTeam> teams;
   final HubStats stats;
+  final HubLayout layout;
   final bool loading;
   final String? error;
   final String? teamError;
@@ -33,6 +39,7 @@ class HubState extends Equatable {
     List<HubColumn>? columns,
     List<HubTeam>? teams,
     HubStats? stats,
+    HubLayout? layout,
     bool? loading,
     String? Function()? error,
     String? Function()? teamError,
@@ -41,6 +48,7 @@ class HubState extends Equatable {
     columns: columns ?? this.columns,
     teams: teams ?? this.teams,
     stats: stats ?? this.stats,
+    layout: layout ?? this.layout,
     loading: loading ?? this.loading,
     error: error == null ? this.error : error(),
     teamError: teamError == null ? this.teamError : teamError(),
@@ -52,6 +60,7 @@ class HubState extends Equatable {
     columns,
     teams,
     stats,
+    layout,
     loading,
     error,
     teamError,
@@ -76,6 +85,7 @@ class HubCubit extends Cubit<HubState> {
   late final StreamSubscription<void> _changes;
   Timer? _timer;
   int _request = 0;
+  bool _boardReady = false;
 
   @override
   Future<void> close() async {
@@ -119,10 +129,10 @@ class HubCubit extends Cubit<HubState> {
     }
 
     await Future.wait([
-      part(
-        _repository.columns(),
-        (columns) => state.copyWith(columns: columns),
-      ),
+      part(_repository.board(), (board) {
+        _boardReady = true;
+        return state.copyWith(columns: board.columns, layout: board.layout);
+      }),
       part(_repository.teams(), (teams) => state.copyWith(teams: teams)),
       part(_repository.stats(), (stats) => state.copyWith(stats: stats)),
     ]);
@@ -151,6 +161,34 @@ class HubCubit extends Cubit<HubState> {
       return (task: task, error: null);
     } catch (e) {
       return (task: null, error: userErrorText(e));
+    }
+  }
+
+  Future<String?> saveLayout(HubLayout layout) async {
+    if (!_boardReady) return hubBoardNotReady;
+    final before = state.layout;
+    emit(state.copyWith(layout: layout));
+    try {
+      final saved = await _repository.saveLayout(layout);
+      if (!isClosed) emit(state.copyWith(layout: saved));
+      return null;
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(layout: before));
+      return userErrorText(e);
+    }
+  }
+
+  Future<String?> saveColumns(List<HubColumn> columns) async {
+    if (!_boardReady) return hubBoardNotReady;
+    final before = state.columns;
+    emit(state.copyWith(columns: columns));
+    try {
+      final saved = await _repository.saveColumns(columns);
+      if (!isClosed) emit(state.copyWith(columns: saved));
+      return null;
+    } catch (e) {
+      if (!isClosed) emit(state.copyWith(columns: before));
+      return userErrorText(e);
     }
   }
 

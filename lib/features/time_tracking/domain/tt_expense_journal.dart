@@ -1,7 +1,10 @@
 import 'package:equatable/equatable.dart';
 
 import '../../expenses/domain/entities/expense.dart';
+import '../../expenses/domain/expense_money.dart';
 import 'entities/timesheet_project_option.dart';
+
+export '../../expenses/domain/expense_money.dart';
 
 enum JournalStatus { pending, approved, rejected }
 
@@ -174,60 +177,11 @@ String formatJournalWeek(DateTime monday) {
 (String, String) formatJournalDay(DateTime d) =>
     (_weekdaysShort[d.weekday - 1], '${d.day} ${_monthsShort[d.month - 1]}');
 
-const expenseCurrencies = ['UZS', 'USD', 'EUR', 'RUB', 'GBP'];
-
-const expenseCurrencyLabels = {
-  'UZS': 'Сум',
-  'USD': 'Доллары',
-  'EUR': 'Евро',
-  'RUB': 'Рубли',
-  'GBP': 'Фунты',
-};
-
-bool needsForeignUsdRate(String currency) =>
-    const {'RUB', 'GBP', 'EUR'}.contains(currency);
-
 const expensePaymentMethods = {
   'cash': 'Наличные/Личная карта',
   'transfer': 'Перечисление',
   'card': 'Корпоративная карта офиса',
 };
-
-const expenseAttachmentMaxCount = 10;
-const expenseAttachmentMaxBytes = 15 * 1024 * 1024;
-
-double? parseExpenseMoney(String raw) {
-  final v = double.tryParse(
-    raw.trim().replaceAll(' ', '').replaceAll(' ', '').replaceAll(',', '.'),
-  );
-  return v != null && v.isFinite ? v : null;
-}
-
-double _round2(double v) => (v * 100).roundToDouble() / 100;
-
-double computeAmountUzs({
-  required String currency,
-  required double amount,
-  required double uzsPerUsd,
-  double? foreignPerUsd,
-}) {
-  if (amount <= 0) return 0;
-  if (currency == 'UZS') return _round2(amount);
-  if (uzsPerUsd <= 0) return 0;
-  if (currency == 'USD') return _round2(amount * uzsPerUsd);
-  if (foreignPerUsd == null || foreignPerUsd <= 0) return 0;
-  return _round2(amount / foreignPerUsd * uzsPerUsd);
-}
-
-double? convertUzsTo(String currency, double uzs, CbuRates rates) {
-  final c = currency.toUpperCase();
-  if (c == 'UZS') return uzs;
-  final unit = rates.uzsPerUnit[c];
-  if (unit == null || unit <= 0) return null;
-  return uzs / unit;
-}
-
-String cardDigits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
 
 class ClientExpenseDraft {
   const ClientExpenseDraft({
@@ -275,11 +229,8 @@ Map<String, String> validateClientExpense(
     e['paymentMethod'] = 'Выберите способ оплаты';
   }
   if (d.paymentMethod == 'cash') {
-    final digits = cardDigits(d.cardNumber);
-    if (digits.isEmpty) {
-      e['card'] = 'Укажите номер карты для возмещения';
-    } else if (digits.length != 16) {
-      e['card'] = 'Номер карты должен содержать 16 цифр';
+    if (expenseCardProblem(d.cardNumber) case final problem?) {
+      e['card'] = problem;
     }
   }
   if (d.attachments > expenseAttachmentMaxCount) {

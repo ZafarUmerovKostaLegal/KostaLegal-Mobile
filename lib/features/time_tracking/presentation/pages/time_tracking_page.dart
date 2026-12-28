@@ -9,6 +9,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../domain/tt_access.dart';
 import '../../time_tracking_composition.dart';
+import '../outlook_time_request.dart';
 import '../pages/timesheet_page.dart';
 import '../panels/tt_clients_panel.dart';
 import '../panels/tt_expenses_tab.dart';
@@ -36,19 +37,49 @@ const _kMoreTabs = [
 ];
 
 class TimeTrackingPage extends StatefulWidget {
-  const TimeTrackingPage({super.key, this.createOnOpen = false});
+  const TimeTrackingPage({
+    super.key,
+    this.createOnOpen = false,
+    this.openReviews = false,
+  });
 
   final bool createOnOpen;
+  final bool openReviews;
 
   @override
   State<TimeTrackingPage> createState() => _TimeTrackingPageState();
 }
 
 class _TimeTrackingPageState extends State<TimeTrackingPage> {
-  TimeTrackingTab _tab = TimeTrackingTab.timesheet;
+  late TimeTrackingTab _tab = widget.openReviews
+      ? TimeTrackingTab.reports
+      : TimeTrackingTab.timesheet;
+  late bool _openReviews = widget.openReviews;
   late bool _createOnOpen = widget.createOnOpen;
   int _pendingReports = 0;
   bool _pendingLoaded = false;
+  OutlookTimeRequest? _timeRequest;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final request = TimeTrackingRouteDependencies.of(context).timeRequest;
+    if (request == _timeRequest) return;
+    _timeRequest?.removeListener(_onTimeRequest);
+    _timeRequest = request?..addListener(_onTimeRequest);
+  }
+
+  @override
+  void dispose() {
+    _timeRequest?.removeListener(_onTimeRequest);
+    super.dispose();
+  }
+
+  void _onTimeRequest() {
+    if (_tab == TimeTrackingTab.timesheet) return;
+    _createOnOpen = false;
+    setState(() => _tab = TimeTrackingTab.timesheet);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +129,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
 
         void onSelect(int index) {
           _createOnOpen = false;
+          _openReviews = false;
           final item = destinations[index];
           if (item.tab == null) {
             _openMoreSheet(context, more, activeTab);
@@ -169,12 +201,14 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
           embedded: true,
           createOnOpen: _createOnOpen,
           outlook: TimeTrackingRouteDependencies.of(context).outlook,
+          timeRequest: _timeRequest,
         );
       case TimeTrackingTab.expenses:
         return const TtExpensesTab();
       case TimeTrackingTab.reports:
         return TtReportsPanel(
           initialPendingCount: _pendingReports,
+          openReviews: _openReviews,
           onPendingCountChanged: (count) {
             if (mounted && _pendingReports != count) {
               setState(() => _pendingReports = count);

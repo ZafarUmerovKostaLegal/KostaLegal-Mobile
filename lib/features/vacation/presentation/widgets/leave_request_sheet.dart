@@ -1,11 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/files/file_preview_page.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/utils/vacation_access.dart';
 import '../../domain/utils/vacation_logic.dart';
 import '../bloc/vacation_cubit.dart';
+import '../pages/request_year_page.dart';
+import '../vacation_env.dart';
 import '../vacation_ui.dart';
 
 Future<String?> askLeaveComment(
@@ -65,49 +73,61 @@ Future<void> showLeaveRequestSheet(
   required int requestId,
 }) {
   final cubit = context.read<VacationCubit>();
+  final env = context.read<VacationEnv>();
   return showAppSheet<void>(
     context: context,
     builder: (_) => BlocProvider.value(
       value: cubit,
-      child: _LeaveRequestSheet(requestId: requestId),
+      child: _LeaveRequestSheet(requestId: requestId, env: env),
     ),
   );
 }
 
 class _LeaveRequestSheet extends StatelessWidget {
-  const _LeaveRequestSheet({required this.requestId});
+  const _LeaveRequestSheet({required this.requestId, required this.env});
 
   final int requestId;
-
-  LeaveRequest? _find(VacationState s) {
-    for (final r in [...s.mine, ...s.inbox]) {
-      if (r.id == requestId) return r;
-    }
-    return null;
-  }
+  final VacationEnv env;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<VacationCubit, VacationState>(
       builder: (context, state) {
-        final r = _find(state);
+        final r = state.request(requestId);
         if (r == null) {
           return const SizedBox(
             height: 160,
             child: Center(child: Text('Заявка не найдена')),
           );
         }
-        return _Body(request: r, state: state);
+        return _Body(request: r, state: state, env: env);
       },
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.request, required this.state});
+  const _Body({required this.request, required this.state, required this.env});
 
   final LeaveRequest request;
   final VacationState state;
+  final VacationEnv env;
+
+  Future<void> _delete(BuildContext context, VacationCubit cubit) async {
+    final confirmed = await showAppConfirmSheet(
+      context: context,
+      title: 'Удалить заявку #${request.id}?',
+      message:
+          'Заявка и её PDF будут удалены безвозвратно. Если отсутствие уже '
+          'стоит в графике, эти дни тоже уберутся.',
+      confirmLabel: 'Удалить',
+      icon: Icons.delete_outline_rounded,
+      danger: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    if (await cubit.delete(request) && context.mounted) navigator.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +141,7 @@ class _Body extends StatelessWidget {
     final canDecide = canDecideLeave(r, viewer);
     final canWithdraw = canWithdrawLeave(r, viewer);
     final canCancel = canCancelApprovedLeave(r, viewer);
+    final canDelete = canDeleteLeave(r, viewer);
     final isMine = r.employeeUserId == viewer.id;
 
     return AppSheetLayout(
@@ -195,12 +216,36 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ..._timeline(context, r),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(46),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => openRequestYear(context, env, r),
+            icon: const AppIcon(Icons.calendar_month_outlined),
+            label: const Text('Календарь года и коллеги'),
+          ),
+          const SizedBox(height: 8),
+          LoadFileButton(
+            label: 'Заявление в PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            open: () => openVacationFile(
+              context,
+              env,
+              'Заявление #${r.id}.pdf',
+              () => cubit.application(r),
+            ),
+          ),
           if (busy) ...[
             const SizedBox(height: 16),
             const LinearProgressIndicator(),
           ],
-          if (!busy && (canDecide || canWithdraw || canCancel)) ...[
-            const SizedBox(height: 20),
+          if (!busy &&
+              (canDecide || canWithdraw || canCancel || canDelete)) ...[
+            const SizedBox(height: 10),
             if (canDecide)
               Row(
                 children: [
@@ -270,6 +315,19 @@ class _Body extends StatelessWidget {
                 label: Text(
                   canWithdraw ? 'Отозвать заявку' : 'Отменить отпуск',
                 ),
+              ),
+            ],
+            if (canDelete) ...[
+              if (canDecide || canWithdraw || canCancel)
+                const SizedBox(height: 4),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: scheme.error,
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                onPressed: () => _delete(context, cubit),
+                icon: const AppIcon(Icons.delete_outline_rounded),
+                label: const Text('Удалить заявку'),
               ),
             ],
           ],
@@ -382,6 +440,65 @@ class _Body extends StatelessWidget {
     final parts = [a, b].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
   }
+}
+
+Future<void> openVacationFile(
+  BuildContext context,
+  VacationEnv env,
+  String name,
+  Future<Uint8List> Function() load,
+) async {
+  try {
+    final bytes = await load();
+    if (!context.mounted) return;
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FilePreviewPage(
+          content: (name: name, bytes: bytes),
+          device: env.device,
+        ),
+      ),
+    );
+  } catch (error) {
+    if (context.mounted) context.showAppMessage(userErrorText(error));
+  }
+}
+
+class LoadFileButton extends StatefulWidget {
+  const LoadFileButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.open,
+  });
+
+  final String label;
+  final IconData icon;
+  final Future<void> Function() open;
+
+  @override
+  State<LoadFileButton> createState() => _LoadFileButtonState();
+}
+
+class _LoadFileButtonState extends State<LoadFileButton> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    setState(() => _busy = true);
+    await widget.open();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(46),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    onPressed: _busy ? null : _open,
+    icon: AppIcon(widget.icon),
+    label: Text(_busy ? 'Открываем…' : widget.label),
+  );
 }
 
 class _Fact extends StatelessWidget {

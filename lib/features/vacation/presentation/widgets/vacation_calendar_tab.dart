@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/utils/vacation_attendance.dart';
 import '../../domain/utils/vacation_logic.dart';
 import '../bloc/vacation_cubit.dart';
 import '../vacation_ui.dart';
@@ -31,6 +32,7 @@ class _VacationCalendarTabState extends State<VacationCalendarTab> {
     final s = context.read<VacationCubit>().state;
     final today = vacationParseYmd(s.today);
     _month = today.year == s.year ? today.month : 1;
+    context.read<VacationCubit>().showLates();
   }
 
   void _setMonth(int month) {
@@ -105,6 +107,8 @@ class _VacationCalendarTabState extends State<VacationCalendarTab> {
     List<AbsenceKey> keys,
   ) {
     final year = state.year;
+    final lates = latesInMonth(state.shownLates, year, _month);
+    final lateTotal = lates.fold(0, (sum, marks) => sum + marks.length);
     return RefreshIndicator.adaptive(
       onRefresh: widget.onRefresh,
       child: ListView(
@@ -130,15 +134,53 @@ class _VacationCalendarTabState extends State<VacationCalendarTab> {
               month: _month,
               today: state.today,
               byDate: byDate,
+              lateDays: {for (final mark in state.shownLates) mark.date},
               onStep: (d) => _setMonth(_month + d),
               onDay: (ymd) => showAbsenceDaySheet(context, ymd),
             ),
-            if (keys.isNotEmpty) ...[
+            if (keys.isNotEmpty || state.shownLates.isNotEmpty) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 12,
                 runSpacing: 6,
-                children: [for (final k in keys) _LegendItem(kindKey: k)],
+                children: [
+                  for (final k in keys)
+                    _LegendItem(
+                      color: absenceColor(k),
+                      label: absenceKeyLabel(k),
+                    ),
+                  if (state.shownLates.isNotEmpty)
+                    const _LegendItem(
+                      color: vacationLateColor,
+                      label: 'Опоздание',
+                      ring: true,
+                    ),
+                ],
+              ),
+            ],
+            if (state.lates.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: context.read<VacationCubit>().toggleLates,
+                  icon: AppIcon(
+                    state.latesHidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    state.latesHidden
+                        ? 'Показать опоздания'
+                        : 'Скрыть опоздания',
+                  ),
+                ),
+              ),
+            if (state.latesError != null) ...[
+              const SizedBox(height: 10),
+              AppErrorBanner(
+                'Опоздания не загрузились. ${state.latesError}',
+                onRetry: widget.onRefresh,
               ),
             ],
             VacationSectionTitle(
@@ -167,6 +209,18 @@ class _VacationCalendarTabState extends State<VacationCalendarTab> {
                 ),
                 const SizedBox(height: 6),
               ],
+            if (lates.isNotEmpty) ...[
+              VacationSectionTitle(
+                'Опоздания в ${ruMonthsPrepositional[_month - 1]} · $lateTotal',
+              ),
+              for (final marks in lates) ...[
+                _LateTile(
+                  marks: marks,
+                  onTap: () => showAbsenceDaySheet(context, marks.last.date),
+                ),
+                const SizedBox(height: 6),
+              ],
+            ],
           ],
         ]),
       ),
@@ -265,6 +319,7 @@ class _MonthGrid extends StatelessWidget {
     required this.month,
     required this.today,
     required this.byDate,
+    required this.lateDays,
     required this.onStep,
     required this.onDay,
   });
@@ -273,6 +328,7 @@ class _MonthGrid extends StatelessWidget {
   final int month;
   final String today;
   final Map<String, List<AbsenceDay>> byDate;
+  final Set<String> lateDays;
   final ValueChanged<int> onStep;
   final ValueChanged<String> onDay;
 
@@ -398,6 +454,19 @@ class _MonthGrid extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                         ),
+                      if (lateDays.contains(ymd))
+                        Container(
+                          width: 7,
+                          height: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: context.readableInk(vacationLateColor),
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -424,9 +493,15 @@ class _MonthGrid extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.kindKey});
+  const _LegendItem({
+    required this.color,
+    required this.label,
+    this.ring = false,
+  });
 
-  final AbsenceKey kindKey;
+  final Color color;
+  final String label;
+  final bool ring;
 
   @override
   Widget build(BuildContext context) {
@@ -437,14 +512,17 @@ class _LegendItem extends StatelessWidget {
           width: 8,
           height: 8,
           decoration: BoxDecoration(
-            color: absenceColor(kindKey),
+            color: ring ? null : color,
+            border: ring
+                ? Border.all(color: context.readableInk(color), width: 1.6)
+                : null,
             shape: BoxShape.circle,
           ),
         ),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
-            absenceKeyLabel(kindKey),
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -456,6 +534,46 @@ class _LegendItem extends StatelessWidget {
       ],
     );
   }
+}
+
+class _LateTile extends StatelessWidget {
+  const _LateTile({required this.marks, required this.onTap});
+
+  final List<LateMark> marks;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => VacationCard(
+    onTap: onTap,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    child: Row(
+      children: [
+        VacationAvatar(name: marks.first.name, color: vacationLateColor),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                marks.first.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 1),
+              AppHint(lateGroupText(marks)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        AppIcon(
+          Icons.schedule_rounded,
+          size: 20,
+          color: context.readableInk(vacationLateColor),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RunTile extends StatelessWidget {
@@ -539,6 +657,10 @@ Future<void> showAbsenceDaySheet(BuildContext context, String ymd) {
       final state = cubit.state;
       final byDate = state.absenceIndex;
       final people = byDate[ymd] ?? const <AbsenceDay>[];
+      final lates = [
+        for (final mark in state.shownLates)
+          if (mark.date == ymd) mark,
+      ];
       final date = vacationParseYmd(ymd);
       final canPlan = ymd.compareTo(state.today) >= 0;
       return AppSheetLayout(
@@ -565,7 +687,7 @@ Future<void> showAbsenceDaySheet(BuildContext context, String ymd) {
                       color: toneColor(LeaveTone.positive),
                     ),
                     const SizedBox(width: 10),
-                    const Text('В этот день все на месте'),
+                    const Expanded(child: Text('В этот день все на месте')),
                   ],
                 ),
               )
@@ -588,6 +710,23 @@ Future<void> showAbsenceDaySheet(BuildContext context, String ymd) {
                       ),
                     );
                   },
+                ),
+            ],
+            if (lates.isNotEmpty) ...[
+              VacationSectionTitle('Опоздания · ${lates.length}'),
+              for (final mark in lates)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: VacationAvatar(
+                    name: mark.name,
+                    color: vacationLateColor,
+                  ),
+                  title: Text(mark.name),
+                  subtitle: Text(
+                    mark.arrival == null
+                        ? 'Опоздание'
+                        : 'Опоздание · приход ${mark.arrival}',
+                  ),
                 ),
             ],
           ],

@@ -5,12 +5,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_invoice.dart';
+import '../../domain/entities/tt_invoice_print_options.dart';
+import '../../domain/entities/tt_report_models.dart';
 import '../../domain/repositories/tt_invoice_printer.dart';
 import '../../domain/repositories/tt_invoices_repository.dart';
 import '../../domain/timesheet_description.dart';
@@ -20,6 +23,7 @@ import '../bloc/tt_invoice_detail_cubit.dart';
 import '../tt_invoice_ui.dart';
 import '../tt_pdf_viewer.dart';
 import '../tt_report_ui.dart';
+import '../widgets/tt_invoice_print_sheet.dart';
 import '../widgets/tt_invoice_sheets.dart';
 
 enum _Action {
@@ -440,6 +444,13 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
                       ? 'Загруженный файл'
                       : 'Загружен $uploaded',
                 ),
+                if (invoice.pdfTotal case final printed?)
+                  AppHint(
+                    'PDF не обновлён: в нём сумма '
+                    '${ttFormatMoney(printed, invoice.currency)}. '
+                    'Загрузите новый PDF.',
+                    error: true,
+                  ),
               ],
             ),
           ),
@@ -476,16 +487,52 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
           label: const Text('Печатная форма'),
         ),
         const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => _printChoice(printer, invoice),
+          style: appButtonStyle,
+          icon: const AppIcon(Icons.tune_rounded, size: 19),
+          label: const Text('Состав и Word'),
+        ),
+        const SizedBox(height: 8),
         AppHint(
           invoice.document?.combined == null
-              ? 'Страница счёта с реквизитами. Сопроводительное письмо и '
-                    'отчёт о времени добавляются в веб-версии'
-              : 'Страница счёта и общий отчёт. Сопроводительное письмо '
-                    'добавляется в веб-версии',
+              ? 'Сопроводительное письмо, отчёт о времени и страница счёта'
+              : 'Сопроводительное письмо, общий отчёт и страница счёта',
         ),
       ],
     ),
   );
+
+  Future<void> _printChoice(TtInvoicePrinter printer, TtInvoice invoice) async {
+    final choice = await showTtInvoicePrintSheet(
+      context,
+      invoice: invoice,
+      printer: printer,
+    );
+    if (choice == null || !mounted) return;
+    Future<TtReportFile> build() => printer.invoice(
+      invoice,
+      options: choice.options,
+      format: choice.format,
+    );
+    if (choice.format == InvoiceFileFormat.pdf) {
+      await showTtPdf(
+        context,
+        name: 'Счёт ${invoice.number}.pdf',
+        build: build,
+        save: widget.save,
+      );
+      return;
+    }
+    context.showAppMessage('Готовим файл Word…');
+    try {
+      final file = await build();
+      if (mounted)
+        await exportTtReport(context, Future.value(file), widget.save);
+    } catch (e) {
+      if (mounted) context.showAppMessage(userErrorText(e));
+    }
+  }
 
   Widget _paymentDocument(TtInvoice invoice) {
     final document = invoice.paymentDocument;

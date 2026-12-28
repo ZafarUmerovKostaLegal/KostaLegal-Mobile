@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket.dart';
+import 'package:kosta_legal/features/tickets/domain/entities/ticket_partner.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket_write.dart';
 import 'package:kosta_legal/features/tickets/domain/repositories/tickets_repository.dart';
 import 'package:kosta_legal/features/tickets/domain/use_cases/ticket_workflows.dart';
@@ -46,6 +48,42 @@ class FakeTickets implements TicketsRepository {
   Future<Ticket> Function()? creating;
   Future<Ticket> Function(UpdateTicketInput)? updating;
   Future<TicketComment> Function(String)? commenting;
+  Ticket current = sample;
+  int listings = 0;
+  final decisions = <String>[];
+  Object? decisionError;
+
+  Future<Ticket> _decided(String call, Ticket ticket) async {
+    decisions.add(call);
+    if (decisionError case final error?) throw error;
+    return current = ticket;
+  }
+
+  @override
+  Future<Ticket> submitForApproval(String uuid, int partnerId) => _decided(
+    'submit $uuid $partnerId',
+    current.copyWith(status: 'На согласовании', partnerUserId: partnerId),
+  );
+
+  @override
+  Future<Ticket> approve(String uuid) =>
+      _decided('approve $uuid', current.copyWith(status: 'В работе'));
+
+  @override
+  Future<Ticket> reject(String uuid, String comment) => _decided(
+    'reject $uuid $comment',
+    current.copyWith(status: 'Открыт', rejectionComment: comment),
+  );
+
+  @override
+  Future<List<TicketPartner>> getPartners() async => const [
+    TicketPartner(id: 3, name: 'Яна', email: 'yana@example.test'),
+    TicketPartner(id: 2, name: 'Борис'),
+  ];
+
+  @override
+  Future<Uint8List> attachment(String path) async =>
+      Uint8List.fromList('Содержимое'.codeUnits);
 
   @override
   Future<Ticket> createTicket(CreateTicketInput input) async {
@@ -61,11 +99,13 @@ class FakeTickets implements TicketsRepository {
   }
 
   @override
-  Future<List<Ticket>> getTickets({String? status, String? priority}) async =>
-      listing == null ? [sample] : await listing!();
+  Future<List<Ticket>> getTickets({String? status, String? priority}) async {
+    listings++;
+    return listing == null ? [sample] : await listing!();
+  }
 
   @override
-  Future<Ticket> getTicket(String uuid) async => sample;
+  Future<Ticket> getTicket(String uuid) async => current;
 
   @override
   Future<List<TicketComment>> getComments(String uuid) async => [];

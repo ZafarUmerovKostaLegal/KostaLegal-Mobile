@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../../core/network/api_client.dart';
 import '../domain/entities/ticket.dart';
+import '../domain/entities/ticket_partner.dart';
 import '../domain/entities/ticket_write.dart';
 import 'ticket_parsers.dart';
 
@@ -9,7 +11,6 @@ abstract class TicketsRemoteDataSource {
   Future<List<Ticket>> fetchTickets({
     String? status,
     String? priority,
-    int limit = 50,
     bool includeArchived = false,
   });
 
@@ -18,6 +19,11 @@ abstract class TicketsRemoteDataSource {
   Future<TicketComment> addComment(String uuid, String content);
   Future<Ticket> createTicket(CreateTicketInput input);
   Future<Ticket> updateTicket(String uuid, UpdateTicketInput input);
+  Future<Ticket> submitForApproval(String uuid, int partnerId);
+  Future<Ticket> approve(String uuid);
+  Future<Ticket> reject(String uuid, String comment);
+  Future<List<TicketPartner>> fetchPartners();
+  Future<Uint8List> fetchAttachment(String path);
   Future<List<TicketLookupItem>> fetchStatuses();
   Future<List<TicketLookupItem>> fetchPriorities();
   Future<Map<int, String>> fetchPublicDisplayNames(List<int> userIds);
@@ -28,6 +34,7 @@ class TicketsRemoteDataSourceImpl implements TicketsRemoteDataSource {
     : _api = apiClient;
 
   static const _base = '/api/v1/tickets';
+  static const _pageSize = 200;
 
   final ApiClient _api;
 
@@ -35,23 +42,29 @@ class TicketsRemoteDataSourceImpl implements TicketsRemoteDataSource {
   Future<List<Ticket>> fetchTickets({
     String? status,
     String? priority,
-    int limit = 50,
     bool includeArchived = false,
   }) async {
-    final query = <String, String>{
-      'limit': '$limit',
-      'include_archived': '$includeArchived',
-    };
-    if (status != null && status.isNotEmpty) query['status'] = status;
-    if (priority != null && priority.isNotEmpty) query['priority'] = priority;
-
-    final res = await _api.get(_base, queryParameters: query);
-    final raw = jsonDecode(res.body);
-    final list = raw is List ? raw : const [];
-    return list
-        .whereType<Map>()
-        .map((e) => parseTicket(Map<String, dynamic>.from(e)))
-        .toList();
+    final tickets = <Ticket>[];
+    for (var skip = 0; ; skip += _pageSize) {
+      final res = await _api.get(
+        _base,
+        queryParameters: {
+          'skip': '$skip',
+          'limit': '$_pageSize',
+          'include_archived': '$includeArchived',
+          if (status != null && status.isNotEmpty) 'status': status,
+          if (priority != null && priority.isNotEmpty) 'priority': priority,
+        },
+      );
+      final raw = jsonDecode(res.body);
+      final list = raw is List ? raw : const [];
+      tickets.addAll(
+        list.whereType<Map>().map(
+          (e) => parseTicket(Map<String, dynamic>.from(e)),
+        ),
+      );
+      if (list.length < _pageSize) return tickets;
+    }
   }
 
   @override
@@ -135,6 +148,48 @@ class TicketsRemoteDataSourceImpl implements TicketsRemoteDataSource {
     final res = await _api.patch('$_base/$uuid', body: body);
     final raw = jsonDecode(res.body);
     return parseTicket(Map<String, dynamic>.from(raw as Map));
+  }
+
+  Future<Ticket> _decide(
+    String uuid,
+    String action, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final res = await _api.post(
+      '$_base/${Uri.encodeComponent(uuid)}/$action',
+      body: body,
+    );
+    return parseTicket(Map<String, dynamic>.from(jsonDecode(res.body) as Map));
+  }
+
+  @override
+  Future<Ticket> submitForApproval(String uuid, int partnerId) =>
+      _decide(uuid, 'submit-approval', {'partnerUserId': partnerId});
+
+  @override
+  Future<Ticket> approve(String uuid) => _decide(uuid, 'approve');
+
+  @override
+  Future<Ticket> reject(String uuid, String comment) =>
+      _decide(uuid, 'reject', {'comment': comment});
+
+  @override
+  Future<List<TicketPartner>> fetchPartners() async {
+    final raw = jsonDecode((await _api.get('/api/v1/users/partners')).body);
+    final items = raw is Map ? raw['items'] : raw;
+    return [
+      for (final row in items is List ? items : const [])
+        if (row is Map) ?parseTicketPartner(Map<String, dynamic>.from(row)),
+    ];
+  }
+
+  @override
+  Future<Uint8List> fetchAttachment(String path) async {
+    final name = path.replaceAll('\\', '/').split('/').last;
+    final res = await _api.getBinary(
+      '$_base/attachments/${Uri.encodeComponent(name)}',
+    );
+    return res.bodyBytes;
   }
 
   @override

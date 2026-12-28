@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
+import '../../domain/file_repository.dart';
 import '../bloc/doc_search_cubit.dart';
 import '../bloc/files_load_cubit.dart';
 import '../files_ui.dart';
@@ -26,6 +27,7 @@ class MattersTab extends StatefulWidget {
     required this.onDocument,
     required this.onPreview,
     required this.onRequested,
+    required this.onMore,
   });
 
   final FilesEnv env;
@@ -33,6 +35,7 @@ class MattersTab extends StatefulWidget {
   final ValueChanged<MatterDoc> onDocument;
   final ValueChanged<MatterDoc> onPreview;
   final VoidCallback onRequested;
+  final VoidCallback onMore;
 
   @override
   State<MattersTab> createState() => _MattersTabState();
@@ -42,6 +45,7 @@ class _MattersTabState extends State<MattersTab> {
   final _search = TextEditingController();
   late final _documents = DocSearchCubit(repository: widget.env.matters);
   MattersScope _scope = MattersScope.mine;
+  bool _favorites = false;
 
   @override
   void dispose() {
@@ -67,6 +71,18 @@ class _MattersTabState extends State<MattersTab> {
     context.showAppMessage('Запрос отправлен партнёрам');
     widget.onRequested();
   }
+
+  Future<void> _star(FilesClient client) => filesAct(
+    context,
+    context.read<DirectoryCubit>().run(
+      () => widget.env.matters.favorite(
+        FavoriteKind.client,
+        client.id,
+        matterId: '',
+        on: !client.favorite,
+      ),
+    ),
+  );
 
   Future<void> _kind() async {
     final picked = await showAppActionSheet<(FileKind?,)>(
@@ -131,7 +147,18 @@ class _MattersTabState extends State<MattersTab> {
                       onPressed: _kind,
                     ),
                   ),
-                ] else if (directory.requestable.isNotEmpty) ...[
+                ] else ...[
+                  const SizedBox(width: 8),
+                  AppToolButton(
+                    icon: _favorites
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    tooltip: 'Только избранные',
+                    filled: _favorites,
+                    onPressed: () => setState(() => _favorites = !_favorites),
+                  ),
+                ],
+                if (!documents && directory.requestable.isNotEmpty) ...[
                   const SizedBox(width: 8),
                   AppToolButton(
                     icon: Icons.lock_open_rounded,
@@ -139,6 +166,12 @@ class _MattersTabState extends State<MattersTab> {
                     onPressed: () => _request(directory),
                   ),
                 ],
+                const SizedBox(width: 8),
+                AppToolButton(
+                  icon: Icons.more_horiz_rounded,
+                  tooltip: 'Ещё',
+                  onPressed: widget.onMore,
+                ),
               ],
             ),
           ),
@@ -170,11 +203,12 @@ class _MattersTabState extends State<MattersTab> {
 
   Widget _matters(FilesDirectory directory, DirectoryState state) {
     final mine = _scope == MattersScope.mine;
-    final searching = _search.text.trim().isNotEmpty;
+    final searching = _search.text.trim().isNotEmpty || _favorites;
     final rows = <Object>[
       for (final client in visibleClients(
         directory,
         mine: mine,
+        favorites: _favorites,
         query: _search.text,
       )) ...[client, ...client.matters],
     ];
@@ -218,6 +252,15 @@ class _MattersTabState extends State<MattersTab> {
               ),
               if (client.archived)
                 const AppTag(label: 'Архив', color: filesGray),
+              RowButton(
+                icon: client.favorite
+                    ? Icons.star_rounded
+                    : Icons.star_border_rounded,
+                tooltip: client.favorite
+                    ? 'Убрать из избранного: ${client.name}'
+                    : 'В избранное: ${client.name}',
+                onPressed: () => _star(client),
+              ),
             ],
           ),
         ),

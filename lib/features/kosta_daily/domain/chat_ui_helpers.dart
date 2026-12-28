@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import 'chat_timeline.dart';
 import 'entities/chat_entities.dart';
 
@@ -34,6 +36,65 @@ String roomSubtitle(ChatRoom room) {
   return 'чат';
 }
 
+String muteLabel(DateTime? until, {DateTime? now}) {
+  if (until == null) return '';
+  if (until.year >= 2099) return 'навсегда';
+  final today = now ?? DateTime.now();
+  final time = DateFormat('HH:mm').format(until);
+  bool sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+  if (sameDay(until, today)) return 'до $time';
+  if (sameDay(until, DateTime(today.year, today.month, today.day + 1))) {
+    return 'до завтра, $time';
+  }
+  return 'до ${DateFormat('d MMM', 'ru').format(until)}, $time';
+}
+
+const muteOptions = <(int, String)>[
+  (60, 'На 1 час'),
+  (8 * 60, 'На 8 часов'),
+  (24 * 60, 'На 1 день'),
+  (7 * 24 * 60, 'На неделю'),
+  (0, 'Навсегда'),
+];
+
+String messagePreview(ChatMessage message) {
+  if (message.isDeleted) return 'Сообщение удалено';
+  final kind = message.messageKind;
+  final checklist = message.checklist;
+  if (checklist != null || kind == 'checklist') {
+    final title = (checklist?.title ?? message.body).trim();
+    return title.isEmpty ? 'Чеклист' : 'Чеклист: $title';
+  }
+  final poll = message.poll;
+  if (poll != null || kind == 'poll' || kind == 'quiz') {
+    final label = poll?.isQuiz ?? kind == 'quiz' ? 'Викторина' : 'Опрос';
+    final question = (poll?.question ?? message.body).trim();
+    return question.isEmpty ? label : '$label: $question';
+  }
+  final text = formatMessagePreview(message.body);
+  if (text.isNotEmpty) return text;
+  return message.attachments.isEmpty ? '' : 'Файл';
+}
+
+bool messageMatches(ChatMessage message, String author, String query) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty || message.isDeleted) return false;
+  final poll = message.poll;
+  final checklist = message.checklist;
+  return [
+    author,
+    formatMessagePreview(message.body),
+    ?poll?.question,
+    if (poll != null)
+      for (final option in poll.options) option.text,
+    ?checklist?.title,
+    if (checklist != null)
+      for (final task in checklist.tasks) task.text,
+    for (final attachment in message.attachments) attachment.fileName,
+  ].any((text) => text.toLowerCase().contains(needle));
+}
+
 String formatMessagePreview(String body) {
   final t = body.trim();
   if (t.startsWith('kd:sticker:')) return 'Стикер';
@@ -53,11 +114,8 @@ String lastMessagePreview(
       : room.roomType != 'dm'
       ? '${labelByUserId(last.authorUserId).split(' ').first}: '
       : '';
-  final hasFile = last.attachments.isNotEmpty;
-  final body = last.body.trim().isNotEmpty
-      ? formatMessagePreview(last.body)
-      : (hasFile ? '📎 Файл' : '…');
-  final text = '$prefix$body';
+  final body = messagePreview(last);
+  final text = '$prefix${body.isEmpty ? '…' : body}';
   return text.length > 60 ? '${text.substring(0, 57)}…' : text;
 }
 

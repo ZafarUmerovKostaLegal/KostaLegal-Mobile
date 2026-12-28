@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/invoice_registry.dart';
@@ -127,6 +128,14 @@ class RegistryRowCard extends StatelessWidget {
                   ],
                 ],
               ),
+              if (registryStalePdf(row).isNotEmpty) ...[
+                const SizedBox(height: 6),
+                AppTag(
+                  label: 'В PDF старая сумма',
+                  icon: Icons.warning_amber_rounded,
+                  color: scheme.error,
+                ),
+              ],
               if (note.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -208,6 +217,17 @@ class _RowDetails<T> extends StatelessWidget {
   final List<RegistryColumn> columns;
   final List<AppSheetActionItem<T>> actions;
 
+  String _shown(String key, String value) {
+    if (year != registrySystemYear || key != 'advanceFee') return value;
+    final parts = splitRegistryMoney(row, value);
+    if (parts.isEmpty) return value;
+    return [
+      value,
+      for (final part in parts)
+        '${part.partner}: ${formatRegistryAmount(part.amount)}',
+    ].join('\n');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -259,6 +279,10 @@ class _RowDetails<T> extends StatelessWidget {
               onTap: () => Navigator.of(context).pop(a.value),
             ),
           if (actions.isNotEmpty) const SizedBox(height: 10),
+          if (registryStalePdf(row) case final text when text.isNotEmpty) ...[
+            AppHint(text, error: true),
+            const SizedBox(height: 10),
+          ],
           if (money.isNotEmpty) ...[
             Row(
               children: [
@@ -296,7 +320,10 @@ class _RowDetails<T> extends StatelessWidget {
                         endIndent: 14,
                         color: scheme.outlineVariant.withValues(alpha: 0.6),
                       ),
-                    _FieldRow(label: rest[i].$1.label, value: rest[i].$2),
+                    _FieldRow(
+                      label: rest[i].$1.label,
+                      value: _shown(rest[i].$1.key, rest[i].$2),
+                    ),
                   ],
                 ],
               ),

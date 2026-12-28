@@ -150,6 +150,12 @@ String formatPeriodHeading(String from, String to) {
   return '$left — ${b.day} ${_monthsShort[b.month - 1]} ${b.year}';
 }
 
+String formatShortDate(DateTime? value) {
+  if (value == null) return '—';
+  final d = value.toLocal();
+  return '${d.day} ${_monthsShort[d.month - 1]} ${d.year}';
+}
+
 String formatAttendanceTime(DateTime? time) {
   if (time == null) return '—';
   final local = time.toLocal();
@@ -321,6 +327,7 @@ class EmployeePeriodSummary {
     required this.worked,
     required this.avgArrival,
     required this.avgDeparture,
+    this.latestArrival,
   });
 
   final String key;
@@ -336,6 +343,7 @@ class EmployeePeriodSummary {
 
   final double? avgArrival;
   final double? avgDeparture;
+  final int? latestArrival;
 
   int get issues => late + absent;
 }
@@ -393,6 +401,9 @@ List<EmployeePeriodSummary> summarizeByEmployee(
         worked: worked,
         avgArrival: avg(arrivals),
         avgDeparture: avg(departures),
+        latestArrival: arrivals.isEmpty
+            ? null
+            : arrivals.reduce((a, b) => a > b ? a : b),
       ),
     );
   });

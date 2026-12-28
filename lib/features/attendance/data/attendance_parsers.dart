@@ -1,5 +1,9 @@
+import 'dart:convert';
+
+import '../domain/entities/attendance_marker.dart';
 import '../domain/entities/attendance_row.dart';
 import '../domain/entities/attendance_status.dart';
+import '../domain/entities/camera_data.dart';
 import '../domain/entities/daily_attendance_report.dart';
 import '../domain/entities/workday_settings.dart';
 
@@ -57,7 +61,8 @@ List<AttendanceRecord> parseAttendanceRecords(dynamic raw) {
           name: (map['name'] as String?) ?? '',
           department: (map['department'] as String?) ?? '',
           time: DateTime.tryParse((map['time'] as String?) ?? ''),
-          checkpoint: (map['checkpoint'] as String?) ?? '',
+          checkpoint: _text(map['checkpoint']) ?? _text(map['label']) ?? '',
+          status: _text(map['attendance_status']) ?? '',
         ),
       );
     }
@@ -94,6 +99,91 @@ Map<String, dynamic> workdaySettingsToJson(WorkdaySettings settings) {
     'late_threshold_minutes': settings.lateMinutes,
     'daily_hours_norm': settings.dailyHours,
   };
+}
+
+int _count(Object? value) => value is num ? value.toInt() : 0;
+
+String upstreamReason(String text, [int depth = 0]) {
+  final raw = text.trim();
+  if (depth > 3 || !raw.startsWith('{')) return raw;
+  try {
+    final decoded = jsonDecode(raw);
+    final detail = decoded is Map ? decoded['detail'] : null;
+    if (detail is String) return upstreamReason(detail, depth + 1);
+    if (detail is List) {
+      return detail
+          .whereType<Map>()
+          .map((item) => item['msg'])
+          .whereType<String>()
+          .join('; ');
+    }
+  } catch (_) {}
+  return raw;
+}
+
+CameraStatus parseCameraStatus(Object? raw) {
+  final json = raw is Map ? raw : const {};
+  final result = json['backfill_result'];
+  final errors = result is Map ? result['device_errors'] : null;
+  return CameraStatus(
+    total: _count(json['events_total']),
+    from: _time(json['min_event_time']),
+    to: _time(json['max_event_time']),
+    polling: json['poller_running'] != false,
+    lastPoll: _time(json['last_poll_at']),
+    pollError: _text(json['last_poll_error']),
+    loading: json['backfill_running'] == true,
+    loadError: _text(json['backfill_error']),
+    loaded: result is Map ? _count(result['upserted']) : 0,
+    silentCameras: errors is List ? errors.length : 0,
+  );
+}
+
+CameraImport parseCameraImport(Object? raw) {
+  final json = raw is Map ? raw : const {};
+  final unmapped = json['unmapped_names'];
+  return CameraImport(
+    mapped: _count(json['rows_mapped']),
+    stored: _count(json['upserted']),
+    from: _time(json['date_min']),
+    to: _time(json['date_max']),
+    unmapped: unmapped is Map
+        ? [for (final name in unmapped.keys) '$name']
+        : const [],
+  );
+}
+
+({List<AttendanceMarker> markers, bool pending}) parseAttendanceMarkers(
+  Object? raw,
+) {
+  if (raw is! Map) throw const FormatException('Неверный ответ посещаемости');
+  final items = raw['items'];
+  final markers = [
+    if (items is List)
+      for (final item in items)
+        if (item is Map) ?_marker(item),
+  ];
+  final snapshot = raw['snapshot'];
+  final status = snapshot is Map ? snapshot['status'] : null;
+  return (
+    markers: markers,
+    pending: markers.isEmpty && (status == 'building' || status == 'empty'),
+  );
+}
+
+AttendanceMarker? _marker(Map<dynamic, dynamic> item) {
+  final status = item['status'];
+  final date = _text(item['date']);
+  final userId = _count(item['app_user_id']);
+  if (status != 'late' && status != 'absent') return null;
+  if (date == null || date.length < 10 || userId <= 0) return null;
+  return AttendanceMarker(
+    date: date.substring(0, 10),
+    userId: userId,
+    late: status == 'late',
+    arrival: _time(item['first_event_time']),
+    explanation: _text(item['explanation_text']),
+  );
 }
 
 String? _text(Object? value) {

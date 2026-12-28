@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/error/parallel.dart';
 import '../../domain/entities/time_entry.dart';
 import '../../domain/entities/timesheet_project_option.dart';
 import '../../domain/entities/tt_catalog.dart';
@@ -93,10 +94,12 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
     bool includeClosed = true,
   }) {
     return _guard(() async {
-      final (allowed, all) = await (
-        _remote.fetchProjectAccessIds(authUserId),
-        _remote.listProjectsForExpenses(includeArchived: includeClosed),
-      ).wait;
+      final (allowed, all) = await unwrapParallel(
+        (
+          _remote.fetchProjectAccessIds(authUserId),
+          _remote.listProjectsForExpenses(includeArchived: includeClosed),
+        ).wait,
+      );
       final allowedSet = allowed.toSet();
       if (allowedSet.isEmpty) return <TimesheetProjectOption>[];
       return all.where((p) => allowedSet.contains(p.id)).toList();

@@ -579,3 +579,21 @@ class HubMovePatch extends HubPatch {
 typedef HubLocalFile = ({String path, String name, int size});
 
 typedef HubContent = ({String name, Uint8List bytes});
+
+typedef HubArchiveEntry = ({
+  int index,
+  String name,
+  String folder,
+  int size,
+  bool locked,
+});
+
+class HubArchive extends Equatable {
+  const HubArchive({this.entries = const [], this.problem = ''});
+
+  final List<HubArchiveEntry> entries;
+  final String problem;
+
+  @override
+  List<Object?> get props => [entries, problem];
+}

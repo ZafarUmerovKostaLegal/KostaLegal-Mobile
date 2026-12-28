@@ -8,7 +8,28 @@ import '../../core/format.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/models.dart';
+import 'checklist_card.dart';
+import 'emoji_panel.dart';
+import 'poll_card.dart';
 import 'server_attachment.dart';
+
+class BoardActions {
+  const BoardActions({
+    required this.onVote,
+    required this.onClosePoll,
+    required this.onToggleTask,
+    required this.onAddTask,
+    required this.onRemoveTask,
+    this.canClosePoll = false,
+  });
+
+  final void Function(int pollId, int option) onVote;
+  final ValueChanged<int> onClosePoll;
+  final void Function(int checklistId, int taskId) onToggleTask;
+  final Future<String?> Function(int checklistId, String text) onAddTask;
+  final void Function(int checklistId, int taskId) onRemoveTask;
+  final bool canClosePoll;
+}
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -22,6 +43,10 @@ class MessageBubble extends StatelessWidget {
     this.replyAuthor = '',
     this.textScale = 1,
     this.onOpenFile,
+    this.board,
+    this.query = '',
+    this.highlighted = false,
+    this.onOpenReply,
   });
 
   final Message message;
@@ -38,6 +63,23 @@ class MessageBubble extends StatelessWidget {
   final double textScale;
 
   final VoidCallback? onOpenFile;
+  final BoardActions? board;
+  final String query;
+  final bool highlighted;
+  final VoidCallback? onOpenReply;
+
+  Widget _board(Widget metaRow, Widget card) => SizedBox(
+    width: math.min(360.0, maxWidth - 24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        const SizedBox(height: 2),
+        Align(alignment: Alignment.centerRight, child: metaRow),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -71,8 +113,9 @@ class MessageBubble extends StatelessWidget {
           spacing: 8,
           runSpacing: 2,
           children: [
-            Text(
+            HighlightedText(
               message.deleted ? 'Сообщение удалено' : message.text,
+              query: query,
               style: TextStyle(
                 color: message.deleted ? meta : fg,
                 fontSize: 16 * textScale,
@@ -166,13 +209,48 @@ class MessageBubble extends StatelessWidget {
             metaRow,
           ],
         );
-      case MessageKind.voice:
+      case MessageKind.poll:
+        content = _board(
+          metaRow,
+          PollCard(
+            poll: message.poll!,
+            fg: fg,
+            meta: meta,
+            accent: accent,
+            textScale: textScale,
+            onVote: (option) => board?.onVote(message.poll!.id, option),
+            onClose: board?.canClosePoll == true
+                ? () => board!.onClosePoll(message.poll!.id)
+                : null,
+          ),
+        );
+      case MessageKind.checklist:
+        final id = message.checklist!.id;
+        content = _board(
+          metaRow,
+          ChecklistCard(
+            checklist: message.checklist!,
+            fg: fg,
+            meta: meta,
+            accent: accent,
+            textScale: textScale,
+            onToggle: (task) => board?.onToggleTask(id, task),
+            onAdd: (text) =>
+                board?.onAddTask(id, text) ?? Future<String?>.value(),
+            onRemove: (task) => board?.onRemoveTask(id, task),
+          ),
+        );
+      case MessageKind.gif:
         content = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            _VoiceContent(message: message, meta: meta, accent: accent),
-            const SizedBox(height: 2),
+            SizedBox(
+              width: math.min(240.0, maxWidth - 26),
+              height: 180,
+              child: ChatGifImage(url: message.mediaUrl!),
+            ),
+            const SizedBox(height: 4),
             metaRow,
           ],
         );
@@ -193,11 +271,14 @@ class MessageBubble extends StatelessWidget {
         );
     }
 
-    return Container(
+    return AnimatedContainer(
+      duration: Motion.medium,
       constraints: BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 7),
       decoration: BoxDecoration(
-        color: bg,
+        color: highlighted
+            ? Color.alphaBlend(accent.withValues(alpha: 0.24), bg)
+            : bg,
         borderRadius: radius,
         border: mine ? null : Border.all(color: colors.bubbleBorder),
       ),
@@ -222,11 +303,15 @@ class MessageBubble extends StatelessWidget {
           if (reply != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: _ReplyQuote(
-                author: replyAuthor,
-                text: reply.preview,
-                accent: accent,
-                fg: fg,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpenReply,
+                child: _ReplyQuote(
+                  author: replyAuthor,
+                  text: reply.preview,
+                  accent: accent,
+                  fg: fg,
+                ),
               ),
             ),
           content,
@@ -259,6 +344,49 @@ class MessageBubble extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class HighlightedText extends StatelessWidget {
+  const HighlightedText(
+    this.text, {
+    super.key,
+    required this.query,
+    this.style,
+  });
+
+  final String text;
+  final String query;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return Text(text, style: style);
+    final lower = text.toLowerCase();
+    if (lower.length != text.length) return Text(text, style: style);
+    final spans = <TextSpan>[];
+    var from = 0;
+    for (
+      var at = lower.indexOf(needle);
+      at >= 0;
+      at = lower.indexOf(needle, from)
+    ) {
+      if (at > from) spans.add(TextSpan(text: text.substring(from, at)));
+      from = at + needle.length;
+      spans.add(
+        TextSpan(
+          text: text.substring(at, from),
+          style: const TextStyle(
+            backgroundColor: Color(0xFFFFE082),
+            color: Color(0xFF1B1B1F),
+          ),
+        ),
+      );
+    }
+    if (spans.isEmpty) return Text(text, style: style);
+    if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
+    return Text.rich(TextSpan(children: spans), style: style);
   }
 }
 
@@ -496,82 +624,4 @@ class _FileContent extends StatelessWidget {
       ],
     );
   }
-}
-
-class _VoiceContent extends StatelessWidget {
-  const _VoiceContent({
-    required this.message,
-    required this.meta,
-    required this.accent,
-  });
-
-  final Message message;
-  final Color meta;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final random = math.Random(message.id.hashCode);
-    final bars = List<double>.generate(26, (_) => 4 + random.nextDouble() * 16);
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: AppIcon(Icons.play_arrow_rounded, color: accent, size: 26),
-        ),
-        const SizedBox(width: 10),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CustomPaint(
-              size: const Size(118, 22),
-              painter: _WavePainter(
-                bars: bars,
-                color: accent.withValues(alpha: 0.6),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              formatDuration(message.voiceDuration ?? Duration.zero),
-              style: TextStyle(color: meta, fontSize: 12.5),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _WavePainter extends CustomPainter {
-  const _WavePainter({required this.bars, required this.color});
-
-  final List<double> bars;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    for (var i = 0; i < bars.length; i++) {
-      final h = bars[i];
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(i * 4.5, (size.height - h) / 2, 2.5, h),
-          const Radius.circular(2),
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WavePainter old) =>
-      old.color != color || old.bars.length != bars.length;
 }

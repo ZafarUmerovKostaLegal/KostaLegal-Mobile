@@ -163,6 +163,7 @@ class TicketDetailMetadata extends StatelessWidget {
     required this.onPriority,
     required this.onCategory,
     required this.onStatus,
+    this.choosing = false,
   });
 
   final TicketDetailReady ready;
@@ -173,10 +174,12 @@ class TicketDetailMetadata extends StatelessWidget {
   final ValueChanged<String> onPriority;
   final ValueChanged<String> onCategory;
   final ValueChanged<String> onStatus;
+  final bool choosing;
 
   @override
   Widget build(BuildContext context) {
     final ticket = ready.ticket;
+    final busy = ready.updatingStatus || ready.deciding || choosing;
     return TicketDetailPanel(
       title: 'Сведения',
       icon: Icons.info_outline_rounded,
@@ -239,9 +242,9 @@ class TicketDetailMetadata extends StatelessWidget {
                   ? ticket.status
                   : null,
               options: _lookupOptions(ready.statuses),
-              onChanged: ready.updatingStatus ? null : onStatus,
+              onChanged: busy ? null : onStatus,
             ),
-            if (ready.updatingStatus) ...[
+            if (busy) ...[
               const SizedBox(height: 8),
               const LinearProgressIndicator(minHeight: 2),
             ],

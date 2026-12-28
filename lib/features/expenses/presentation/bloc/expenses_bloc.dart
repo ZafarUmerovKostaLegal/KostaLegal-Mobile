@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,8 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
+import '../../domain/expense_permissions.dart';
 import '../../domain/expenses_workflow.dart';
 import '../../domain/repositories/expenses_repository.dart';
+import 'expense_form_cubit.dart';
 import 'expenses_event.dart';
 import 'expenses_state.dart';
 
@@ -34,9 +38,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     ExpensesEvent event,
     Emitter<ExpensesState> emit,
   ) async {
+    if (event is ExpensesCountsRequested) return _onCounts(emit);
     final writing =
-        event is ExpensesCreateSubmitted ||
-        event is ExpensesUpdateSubmitted ||
+        event is ExpensesReceiptsAdded ||
+        event is ExpensesFileDeleted ||
         event is ExpensesDeleteSubmitted ||
         event is ExpensesActionSubmitted;
     if (writing && _writePending) return;
@@ -58,16 +63,20 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
           await _onSection(event, emit);
         case ExpensesFiltersChanged():
           await _onFilters(event, emit);
-        case ExpensesCreateSubmitted():
-          await _onCreate(event, emit);
-        case ExpensesUpdateSubmitted():
-          await _onUpdate(event, emit);
+        case ExpensesSaved():
+          await _onSaved(event, emit);
+        case ExpensesReceiptsAdded():
+          await _onReceipts(event, emit);
+        case ExpensesFileDeleted():
+          await _onFileDeleted(event, emit);
         case ExpensesDeleteSubmitted():
           await _onDelete(event, emit);
         case ExpensesActionSubmitted():
           await _onAction(event, emit);
         case ExpensesDetailRequested():
           await _onDetail(event, emit);
+        case ExpensesMoreRequested():
+          await _onMore(emit);
       }
     } finally {
       if (writing) _writePending = false;
@@ -87,7 +96,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
         ? event.section
         : ExpenseSection.company;
     final approvalsFuture = _fetchApprovalsCount();
-    await _loadList(emit);
+    await _loadList(
+      emit,
+      status: _initialSection.hasStatusFilter ? event.status : null,
+    );
     await _applyApprovalsCount(emit, approvalsFuture);
   }
 
@@ -186,7 +198,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     final cleared = current?.copyWith(
       clearError: true,
       clearMessage: true,
-      clearCreateRequestId: true,
       clearCashError: true,
     );
     emit(
@@ -243,7 +254,7 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
         cleared?.copyWith(actionError: f.message) ?? ExpensesFailure(f.message),
       ),
       (page) {
-        final (items, total) = _scoped(targetSection, page);
+        final items = _scoped(targetSection, page.items);
         emit(
           (cleared ??
                   ExpensesReady(
@@ -256,7 +267,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
                 section: targetSection,
                 filters: targetFilters,
                 items: items,
-                total: total,
+                total: _visibleTotal(page.items.length, items.length, page),
+                offset: page.items.length,
+                available: page.total,
+                counts: switchingSection ? const {} : null,
                 totalAmountUzs: page.totalAmountUzs,
                 clearAmount: page.totalAmountUzs == null,
                 statusFilter: status,
@@ -267,61 +281,178 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     );
   }
 
-  (List<Expense>, int) _scoped(
-    ExpenseSection section,
-    ExpensesListResult page,
-  ) {
-    final List<Expense> items;
-    switch (section) {
-      case ExpenseSection.company:
-        items = ExpenseAccess.canViewShared(_role, _position)
-            ? page.items.where((e) => !belongsToCorporateCard(e)).toList()
-            : page.items;
-      case ExpenseSection.corporateCard:
-        items = page.items.where(belongsToCorporateCard).toList();
-      default:
-        items = page.items;
-    }
-    final hidden = page.items.length - items.length;
-    return (items, (page.total - hidden).clamp(items.length, 1 << 31));
-  }
+  static int _visibleTotal(int fetched, int shown, ExpensesListResult page) =>
+      (page.total - fetched + shown).clamp(shown, 1 << 31);
 
-  Future<List<Expense>?> _reloadItems(ExpensesReady current) async {
-    if (!current.section.isList) return current.items;
+  List<Expense> _scoped(ExpenseSection section, List<Expense> items) =>
+      switch (section) {
+        ExpenseSection.company
+            when ExpenseAccess.canViewShared(_role, _position) =>
+          items.where((e) => !belongsToCorporateCard(e)).toList(),
+        ExpenseSection.corporateCard =>
+          items.where(belongsToCorporateCard).toList(),
+        _ => items,
+      };
+
+  Future<ExpensesReady?> _reloadItems(ExpensesReady current) async {
+    if (!current.section.isList) return current;
     final listed = await _repository.listPage(
-      current.filters.query(current.section, status: current.statusFilter),
+      current.filters.query(
+        current.section,
+        status: current.statusFilter,
+        limit: current.offset.clamp(expensesPageSize, 2 * expensesPageSize),
+      ),
     );
-    return listed.fold(
-      (_) => null,
-      (page) => _scoped(current.section, page).$1,
+    return listed.fold((_) => null, (page) {
+      final items = _scoped(current.section, page.items);
+      return current.copyWith(
+        items: items,
+        total: _visibleTotal(page.items.length, items.length, page),
+        offset: page.items.length,
+        available: page.total,
+      );
+    });
+  }
+
+  Future<void> _onMore(Emitter<ExpensesState> emit) async {
+    final current = state;
+    if (current is! ExpensesReady || !current.hasMore) return;
+    final base = current.copyWith(clearError: true, clearMessage: true);
+    emit(base.copyWith(loadingMore: true));
+    final result = await _repository.listPage(
+      current.filters.query(
+        current.section,
+        status: current.statusFilter,
+        skip: current.offset,
+      ),
+    );
+    result.fold((f) => emit(base.copyWith(actionError: f.message)), (page) {
+      final known = {for (final item in current.items) item.id};
+      final items = [
+        ...current.items,
+        for (final item in _scoped(current.section, page.items))
+          if (known.add(item.id)) item,
+      ];
+      final offset = current.offset + page.items.length;
+      emit(
+        base.copyWith(
+          items: items,
+          total: _visibleTotal(offset, items.length, page),
+          offset: offset,
+          available: page.items.isEmpty ? offset : page.total,
+        ),
+      );
+    });
+  }
+
+  Future<void> _onCounts(Emitter<ExpensesState> emit) async {
+    final current = state;
+    if (current is! ExpensesReady || !current.section.hasStatusFilter) return;
+    final section = current.section;
+    final filters = current.filters;
+    final pages = await Future.wait([
+      for (final (status, _) in expenseStatusFilters)
+        _repository.listPage(filters.query(section, status: status, limit: 1)),
+    ]);
+    if (emit.isDone) return;
+    final latest = state;
+    if (latest is! ExpensesReady ||
+        latest.section != section ||
+        latest.filters != filters) {
+      return;
+    }
+    emit(
+      latest.copyWith(
+        actionError: latest.actionError,
+        actionMessage: latest.actionMessage,
+        deletedId: latest.deletedId,
+        loadingMore: latest.loadingMore,
+        counts: {
+          for (final (index, (status, _)) in expenseStatusFilters.indexed)
+            ?status: ?pages[index].fold((_) => null, (page) => page.total),
+          null: ?pages.first.fold((_) => null, (page) => page.total),
+        },
+      ),
     );
   }
 
-  Future<void> _onCreate(
-    ExpensesCreateSubmitted event,
+  Future<Either<Failure, List<ExpensePerson>>> authors() =>
+      _repository.authors();
+
+  Future<Either<Failure, List<ExpensePerson>>> partners() =>
+      _repository.partners();
+
+  ExpenseFormCubit form(ExpenseFormScope scope, {Expense? expense}) =>
+      ExpenseFormCubit(repository: _repository, scope: scope, expense: expense);
+
+  Future<Either<Failure, List<ExpenseProjectOption>>> projects() =>
+      _repository.projects();
+
+  Future<Either<Failure, Uint8List>> attachmentFile(
+    String id,
+    String attachmentId,
+  ) => _repository.attachmentFile(id, attachmentId);
+
+  Future<void> _onSaved(
+    ExpensesSaved event,
+    Emitter<ExpensesState> emit,
+  ) async {
+    final current = state;
+    if (current is! ExpensesReady) return;
+    final approvals = _fetchApprovalsCount();
+    final listed = await _reloadItems(current);
+    emit(
+      (listed ?? current).copyWith(
+        items: listed?.items ?? _applyWriteToList(current, event.expense),
+        selected: event.expense,
+        clearDetailError: true,
+        clearError: true,
+        clearMessage: true,
+      ),
+    );
+    await _applyApprovalsCount(emit, approvals);
+  }
+
+  Future<void> _onReceipts(
+    ExpensesReceiptsAdded event,
     Emitter<ExpensesState> emit,
   ) => _write(
     emit,
-    run: () => _workflow.create(
-      CreateExpenseParams(
-        amount: event.amount,
-        description: event.description,
-        date: event.date,
-      ),
-    ),
-    message: 'Заявка создана',
-    createRequestId: event.requestId,
-    selectResult: false,
+    run: () => _uploadReceipts(event),
+    message: event.files.length > 1
+        ? 'Квитанции прикреплены'
+        : 'Квитанция прикреплена',
+    selectResult: true,
   );
 
-  Future<void> _onUpdate(
-    ExpensesUpdateSubmitted event,
+  Future<Either<Failure, Expense>> _uploadReceipts(
+    ExpensesReceiptsAdded event,
+  ) async {
+    Either<Failure, Expense> last = const Left(
+      ServerFailure('Файлы не выбраны'),
+    );
+    for (final (index, (:path, :name)) in event.files.indexed) {
+      last = await _repository.uploadAttachment(
+        id: event.id,
+        filePath: path,
+        fileName: name,
+        kind: ExpenseFileKind.receipt,
+      );
+      if (last.isLeft()) {
+        if (index > 0) add(ExpensesDetailRequested(event.id));
+        break;
+      }
+    }
+    return last;
+  }
+
+  Future<void> _onFileDeleted(
+    ExpensesFileDeleted event,
     Emitter<ExpensesState> emit,
   ) => _write(
     emit,
-    run: () => _workflow.update(event.id, event.params),
-    message: 'Изменения сохранены',
-    createRequestId: event.requestId,
+    run: () => _repository.deleteAttachment(event.id, event.attachmentId),
+    message: 'Файл удалён',
     selectResult: true,
   );
 
@@ -335,7 +466,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
       busy: true,
       clearError: true,
       clearMessage: true,
-      clearCreateRequestId: true,
     );
     emit(pending);
     final result = await _repository.delete(event.id);
@@ -346,9 +476,12 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
         emit(
           pending.copyWith(
             items: [
-              for (final item in listed ?? current.items)
+              for (final item in listed?.items ?? current.items)
                 if (item.id != event.id) item,
             ],
+            total: listed?.total,
+            offset: listed?.offset,
+            available: listed?.available,
             clearSelected: true,
             clearDetailError: true,
             busy: false,
@@ -383,7 +516,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
     required Future<Either<Failure, Expense>> Function() run,
     required String message,
     required bool selectResult,
-    Object? createRequestId,
   }) async {
     final current = state;
     if (current is! ExpensesReady) return;
@@ -391,8 +523,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
       busy: true,
       clearError: true,
       clearMessage: true,
-      createRequestId: createRequestId,
-      clearCreateRequestId: createRequestId == null,
     );
     emit(pending);
     final result = await run();
@@ -402,7 +532,10 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
         final listed = await _reloadItems(current);
         emit(
           pending.copyWith(
-            items: listed ?? _applyWriteToList(current, updated),
+            items: listed?.items ?? _applyWriteToList(current, updated),
+            total: listed?.total,
+            offset: listed?.offset,
+            available: listed?.available,
             selected: selectResult ? updated : null,
             clearDetailError: selectResult,
             busy: false,
@@ -427,7 +560,6 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
         clearDetailError: true,
         clearError: true,
         clearMessage: true,
-        clearCreateRequestId: true,
       );
       emit(pending);
       final result = await _repository.getById(event.id);
@@ -470,9 +602,14 @@ class ExpensesBloc extends Bloc<ExpensesEvent, ExpensesState> {
   ) {
     final items = List<Expense>.of(current.items);
     final index = items.indexWhere((item) => item.id == updated.id);
-    final matches =
-        current.statusFilter == null ||
-        current.statusFilter == updated.status.apiValue;
+    final own = isEmployeePersonalFundsPayout(updated);
+    final approved = updated.status == ExpenseStatus.approved;
+    final matches = switch (current.statusFilter) {
+      null => true,
+      awaitingReimbursementStatus => approved && own,
+      awaitingPaymentStatus => approved && !own && updated.isReimbursable,
+      final status => status == updated.status.apiValue,
+    };
     if (index >= 0) {
       if (matches) {
         items[index] = updated;

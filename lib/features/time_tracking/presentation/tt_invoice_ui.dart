@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/text/keyboard_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/adaptive_controls.dart';
 import '../../../core/widgets/adaptive_pickers.dart';
@@ -58,8 +59,8 @@ class TtInvoiceStatusTag extends StatelessWidget {
 }
 
 bool _matches(String query, Iterable<String> fields) {
-  final needle = query.trim().toLowerCase();
-  return needle.isEmpty || fields.any((f) => f.toLowerCase().contains(needle));
+  final variants = searchVariants(query);
+  return variants.isEmpty || fields.any((f) => matchesSearch(f, variants));
 }
 
 Future<TtInvoiceClient?> pickTtInvoiceClient(

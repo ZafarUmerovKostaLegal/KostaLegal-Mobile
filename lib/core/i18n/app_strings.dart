@@ -38,6 +38,10 @@ class AppStrings {
   String get homeAria =>
       _en ? 'Home · Kosta Legal' : 'На главную · Kosta Legal';
 
+  String get secretSanta => _en ? 'Secret Santa' : 'Тайный Санта';
+  String get outlookLogin => _en ? 'Outlook sign-in' : 'Вход в Outlook';
+  String get snowfall => _en ? 'Snowfall' : 'Снегопад';
+
   String get goTo => _en ? 'Open' : 'Перейти';
 
   String greeting(String key, String name) {

@@ -19,6 +19,7 @@ enum _RowAction {
   open,
   edit,
   status,
+  amount,
   paid,
   commission,
   client,
@@ -78,6 +79,11 @@ class _TtInvoiceRegistryViewState extends State<TtInvoiceRegistryView> {
         value: _RowAction.status,
         icon: Icons.flag_outlined,
         label: 'Сменить статус',
+      ),
+      AppSheetActionItem(
+        value: _RowAction.amount,
+        icon: Icons.edit_outlined,
+        label: 'Изменить сумму счёта',
       ),
       AppSheetActionItem(
         value: _RowAction.paid,
@@ -140,6 +146,8 @@ class _TtInvoiceRegistryViewState extends State<TtInvoiceRegistryView> {
         await _editRow(row);
       case _RowAction.status:
         await _status(year, row);
+      case _RowAction.amount:
+        await _amount(row);
       case _RowAction.paid:
         await _paid(row);
       case _RowAction.commission:
@@ -176,6 +184,45 @@ class _TtInvoiceRegistryViewState extends State<TtInvoiceRegistryView> {
       if (!ok) return;
     }
     await _edit.setStatus(year, row, next);
+  }
+
+  Future<void> _amount(RegistryRow row) async {
+    final current = parseRegistryAmount(row['amount'] ?? '') ?? 0;
+    final text = await showAppTextPromptSheet(
+      context: context,
+      caption: _client(row),
+      title: 'Сумма счёта',
+      icon: Icons.edit_outlined,
+      hint: '0.00',
+      confirmLabel: 'Далее',
+      initialValue: formatRegistryAmount(current),
+      required: true,
+      minLines: 1,
+      maxLines: 1,
+      maxLength: 24,
+    );
+    if (text == null || !mounted) return;
+    final change = registryAmountChange(row, text);
+    if (change.problem case final problem?) {
+      context.showAppMessage(problem);
+      return;
+    }
+    if ((change.to - change.from).abs() < 0.005) return;
+    final currency = registryCurrencyCode(row['currency'] ?? '');
+    final ok = await showAppConfirmSheet(
+      context: context,
+      icon: Icons.edit_outlined,
+      caption: _client(row),
+      title: 'Изменить сумму счёта?',
+      message:
+          'Счёт ${_number(row)}: было '
+          '${formatRegistryAmount(change.from)} $currency, станет '
+          '${formatRegistryAmount(change.to)} $currency. Остаток и статус '
+          'оплаты пересчитаются. PDF останется прежним, его нужно заменить '
+          'в карточке счёта.',
+      confirmLabel: 'Изменить сумму',
+    );
+    if (ok) await _edit.saveAmount(row, change.to);
   }
 
   Future<void> _paid(RegistryRow row) async {

@@ -65,15 +65,6 @@ bool canDecideLeave(LeaveRequest r, VacationViewer viewer) =>
       _ => false,
     };
 
-bool _isAuthor(LeaveRequest r, VacationViewer viewer) =>
-    r.employeeUserId == viewer.id || r.filedByUserId == viewer.id;
-
-bool canWithdrawLeave(LeaveRequest r, VacationViewer viewer) =>
-    _isAuthor(r, viewer) && isAwaitingDecision(r);
-
-bool canCancelApprovedLeave(LeaveRequest r, VacationViewer viewer) =>
-    _isAuthor(r, viewer) && r.status == LeaveStatus.approved;
-
 const fallbackLeaveKinds = [
   LeaveKind(code: 1, kind: 'annual_vacation', label: 'Ежегодный отпуск'),
   LeaveKind(code: 2, kind: 'sick_leave', label: 'Больничный'),
@@ -256,6 +247,8 @@ String? validateLeaveDraft({
   required String? dateTo,
   required int? partnerUserId,
   required LeaveBalance? balance,
+  bool anyLength = false,
+  bool employeeMissing = false,
 }) {
   if (dateFrom == null || dateTo == null) {
     return 'Укажите дату начала и окончания.';
@@ -265,12 +258,16 @@ String? validateLeaveDraft({
   }
   final days = leaveDaysInclusive(dateFrom, dateTo);
   if (days <= 0) return 'Проверьте выбранный период.';
+  if (employeeMissing) {
+    return 'Выберите сотрудника, за которого подаётся заявка.';
+  }
   if (kind == 'annual_vacation' && balance != null) {
     if (days > balance.remainingDays) {
       return 'Недостаточно дней отпуска: доступно ${balance.remainingDays}, '
           'в заявке — $days.';
     }
-    if (!balance.continuousSatisfied &&
+    if (!anyLength &&
+        !balance.continuousSatisfied &&
         days < balance.minContinuousDays &&
         days > balance.flexibleDaysRemaining) {
       return balance.flexibleDaysRemaining > 0
@@ -291,7 +288,12 @@ String? validateLeaveDraft({
   return null;
 }
 
-String annualRuleHint(LeaveBalance b) {
+String annualRuleHint(LeaveBalance b, {bool anyLength = false}) {
+  if (anyLength) {
+    return 'Заявку за сотрудника можно оформить на любое число дней — в '
+        'пределах остатка ${b.remainingDays} из ${b.entitledDays} дн. '
+        'оплачиваемого отпуска.';
+  }
   if (b.continuousSatisfied) {
     return 'Непрерывная часть отпуска уже оформлена — остаток '
         '${b.remainingDays} дн. можно брать частями.';

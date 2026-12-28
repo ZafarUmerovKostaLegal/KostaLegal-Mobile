@@ -36,6 +36,7 @@ class AttendanceRecord extends Equatable {
     required this.department,
     required this.time,
     required this.checkpoint,
+    this.status = '',
   });
 
   final String cameraIp;
@@ -44,6 +45,7 @@ class AttendanceRecord extends Equatable {
   final String department;
   final DateTime? time;
   final String checkpoint;
+  final String status;
 
   @override
   List<Object?> get props => [
@@ -53,5 +55,6 @@ class AttendanceRecord extends Equatable {
     department,
     time,
     checkpoint,
+    status,
   ];
 }

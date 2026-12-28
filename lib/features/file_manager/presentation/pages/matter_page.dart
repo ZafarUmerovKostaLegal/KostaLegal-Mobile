@@ -5,12 +5,19 @@ import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
+import '../../domain/file_admin_logic.dart';
+import '../../domain/file_admin_models.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
 import '../../domain/file_repository.dart';
+import '../admin/admin_parts.dart';
+import '../admin/duplicates_page.dart';
+import '../admin/folder_access_page.dart';
+import '../admin/matter_security_page.dart';
 import '../bloc/matter_cubit.dart';
 import '../bloc/uploads_cubit.dart';
 import '../files_ui.dart';
+import '../widgets/doc_filter_sheet.dart';
 import '../widgets/uploads_bar.dart';
 import 'doc_page.dart';
 import 'file_viewer_page.dart';
@@ -34,7 +41,7 @@ Future<void> openMatter(
   ),
 );
 
-enum _Do { upload, create, rename, move, favorite, remove }
+enum _Do { upload, create, rename, move, favorite, remove, access }
 
 class MatterPage extends StatefulWidget {
   const MatterPage({super.key, required this.env, required this.viewer});
@@ -140,6 +147,12 @@ class _MatterPageState extends State<MatterPage> {
               : Icons.star_border_rounded,
           label: folder.favorite ? 'Убрать из избранного' : 'В избранное',
         ),
+        if (view.matter.level.canManage)
+          const AppSheetActionItem(
+            value: _Do.access,
+            icon: Icons.lock_person_outlined,
+            label: 'Доступ к папке',
+          ),
         if (edit) ...const [
           AppSheetActionItem(
             value: _Do.rename,
@@ -164,6 +177,8 @@ class _MatterPageState extends State<MatterPage> {
     switch (action) {
       case _Do.favorite:
         await _favorite(FavoriteKind.folder, folder.id, on: !folder.favorite);
+      case _Do.access:
+        await _folderAccess(folder.id, folder.name);
       case _Do.rename:
         final name = await askFileName(
           context,
@@ -206,6 +221,110 @@ class _MatterPageState extends State<MatterPage> {
       case _:
         break;
     }
+  }
+
+  Future<void> _folderAccess(String id, String name) async {
+    await openFilesPage(
+      context,
+      FolderAccessPage(env: _env, folderId: id, title: name),
+    );
+    await _cubit.refresh();
+  }
+
+  Future<void> _organize(MatterView view) async {
+    MailOrganized? result;
+    final done = await filesAct(
+      context,
+      _cubit.run(() async {
+        result = await _env.admin.organizeMail(view.matter.id, view.folderId!);
+      }),
+    );
+    if (!done || !mounted) return;
+    context.showAppMessage(
+      result!.moved > 0
+          ? 'Разложено писем: ${result!.moved}. Папки: '
+                '${result!.folders.join(', ')}'
+          : 'Все письма уже разложены',
+    );
+  }
+
+  Future<void> _tools(MatterView view) async {
+    final matter = view.matter;
+    final folder = view.path.lastOrNull;
+    final action = await showAppActionSheet<int>(
+      context: context,
+      title: matter.name,
+      caption: 'Дело',
+      icon: Icons.work_outline_rounded,
+      actions: [
+        const AppSheetActionItem(
+          value: 0,
+          icon: Icons.copy_all_rounded,
+          label: 'Дубликаты',
+          hint: 'Одинаковые файлы и письма',
+        ),
+        if (canOrganizeMail(view))
+          const AppSheetActionItem(
+            value: 1,
+            icon: Icons.drive_file_move_outlined,
+            label: 'Разложить по сотрудникам',
+            hint: 'Письма разойдутся по подпапкам тех, кто их сохранил',
+          ),
+        if (matter.level.canManage) ...[
+          if (folder != null)
+            AppSheetActionItem(
+              value: 2,
+              icon: Icons.lock_person_outlined,
+              label: 'Доступ к папке «${folder.name}»',
+            ),
+          const AppSheetActionItem(
+            value: 3,
+            icon: Icons.shield_outlined,
+            label: 'Безопасность дела',
+          ),
+        ],
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 0:
+        await openFilesPage(
+          context,
+          DuplicatesPage(
+            env: _env,
+            matterId: matter.id,
+            editable: matter.level.canEdit,
+            onOpen: (doc) =>
+                openDocument(context, _env, doc, viewer: widget.viewer),
+          ),
+        );
+        await _cubit.refresh();
+      case 1:
+        await _organize(view);
+      case 2:
+        await _folderAccess(folder!.id, folder.name);
+      case 3:
+        await openFilesPage(
+          context,
+          MatterSecurityPage(
+            env: _env,
+            matterId: matter.id,
+            title: matter.name,
+          ),
+        );
+        await _cubit.refresh();
+    }
+  }
+
+  Future<void> _filter(MatterState state) async {
+    final filter = await showAppSheet<DocFilter>(
+      context: context,
+      builder: (_) => DocFilterSheet(
+        filter: state.filter,
+        documents: state.view?.documents ?? const [],
+      ),
+    );
+    if (filter != null && mounted) _cubit.filter(filter);
   }
 
   Future<void> _document(MatterDoc doc) async {
@@ -264,6 +383,12 @@ class _MatterPageState extends State<MatterPage> {
                           color: matter.favorite ? filesFolder : null,
                         ),
                       ),
+                    if (view != null)
+                      IconButton(
+                        tooltip: 'Ещё',
+                        onPressed: () => _tools(view),
+                        icon: const AppIcon(Icons.more_horiz_rounded),
+                      ),
                   ],
                 ),
                 body: SafeArea(
@@ -299,6 +424,13 @@ class _MatterPageState extends State<MatterPage> {
               ),
               const SizedBox(width: 8),
               AppToolButton(
+                icon: Icons.filter_list_rounded,
+                tooltip: 'Фильтры',
+                badge: state.filter.count,
+                onPressed: () => _filter(state),
+              ),
+              const SizedBox(width: 8),
+              AppToolButton(
                 icon: Icons.sort_rounded,
                 tooltip: 'Сортировка',
                 onPressed: () => _sort(state),
@@ -331,6 +463,21 @@ class _MatterPageState extends State<MatterPage> {
             onRefresh: _cubit.refresh,
             count: folders.length + documents.length,
             header: [
+              if (view != null && state.filter.count > 0)
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppHint(
+                        'Показано ${documents.length} из '
+                        '${view.documents.length}',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _cubit.filter(const DocFilter()),
+                      child: const Text('Сбросить фильтры'),
+                    ),
+                  ],
+                ),
               if (view != null && !edit)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -341,7 +488,7 @@ class _MatterPageState extends State<MatterPage> {
                   ),
                 ),
             ],
-            empty: state.query.trim().isNotEmpty
+            empty: state.query.trim().isNotEmpty || state.filter.count > 0
                 ? const AppEmptyState(
                     icon: Icons.search_off_rounded,
                     title: 'Ничего не найдено',
@@ -360,7 +507,7 @@ class _MatterPageState extends State<MatterPage> {
                   onPreview: () => openFile(
                     context,
                     _env,
-                    docRef(doc, save: view!.matter.level.canManage),
+                    docRef(doc, save: view!.matter.level.canManage, keep: edit),
                   ),
                 );
               }
@@ -376,6 +523,15 @@ class _MatterPageState extends State<MatterPage> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (folder.special)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 6),
+                        child: AppIcon(
+                          Icons.lock_person_outlined,
+                          size: 17,
+                          color: filesBlue,
+                        ),
+                      ),
                     if (folder.favorite)
                       const AppIcon(
                         Icons.star_rounded,

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/exceptions.dart';
+import '../../domain/file_admin_logic.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
 import '../../domain/file_repository.dart';
@@ -12,6 +13,7 @@ class MatterState extends Equatable {
     this.query = '',
     this.sort = FileSort.name,
     this.descending = false,
+    this.filter = const DocFilter(),
     this.loading = true,
     this.busy = false,
     this.error,
@@ -21,6 +23,7 @@ class MatterState extends Equatable {
   final String query;
   final FileSort sort;
   final bool descending;
+  final DocFilter filter;
   final bool loading;
   final bool busy;
   final String? error;
@@ -34,11 +37,12 @@ class MatterState extends Equatable {
   List<MatterDoc> get documents => sortDocs(
     [
       for (final doc in view?.documents ?? const <MatterDoc>[])
-        if (query.trim().isEmpty ||
-            fileMatches(
-              '${doc.name} ${doc.description} ${doc.number} ${doc.created.name}',
-              query.trim(),
-            ))
+        if (filter.accepts(doc, DateTime.now()) &&
+            (query.trim().isEmpty ||
+                fileMatches(
+                  '${doc.name} ${doc.description} ${doc.number} ${doc.created.name}',
+                  query.trim(),
+                )))
           doc,
     ],
     sort,
@@ -50,6 +54,7 @@ class MatterState extends Equatable {
     String? query,
     FileSort? sort,
     bool? descending,
+    DocFilter? filter,
     bool? loading,
     bool? busy,
     String? Function()? error,
@@ -58,6 +63,7 @@ class MatterState extends Equatable {
     query: query ?? this.query,
     sort: sort ?? this.sort,
     descending: descending ?? this.descending,
+    filter: filter ?? this.filter,
     loading: loading ?? this.loading,
     busy: busy ?? this.busy,
     error: error == null ? this.error : error(),
@@ -69,6 +75,7 @@ class MatterState extends Equatable {
     query,
     sort,
     descending,
+    filter,
     loading,
     busy,
     error,
@@ -115,6 +122,8 @@ class MatterCubit extends Cubit<MatterState> {
   }
 
   void search(String query) => emit(state.copyWith(query: query));
+
+  void filter(DocFilter filter) => emit(state.copyWith(filter: filter));
 
   void order(FileSort sort) => emit(
     state.copyWith(

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
 import 'package:kosta_legal/features/notifications/domain/app_notification.dart';
@@ -63,6 +65,19 @@ class FakeNotificationsRepository implements NotificationsRepository {
       title: title,
       description: description,
       createdAt: DateTime(2026, 6),
+    );
+  }
+
+  Object? photoFailure;
+  final photos = <String>[];
+
+  @override
+  Future<Uint8List> photo(String path) async {
+    photos.add(path);
+    final error = photoFailure;
+    if (error != null) throw error;
+    return base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     );
   }
 

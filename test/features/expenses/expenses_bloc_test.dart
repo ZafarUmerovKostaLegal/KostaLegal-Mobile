@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/core/error/failures.dart';
 import 'package:kosta_legal/features/expenses/domain/entities/expense.dart';
+import 'package:kosta_legal/features/expenses/domain/entities/expense_sections.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_bloc.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_event.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_state.dart';
@@ -85,64 +86,62 @@ void main() {
     },
   );
 
+  test('a saved expense survives a reload failure and is selected', () async {
+    await dispatch<ExpensesReady>(start);
+    const saved = Expense(
+      id: 'new',
+      amount: 25.5,
+      currency: 'UZS',
+      status: ExpenseStatus.draft,
+      description: 'Supplies',
+    );
+    repository.onList = (_) async => const Left(NetworkFailure('offline'));
+    final ready = await dispatch<ExpensesReady>(
+      const ExpensesSaved(saved),
+      (state) => state.selected == saved,
+    );
+    expect(ready.items, [saved, draft]);
+    expect(ready.actionError, isNull);
+  });
+
   test(
-    'create survives a reload failure and drops a simultaneous duplicate',
+    'receipts stop at the first refusal and drop a duplicate send',
     () async {
       await dispatch<ExpensesReady>(start);
-      const saved = Expense(
-        id: 'new',
-        amount: 25.5,
-        currency: 'UZS',
-        status: ExpenseStatus.draft,
-        description: 'Supplies',
-      );
-      final post = Completer<Either<Failure, Expense>>();
-      repository.onCreate = (_) => post.future;
-      repository.onList = (_) async => const Left(NetworkFailure('offline'));
-      final requestId = Object();
-      final event = ExpensesCreateSubmitted(
-        amount: 25.5,
-        description: ' Supplies ',
-        date: DateTime(2026, 12, 9),
-        requestId: requestId,
-      );
+      final detail = Completer<Either<Failure, Expense>>();
+      repository.onDetail = (_) => detail.future;
+      const event = ExpensesReceiptsAdded('existing', [
+        (path: '/a.pdf', name: 'a.pdf'),
+        (path: '/b.pdf', name: 'b.pdf'),
+      ]);
       final completed = dispatch<ExpensesReady>(
         event,
-        (state) => !state.busy && state.createRequestId == requestId,
+        (state) => !state.busy && state.actionError != null,
       );
       await bloc.stream.firstWhere(
         (state) => state is ExpensesReady && state.busy,
       );
       bloc.add(event);
-      post.complete(const Right(saved));
-
+      repository.uploadFailure = const ServerFailure('too big');
+      detail.complete(const Right(draft));
       final ready = await completed;
-      expect(repository.creates.single.description, 'Supplies');
-      expect(ready.items, [saved, draft]);
-      expect(ready.actionMessage, 'Заявка создана');
-      expect(ready.actionError, isNull);
+      expect(ready.actionError, 'too big');
+      expect(repository.uploads, [
+        ('existing', 'a.pdf', ExpenseFileKind.receipt),
+        ('existing', 'b.pdf', ExpenseFileKind.receipt),
+      ]);
     },
   );
 
-  test(
-    'a failed write exposes its error and does not reload the list',
-    () async {
-      await dispatch<ExpensesReady>(start);
-      repository.onCreate = (_) async => const Left(ServerFailure('not saved'));
-      final state = await dispatch<ExpensesReady>(
-        ExpensesCreateSubmitted(
-          amount: 50,
-          description: 'Cab',
-          date: DateTime(2026),
-        ),
-        (state) => !state.busy,
-      );
-      expect(state.actionError, 'not saved');
-      expect(state.actionMessage, isNull);
-      expect(state.items, [draft]);
-      expect(repository.queries, hasLength(1));
-    },
-  );
+  test('a removed file refreshes the expense', () async {
+    await dispatch<ExpensesReady>(start);
+    final ready = await dispatch<ExpensesReady>(
+      const ExpensesFileDeleted('existing', 'a1'),
+      (state) => !state.busy,
+    );
+    expect(repository.removedFiles, [('existing', 'a1')]);
+    expect(ready.actionMessage, 'Файл удалён');
+  });
 
   test(
     'a queued action is applied after detail and stays out of an obsolete filter',
@@ -202,29 +201,6 @@ void main() {
     expect(repository.deletes, ['existing', 'existing']);
   });
 
-  test('an update is validated and becomes the selected expense', () async {
-    await dispatch<ExpensesReady>(start);
-    final invalid = await dispatch<ExpensesReady>(
-      const ExpensesUpdateSubmitted(
-        id: 'existing',
-        params: UpdateExpenseParams(amount: 0, description: 'x', date: null),
-      ),
-      (state) => !state.busy,
-    );
-    expect(invalid.actionError, 'Укажите сумму и описание');
-    expect(repository.updates, isEmpty);
-
-    final saved = await dispatch<ExpensesReady>(
-      const ExpensesUpdateSubmitted(
-        id: 'existing',
-        params: UpdateExpenseParams(amount: 5, description: 'x', date: null),
-      ),
-      (state) => !state.busy,
-    );
-    expect(saved.selected?.description, 'x');
-    expect(saved.actionMessage, 'Изменения сохранены');
-  });
-
   test('detail failure keeps cached data and retry replaces it', () async {
     await dispatch<ExpensesReady>(start);
     const event = ExpensesDetailRequested('existing');
@@ -244,5 +220,78 @@ void main() {
     );
     expect(ready.detailError, isNull);
     expect(ready.selected, detailed);
+  });
+
+  group('long lists', () {
+    Expense row(int id) => Expense(
+      id: '$id',
+      amount: 1,
+      currency: 'UZS',
+      status: ExpenseStatus.approved,
+      description: 'Row $id',
+      paymentMethod: 'cash',
+    );
+
+    test('loads the next page without repeats', () async {
+      repository.onPage = (query) async {
+        final skip = query.skip ?? 0;
+        return Right(
+          ExpensesListResult(
+            items: [
+              for (var i = skip; i < 150 && i < skip + query.limit; i++) row(i),
+              if (skip > 0) row(0),
+            ],
+            total: 150,
+          ),
+        );
+      };
+      final first = await dispatch<ExpensesReady>(start);
+      expect((first.items.length, first.hasMore), (100, true));
+      final all = await dispatch<ExpensesReady>(
+        const ExpensesMoreRequested(),
+        (state) => !state.loadingMore,
+      );
+      expect((all.items.length, all.hasMore), (150, false));
+      expect(repository.queries.last.skip, 100);
+    });
+
+    test('keeps the loaded rows when the next page fails', () async {
+      repository.onPage = (query) async => query.skip == null
+          ? Right(ExpensesListResult(items: [row(1)], total: 2))
+          : const Left(NetworkFailure('offline'));
+      await dispatch<ExpensesReady>(start);
+      final failed = await dispatch<ExpensesReady>(
+        const ExpensesMoreRequested(),
+        (state) => !state.loadingMore,
+      );
+      expect(failed.actionError, 'offline');
+      expect((failed.items.length, failed.hasMore), (1, true));
+    });
+
+    test('counts every status with the same filters', () async {
+      await dispatch<ExpensesReady>(start);
+      final counted = await dispatch<ExpensesReady>(
+        const ExpensesCountsRequested(),
+      );
+      expect(
+        counted.counts.keys,
+        unorderedEquals(expenseStatusFilters.map((filter) => filter.$1)),
+      );
+      expect(counted.items, [draft]);
+    });
+
+    test('opens straight on the payout queue', () async {
+      final ready = await dispatch<ExpensesReady>(
+        const ExpensesStarted(
+          authUserId: 31,
+          role: 'Сотрудник',
+          status: awaitingReimbursementStatus,
+        ),
+      );
+      expect(ready.statusFilter, awaitingReimbursementStatus);
+      final query = repository.queries.single;
+      expect(query.awaitingReimbursement, isTrue);
+      expect((query.status, query.paymentMethod), ('approved', 'cash'));
+    });
   });
 }

@@ -1,12 +1,40 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/files/file_device.dart';
+import '../../../../core/files/file_preview_page.dart';
+import '../../../../core/files/file_view.dart';
+import '../../../../core/widgets/app_search_sheet.dart';
+import '../../../../core/widgets/app_sheet.dart';
+import '../../domain/entities/ticket_partner.dart';
 import '../../domain/entities/ticket_write.dart';
+import '../../domain/use_cases/ticket_workflows.dart';
 import '../bloc/ticket_detail_bloc.dart';
 import '../ticket_attachment_picker.dart';
+import '../ticket_ui.dart';
+import 'ticket_detail_approval.dart';
 import 'ticket_detail_attachments.dart';
 import 'ticket_detail_comments.dart';
 import 'ticket_detail_components.dart';
 import 'ticket_detail_overview.dart';
+
+class TicketDetailActions {
+  const TicketDetailActions({
+    required this.partners,
+    required this.submit,
+    required this.approve,
+    required this.reject,
+    required this.attachment,
+  });
+
+  final Future<List<TicketPartner>> Function() partners;
+  final Future<void> Function(int partnerId) submit;
+  final Future<void> Function() approve;
+  final Future<void> Function(String comment) reject;
+  final Future<Uint8List> Function(String path) attachment;
+}
 
 class TicketDetailContent extends StatefulWidget {
   const TicketDetailContent({
@@ -17,6 +45,8 @@ class TicketDetailContent extends StatefulWidget {
     required this.onStatusChanged,
     required this.onComment,
     required this.onRefresh,
+    required this.actions,
+    this.device = const PlatformFileDevice(),
   });
 
   final TicketDetailReady ready;
@@ -25,6 +55,8 @@ class TicketDetailContent extends StatefulWidget {
   final ValueChanged<String> onStatusChanged;
   final ValueChanged<String> onComment;
   final RefreshCallback onRefresh;
+  final TicketDetailActions actions;
+  final FileDevice device;
 
   @override
   State<TicketDetailContent> createState() => _TicketDetailContentState();
@@ -41,6 +73,8 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
   String _priority = '';
   TicketAttachment? _attachment;
   bool _removeAttachment = false;
+  bool _opening = false;
+  bool _choosing = false;
 
   @override
   void dispose() {
@@ -72,6 +106,120 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
   void _showMessage(String message) => ScaffoldMessenger.of(
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
+
+  String _errorText(Object error) =>
+      error is TicketValidationException ? '$error' : userErrorText(error);
+
+  Future<void> _withAttachment(
+    Future<void> Function(FileContent content) use,
+  ) async {
+    final path = widget.ready.ticket.attachmentPath;
+    if (path == null || _opening) return;
+    setState(() => _opening = true);
+    try {
+      final bytes = await widget.actions.attachment(path);
+      if (mounted) {
+        await use((name: attachmentDisplayName(path), bytes: bytes));
+      }
+    } catch (e) {
+      if (mounted) _showMessage(_errorText(e));
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  void _openAttachment() => _withAttachment((content) async {
+    setState(() => _opening = false);
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            FilePreviewPage(content: content, device: widget.device),
+      ),
+    );
+  });
+
+  void _saveAttachment() => _withAttachment((content) async {
+    final saved = await widget.device.save(content);
+    if (mounted && saved) _showMessage('Файл сохранён');
+  });
+
+  void _changeStatus(String status) {
+    if (ticketStatusKind(status) == TicketStatusKind.approval) {
+      _submitForApproval();
+    } else {
+      widget.onStatusChanged(status);
+    }
+  }
+
+  Future<void> _submitForApproval() async {
+    if (_choosing) return;
+    setState(() => _choosing = true);
+    try {
+      final partners = await widget.actions.partners();
+      if (!mounted) return;
+      final partner = await showAppSearchSheet<TicketPartner>(
+        context: context,
+        title: 'Отправить на согласование',
+        subtitle: 'Выбранному партнёру придёт уведомление',
+        icon: Icons.how_to_reg_outlined,
+        searchHint: 'Найти партнёра',
+        emptyText: 'Партнёры не найдены',
+        search: (query) => [
+          for (final partner in partners)
+            if (partner.matches(query)) partner,
+        ],
+        itemBuilder: (context, partner, onTap) => ListTile(
+          title: Text(partner.name),
+          subtitle: partner.email.isEmpty || partner.email == partner.name
+              ? null
+              : Text(partner.email),
+          onTap: onTap,
+        ),
+      );
+      if (partner == null || !mounted) return;
+      await widget.actions.submit(partner.id);
+      if (mounted) _showMessage('Заявка отправлена на согласование');
+    } catch (e) {
+      if (mounted) _showMessage(_errorText(e));
+    } finally {
+      if (mounted) setState(() => _choosing = false);
+    }
+  }
+
+  Future<void> _approve() async {
+    try {
+      await widget.actions.approve();
+      if (mounted) _showMessage('Заявка согласована');
+    } catch (e) {
+      if (mounted) _showMessage(_errorText(e));
+    }
+  }
+
+  Future<void> _reject() async {
+    var comment = '';
+    while (mounted) {
+      final text = await showAppTextPromptSheet(
+        context: context,
+        title: 'Отклонить заявку?',
+        message: 'Автор увидит причину отказа',
+        hint: 'Причина отказа',
+        confirmLabel: 'Отклонить',
+        icon: Icons.block_rounded,
+        danger: true,
+        required: true,
+        initialValue: comment,
+      );
+      if (text == null || !mounted) return;
+      comment = text;
+      try {
+        await widget.actions.reject(text);
+        if (mounted) _showMessage('Заявка отклонена');
+        return;
+      } catch (e) {
+        if (mounted) _showMessage(_errorText(e));
+      }
+    }
+  }
 
   Future<void> _pickAttachment() async {
     if (_picking) return;
@@ -163,9 +311,18 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
               category: _category,
               onPriority: (value) => setState(() => _priority = value),
               onCategory: (value) => setState(() => _category = value),
-              onStatus: widget.onStatusChanged,
+              onStatus: _changeStatus,
+              choosing: _choosing,
             ),
           ),
+          if (TicketDetailApproval.visibleFor(ready)) ...[
+            const SizedBox(height: 12),
+            TicketDetailApproval(
+              ready: ready,
+              onApprove: _approve,
+              onReject: _reject,
+            ),
+          ],
           if (hasAttachment || editing) ...[
             const SizedBox(height: 12),
             TicketDetailEntrance(
@@ -176,6 +333,9 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
                 removed: _removeAttachment,
                 editing: editing,
                 disabled: saving || _picking,
+                loading: _opening,
+                onOpen: _openAttachment,
+                onSave: _saveAttachment,
                 onPick: _pickAttachment,
                 onRemove: () => setState(() => _removeAttachment = true),
                 onClearSelection: () => setState(() => _attachment = null),

@@ -225,7 +225,7 @@ class _HubTaskListState extends State<HubTaskList> {
             onTap: () => widget.onOpen(task),
           );
         }
-        return _GroupHeader(
+        return HubGroupHeader(
           key: ValueKey('hub-group-${group.id}'),
           label: group.label,
           count: group.tasks.length,
@@ -242,8 +242,8 @@ class _HubTaskListState extends State<HubTaskList> {
   }
 }
 
-class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({
+class HubGroupHeader extends StatelessWidget {
+  const HubGroupHeader({
     super.key,
     required this.label,
     required this.count,

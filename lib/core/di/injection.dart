@@ -8,6 +8,7 @@ import '../network/api_client.dart';
 import '../theme/theme_controller.dart';
 import 'modules/auth_module.dart';
 import 'modules/chat_module.dart';
+import 'modules/greetings_module.dart';
 import 'modules/notifications_module.dart';
 import 'modules/operations_module.dart';
 import 'modules/time_tracking_module.dart';
@@ -58,4 +59,5 @@ Future<void> initDependencies({GetIt? container}) async {
   registerHr(registry);
   registerItSecurity(registry);
   registerTimeTracking(registry);
+  registerGreetings(registry);
 }

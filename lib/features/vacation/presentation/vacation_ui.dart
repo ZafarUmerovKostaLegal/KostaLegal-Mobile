@@ -5,6 +5,8 @@ import '../../../core/widgets/app_controls.dart';
 import '../domain/entities/vacation_models.dart';
 import '../domain/utils/vacation_logic.dart';
 
+const vacationLateColor = Color(0xFFB45309);
+
 Color absenceColor(AbsenceKey key) => switch (key) {
   AbsenceKey.annual => const Color(0xFF9C27FF),
   AbsenceKey.sick => const Color(0xFFFF1493),

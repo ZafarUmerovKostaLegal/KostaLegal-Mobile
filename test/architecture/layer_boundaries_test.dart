@@ -27,7 +27,9 @@ void main() {
             target.contains('/presentation/') ||
             target.startsWith('lib/app/') ||
             (target.startsWith('lib/core/') &&
-                !RegExp(r'^lib/core/(auth|error|usecase)/').hasMatch(target));
+                !RegExp(
+                  r'^lib/core/(auth|error|text|usecase)/',
+                ).hasMatch(target));
       },
     );
   });

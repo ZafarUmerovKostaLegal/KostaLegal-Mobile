@@ -460,7 +460,7 @@ class FakeContents implements FileContents {
       subject: 'Договор',
       from: 'client@example.test',
       text: 'Добрый день',
-      attachments: [(index: 0, name: 'скан.txt', size: 12)],
+      attachments: [(index: 0, name: 'скан.txt', size: 12, saved: null)],
     ),
   );
 

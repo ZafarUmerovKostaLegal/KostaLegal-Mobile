@@ -1,5 +1,7 @@
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_combined_invoice.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_firm_bank.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice.dart';
+import 'package:kosta_legal/features/time_tracking/domain/entities/tt_invoice_print_options.dart';
 import 'package:kosta_legal/features/time_tracking/domain/entities/tt_report_models.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_combined_templates.dart';
 import 'package:kosta_legal/features/time_tracking/domain/repositories/tt_invoice_printer.dart';
@@ -120,6 +122,8 @@ class MemoryTemplates implements TtCombinedTemplates {
 class FakePrinter implements TtInvoicePrinter {
   final invoices = <TtInvoice>[];
   final reports = <CombinedReport>[];
+  final prints = <(InvoicePrintOptions?, InvoiceFileFormat)>[];
+  List<FirmBank> bankList = const [];
   Object? error;
 
   TtReportFile _file(String name) {
@@ -128,10 +132,20 @@ class FakePrinter implements TtInvoicePrinter {
   }
 
   @override
-  Future<TtReportFile> invoice(TtInvoice invoice) async {
+  Future<TtReportFile> invoice(
+    TtInvoice invoice, {
+    InvoicePrintOptions? options,
+    InvoiceFileFormat format = InvoiceFileFormat.pdf,
+  }) async {
     invoices.add(invoice);
-    return _file('Invoice.pdf');
+    prints.add((options, format));
+    return _file(
+      format == InvoiceFileFormat.word ? 'Invoice.docx' : 'Invoice.pdf',
+    );
   }
+
+  @override
+  Future<List<FirmBank>> firmBanks() async => bankList;
 
   @override
   Future<TtReportFile> report(CombinedReport report) async {

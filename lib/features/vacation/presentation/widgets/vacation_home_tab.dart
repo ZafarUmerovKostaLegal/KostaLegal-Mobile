@@ -5,8 +5,11 @@ import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../domain/entities/vacation_models.dart';
+import '../../domain/utils/vacation_access.dart';
 import '../../domain/utils/vacation_logic.dart';
 import '../bloc/vacation_cubit.dart';
+import '../pages/vacation_analytics_page.dart';
+import '../pages/vacation_staff_page.dart';
 import '../vacation_policy.dart';
 import '../vacation_ui.dart';
 import 'leave_request_card.dart';
@@ -24,7 +27,7 @@ class VacationHomeTab extends StatelessWidget {
     final state = context.watch<VacationCubit>().state;
     final cubit = context.read<VacationCubit>();
     final todayYear = vacationParseYmd(state.today).year;
-    final nearest = nearestLeave(state.mine, state.today);
+    final nearest = nearestLeave(state.own, state.today);
     final awaitingMe = state.awaitingMe.length;
     final recent = state.mine.take(3).toList();
 
@@ -106,43 +109,73 @@ class VacationHomeTab extends StatelessWidget {
                 request: r,
                 currentYear: todayYear,
                 kinds: state.kinds,
+                showEmployee: !isOwnLeave(r, state.viewer),
                 onTap: () => showLeaveRequestSheet(context, requestId: r.id),
               ),
               const SizedBox(height: 8),
             ],
           const SizedBox(height: 10),
-          VacationCard(
-            onTap: () => showVacationPolicySheet(context),
-            child: Row(
-              children: [
-                AppIcon(
-                  Icons.menu_book_outlined,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Порядок предоставления отпусков',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        '21 день · две части 14 + 7 · заявка до 1 декабря',
-                        style: TextStyle(fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-                const AppIcon(Icons.chevron_right_rounded),
-              ],
+          _EntryCard(
+            icon: Icons.insights_outlined,
+            title: 'Анализ отпусков',
+            text: 'Нагрузка по командам, конфликты и свободные недели',
+            onTap: () => openVacationAnalytics(context),
+          ),
+          if (canManageSchedule(state.viewer)) ...[
+            const SizedBox(height: 8),
+            _EntryCard(
+              icon: Icons.groups_outlined,
+              title: 'Сотрудники графика',
+              text: 'Карточки, подписанные заявления, скрытые сотрудники',
+              onTap: () => openVacationStaff(context),
             ),
+          ],
+          const SizedBox(height: 8),
+          _EntryCard(
+            icon: Icons.menu_book_outlined,
+            title: 'Порядок предоставления отпусков',
+            text: '21 день · две части 14 + 7 · заявка до 1 декабря',
+            onTap: () => showVacationPolicySheet(context),
           ),
         ],
       ),
     );
   }
+}
+
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => VacationCard(
+    onTap: onTap,
+    child: Row(
+      children: [
+        AppIcon(icon, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(text, style: const TextStyle(fontSize: 12.5)),
+            ],
+          ),
+        ),
+        const AppIcon(Icons.chevron_right_rounded),
+      ],
+    ),
+  );
 }
 
 class _InboxBanner extends StatelessWidget {

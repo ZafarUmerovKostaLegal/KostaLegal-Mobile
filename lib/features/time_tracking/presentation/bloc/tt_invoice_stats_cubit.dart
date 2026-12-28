@@ -65,11 +65,7 @@ class TtInvoiceStatsCubit extends Cubit<TtInvoiceStatsState> {
           for (final row in (await registry.registrySheet(
             registrySystemYear,
           )).rows)
-            (
-              currency: registryCurrencyCode(row['currency'] ?? ''),
-              partner: (row['partner'] ?? '').trim(),
-              amount: parseRegistryAmount(row['amount'] ?? '') ?? 0,
-            ),
+            if (isRegistryRevenue(row)) ..._shares(row),
         ]),
       };
       if (isClosed || token != _token) return;
@@ -91,6 +87,20 @@ class TtInvoiceStatsCubit extends Cubit<TtInvoiceStatsState> {
           currency: state.currency,
         ),
       );
+    }
+  }
+
+  static Iterable<({String currency, String partner, double amount})> _shares(
+    RegistryRow row,
+  ) sync* {
+    final currency = registryCurrencyCode(row['currency'] ?? '');
+    final amount = parseRegistryAmount(row['amount'] ?? '') ?? 0;
+    final shares = registryPartnerShares(row);
+    if (shares.isEmpty) {
+      yield (currency: currency, partner: '', amount: amount);
+    }
+    for (final (:partner, :share) in shares) {
+      yield (currency: currency, partner: partner, amount: amount * share);
     }
   }
 

@@ -198,7 +198,7 @@ class _ClientExpenseSheetState extends State<ClientExpenseSheet> {
     setState(() => _saving = submit ? 'submit' : 'draft');
     final repo = widget.repository;
     final created = await repo.create(
-      CreateExpenseParams(
+      ExpenseInput(
         amount: _amountUzs,
         description: _description.text.trim(),
         date: _today,

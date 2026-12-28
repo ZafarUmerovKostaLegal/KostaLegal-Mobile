@@ -82,11 +82,20 @@ class CorrListCubit extends Cubit<CorrListState> {
   CorrListCubit({
     required CorrRepository repository,
     required this.user,
+    bool attention = false,
+    CorrDirection direction = CorrDirection.incoming,
     Stream<void> changes = const Stream.empty(),
     Duration searchDelay = const Duration(milliseconds: 350),
   }) : _repository = repository,
        _searchDelay = searchDelay,
-       super(const CorrListState()) {
+       super(
+         CorrListState(
+           direction: direction,
+           tab: attention && hasCorrAttention(user)
+               ? CorrTab.attention
+               : CorrTab.all,
+         ),
+       ) {
     _changes = changes.listen((_) => load());
   }
 

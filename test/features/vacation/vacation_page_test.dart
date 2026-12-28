@@ -11,7 +11,10 @@ import 'package:kosta_legal/features/vacation/domain/entities/vacation_models.da
 import 'package:kosta_legal/features/vacation/domain/repositories/vacation_repository.dart';
 import 'package:kosta_legal/features/vacation/presentation/bloc/vacation_cubit.dart';
 import 'package:kosta_legal/features/vacation/presentation/pages/vacation_page.dart';
+import 'package:kosta_legal/features/vacation/presentation/vacation_env.dart';
 
+import '../../support/fake_file_device.dart';
+import '../attendance/attendance_env_support.dart';
 import 'vacation_test_support.dart';
 
 DateTime _now() => DateTime(2027, 3, 5);
@@ -28,7 +31,13 @@ Future<VacationCubit> _pump(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final cubit = VacationCubit(repository: repo, viewer: viewer, now: _now);
+  final cubit = VacationCubit(
+    repository: repo,
+    schedule: FakeVacationScheduleRepository(),
+    attendance: FakeMarkers(),
+    viewer: viewer,
+    now: _now,
+  );
   await tester.pumpWidget(
     MaterialApp(
       theme: brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
@@ -41,7 +50,15 @@ Future<VacationCubit> _pump(
       home: Scaffold(
         body: BlocProvider.value(
           value: cubit,
-          child: VacationPage(createOnOpen: createOnOpen),
+          child: VacationPage(
+            env: VacationEnv(
+              repository: repo,
+              schedule: FakeVacationScheduleRepository(),
+              attendance: FakeMarkers(),
+              device: FakeFileDevice(),
+            ),
+            createOnOpen: createOnOpen,
+          ),
         ),
       ),
     ),
@@ -73,6 +90,8 @@ void main() {
       final repo = FakeVacationRepository()..mine = [leave()];
       final cubit = VacationCubit(
         repository: repo,
+        schedule: FakeVacationScheduleRepository(),
+        attendance: FakeMarkers(),
         viewer: employee,
         now: _now,
       );
@@ -87,6 +106,8 @@ void main() {
       final repo = FakeVacationRepository()..failMine = Exception('boom');
       final cubit = VacationCubit(
         repository: repo,
+        schedule: FakeVacationScheduleRepository(),
+        attendance: FakeMarkers(),
         viewer: employee,
         now: _now,
       );
@@ -97,7 +118,13 @@ void main() {
 
     test('партнёр утверждает — заявка уходит управляющему', () async {
       final repo = FakeVacationRepository()..inbox = [leave(id: 7)];
-      final cubit = VacationCubit(repository: repo, viewer: partner, now: _now);
+      final cubit = VacationCubit(
+        repository: repo,
+        schedule: FakeVacationScheduleRepository(),
+        attendance: FakeMarkers(),
+        viewer: partner,
+        now: _now,
+      );
       await cubit.start();
       expect(cubit.state.awaitingMe, hasLength(1));
       await cubit.approve(cubit.state.inbox.first, reason: 'ok');
@@ -110,6 +137,8 @@ void main() {
       final repo = FakeVacationRepository();
       final cubit = VacationCubit(
         repository: repo,
+        schedule: FakeVacationScheduleRepository(),
+        attendance: FakeMarkers(),
         viewer: employee,
         now: _now,
       );
@@ -223,7 +252,10 @@ void main() {
 
   testWidgets('нижняя панель: вкладки по роли и бейджи', (tester) async {
     final repo = FakeVacationRepository()
-      ..mine = [leave(id: 4)]
+      ..mine = [
+        leave(id: 4, employeeUserId: 20),
+        leave(id: 5, employeeUserId: 11, filedByUserId: 20),
+      ]
       ..inbox = [
         leave(id: 7, employeeUserId: 11),
         leave(id: 8, employeeUserId: 12),
@@ -398,7 +430,13 @@ void main() {
     addTearDown(tester.view.reset);
 
     final repo = _GatedVacationRepository();
-    final cubit = VacationCubit(repository: repo, viewer: employee, now: _now);
+    final cubit = VacationCubit(
+      repository: repo,
+      schedule: FakeVacationScheduleRepository(),
+      attendance: FakeMarkers(),
+      viewer: employee,
+      now: _now,
+    );
     final innerNav = GlobalKey<NavigatorState>();
 
     await tester.pumpWidget(
@@ -416,7 +454,13 @@ void main() {
                     builder: (_) => PageSurface(
                       child: BlocProvider.value(
                         value: cubit,
-                        child: const VacationPage(),
+                        child: VacationPage(
+                          env: VacationEnv(
+                            repository: repo,
+                            schedule: FakeVacationScheduleRepository(),
+                            attendance: FakeMarkers(),
+                          ),
+                        ),
                       ),
                     ),
                   ),

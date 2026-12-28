@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
+import '../../domain/entities/expense_sections.dart';
+import '../../domain/expense_form.dart';
+import '../../domain/expense_money.dart';
 import '../../domain/expense_permissions.dart';
+import '../../domain/expense_report.dart';
 import '../expense_ui.dart';
+import 'expense_detail_sections.dart';
 
 class ExpenseDetailBody extends StatelessWidget {
   const ExpenseDetailBody({
@@ -16,6 +21,11 @@ class ExpenseDetailBody extends StatelessWidget {
     required this.onAction,
     required this.onEdit,
     required this.onDelete,
+    required this.onAddReceipt,
+    required this.onOpenFile,
+    required this.onDeleteFile,
+    required this.onCopyCard,
+    this.projectLabel,
     this.error,
   });
 
@@ -27,6 +37,15 @@ class ExpenseDetailBody extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final String? error;
+
+  final String? projectLabel;
+  final VoidCallback onAddReceipt;
+  final ValueChanged<ExpenseAttachment> onOpenFile;
+  final ValueChanged<ExpenseAttachment> onDeleteFile;
+  final ValueChanged<String> onCopyCard;
+
+  String _signed(ExpensePerson person, DateTime? at) =>
+      at == null ? person.name : '${person.name}\n${formatExpenseDate(at)}';
 
   bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
 
@@ -40,10 +59,22 @@ class ExpenseDetailBody extends StatelessWidget {
         ? 'Вы'
         : 'Пользователь #${expense.createdByUserId}';
     final actions = allowedExpenseActions(expense, viewer);
-    final editable = canEditExpense(expense, viewer);
+    final editable = error == null && canEditExpense(expense, viewer);
     final deletable = canDeleteExpense(expense, viewer);
+    final receiptAllowed = canUploadExpenseReceipt(expense, viewer);
     final ownPendingHint = showOwnPendingModerationHint(expense, viewer);
     final statusColor = expenseStatusColor(expense.status);
+    final partner = expensePartnerLabel(expense);
+    final project = projectLabel ?? expense.projectName;
+    final card = cardDigits(expense.reimbursementCardNumber);
+    final equivalent = expense.equivalentAmount ?? 0;
+    final rate = equivalent > 0
+        ? [
+            formatMoney(equivalent, currency: 'USD'),
+            if ((expense.exchangeRate ?? 0) > 1)
+              'курс ${formatMoney(expense.exchangeRate!)}',
+          ].join('\n')
+        : null;
     final rows = <({IconData icon, String label, String value, Color? accent})>[
       (
         icon: Icons.payments_outlined,
@@ -51,16 +82,17 @@ class ExpenseDetailBody extends StatelessWidget {
         value: expense.formattedAmount,
         accent: null,
       ),
-      (
-        icon: Icons.currency_exchange_rounded,
-        label: 'Валюта',
-        value: expense.currency,
-        accent: null,
-      ),
+      if (_hasText(rate))
+        (
+          icon: Icons.currency_exchange_rounded,
+          label: 'Эквивалент',
+          value: rate!,
+          accent: null,
+        ),
       (
         icon: expenseStatusIcon(expense.status),
         label: 'Статус',
-        value: expense.statusLabel,
+        value: expenseStatusText(expense),
         accent: statusColor,
       ),
       (
@@ -75,11 +107,46 @@ class ExpenseDetailBody extends StatelessWidget {
         value: formatExpenseDate(expense.date),
         accent: null,
       ),
-      if (_hasText(expense.projectName))
+      if (ExpenseCatalog.typeLabel(expense.expenseType) case final type?)
+        (
+          icon: Icons.category_outlined,
+          label: 'Тип',
+          value: type,
+          accent: null,
+        ),
+      if (ExpenseCatalog.categoryLabel(expense.expenseSubtype) case final name?)
+        (
+          icon: Icons.label_outline_rounded,
+          label: 'Категория',
+          value: name,
+          accent: null,
+        ),
+      if (partner.isNotEmpty)
+        (
+          icon: Icons.handshake_outlined,
+          label: 'Партнёр',
+          value: partner,
+          accent: null,
+        ),
+      if (ExpenseCatalog.paymentLabel(expense.paymentMethod) case final name?)
+        (
+          icon: expensePaymentIcon(expense.paymentMethod),
+          label: 'Оплата',
+          value: name,
+          accent: null,
+        ),
+      if (expense.expenseType != partnerExpenseType)
+        (
+          icon: Icons.swap_horiz_rounded,
+          label: 'Клиент',
+          value: expense.isReimbursable ? 'Возмещает' : 'Не возмещает',
+          accent: null,
+        ),
+      if (_hasText(project))
         (
           icon: Icons.work_outline_rounded,
           label: 'Проект',
-          value: expense.projectName!,
+          value: project!,
           accent: null,
         ),
       if (_hasText(expense.vendor))
@@ -87,6 +154,27 @@ class ExpenseDetailBody extends StatelessWidget {
           icon: Icons.storefront_outlined,
           label: 'Поставщик',
           value: expense.vendor!,
+          accent: null,
+        ),
+      if (_hasText(expense.businessPurpose))
+        (
+          icon: Icons.flag_outlined,
+          label: 'Цель',
+          value: expense.businessPurpose!,
+          accent: null,
+        ),
+      if (expense.approvedBy case final person?)
+        (
+          icon: Icons.verified_rounded,
+          label: 'Одобрил(а)',
+          value: _signed(person, expense.approvedAt),
+          accent: null,
+        ),
+      if (expense.paidBy case final person?)
+        (
+          icon: Icons.check_circle_rounded,
+          label: 'Оплату отметил(а)',
+          value: _signed(person, expense.paidAt),
           accent: null,
         ),
       if (_hasText(expense.rejectionReason))
@@ -129,8 +217,50 @@ class ExpenseDetailBody extends StatelessWidget {
                   ),
                 ),
               ],
+              if (loading) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(minHeight: 2),
+              ],
+              if (ownPendingHint) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Это ваша заявка — согласовать её может другой модератор.',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+              if (actions.isNotEmpty || editable || deletable) ...[
+                const SizedBox(height: 16),
+                ExpensePanel(
+                  title: 'Действия',
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final action in actions)
+                        _ActionButton(
+                          action: action,
+                          label: expenseActionText(expense, action),
+                          onPressed: loading ? null : () => onAction(action),
+                        ),
+                      if (editable)
+                        OutlinedButton(
+                          onPressed: loading ? null : onEdit,
+                          child: const Text('Изменить'),
+                        ),
+                      if (deletable)
+                        OutlinedButton(
+                          onPressed: loading ? null : onDelete,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: scheme.error,
+                          ),
+                          child: const Text('Удалить'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
-              _Panel(
+              ExpensePanel(
                 title: 'Сведения',
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
                 child: Column(
@@ -152,50 +282,29 @@ class ExpenseDetailBody extends StatelessWidget {
                   ],
                 ),
               ),
+              if (card.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ExpenseCardPanel(card: card, onCopy: () => onCopyCard(card)),
+              ],
               if (_hasText(expense.comment)) ...[
                 const SizedBox(height: 12),
                 _CommentCard(text: expense.comment!.trim()),
               ],
-              if (ownPendingHint) ...[
+              if (receiptAllowed || expense.attachments.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(
-                  'Это ваша заявка — согласовать её может другой модератор.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ExpenseFilesPanel(
+                  expense: expense,
+                  viewer: viewer,
+                  onOpen: onOpenFile,
+                  onDelete: loading ? null : onDeleteFile,
+                  onAddReceipt: receiptAllowed && !loading
+                      ? onAddReceipt
+                      : null,
                 ),
               ],
-              if (actions.isNotEmpty || editable || deletable) ...[
-                const SizedBox(height: 16),
-                _Panel(
-                  title: 'Действия',
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final action in actions)
-                        _ActionButton(
-                          action: action,
-                          onPressed: loading ? null : () => onAction(action),
-                        ),
-                      if (editable)
-                        OutlinedButton(
-                          onPressed: loading ? null : onEdit,
-                          child: const Text('Изменить'),
-                        ),
-                      if (deletable)
-                        OutlinedButton(
-                          onPressed: loading ? null : onDelete,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: scheme.error,
-                          ),
-                          child: const Text('Удалить'),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-              if (loading) ...[
+              if (expense.history.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                const LinearProgressIndicator(minHeight: 2),
+                ExpenseHistoryPanel(expense: expense, viewer: viewer),
               ],
             ],
           ),
@@ -206,9 +315,14 @@ class ExpenseDetailBody extends StatelessWidget {
 }
 
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.action, required this.onPressed});
+  const _ActionButton({
+    required this.action,
+    required this.label,
+    required this.onPressed,
+  });
 
   final ExpenseAction action;
+  final String label;
   final VoidCallback? onPressed;
 
   @override
@@ -218,7 +332,7 @@ class _ActionButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: Theme.of(context).colorScheme.error,
       ),
-      child: Text(action.label),
+      child: Text(label),
     ),
     ExpenseAction.withdraw ||
     ExpenseAction.close ||
@@ -226,52 +340,10 @@ class _ActionButton extends StatelessWidget {
     ExpenseAction.unpay ||
     ExpenseAction.unapprove => OutlinedButton(
       onPressed: onPressed,
-      child: Text(action.label),
+      child: Text(label),
     ),
-    _ => FilledButton(onPressed: onPressed, child: Text(action.label)),
+    _ => FilledButton(onPressed: onPressed, child: Text(label)),
   };
-}
-
-class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.title,
-    required this.child,
-    this.padding = const EdgeInsets.all(14),
-  });
-
-  final String title;
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.7,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
-            ),
-          ),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
-    );
-  }
 }
 
 class _SummaryCard extends StatelessWidget {
@@ -334,7 +406,7 @@ class _SummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      expense.statusLabel,
+                      expenseStatusText(expense),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

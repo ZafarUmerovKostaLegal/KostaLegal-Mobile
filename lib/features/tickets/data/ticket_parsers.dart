@@ -1,4 +1,5 @@
 import '../domain/entities/ticket.dart';
+import '../domain/entities/ticket_partner.dart';
 
 int _num(Map<String, dynamic> o, String a, String b, [int fallback = 0]) {
   final v = o[a] ?? o[b];
@@ -47,6 +48,11 @@ Ticket parseTicket(Map<String, dynamic> raw) {
     category: _str(raw, 'category', 'category'),
     priority: _str(raw, 'priority', 'priority'),
     isArchived: _bool(raw, 'is_archived', 'isArchived'),
+    partnerUserId: switch (_num(raw, 'partner_user_id', 'partnerUserId')) {
+      > 0 && final id => id,
+      _ => null,
+    },
+    rejectionComment: _str(raw, 'rejection_comment', 'rejectionComment'),
   );
 }
 
@@ -58,6 +64,22 @@ TicketComment parseComment(Map<String, dynamic> raw) {
     content: _str(raw, 'content', 'content'),
     createdAt: _date(raw, 'created_at', 'createdAt'),
     updatedAt: _date(raw, 'updated_at', 'updatedAt'),
+  );
+}
+
+TicketPartner? parseTicketPartner(Map<String, dynamic> raw) {
+  final id = _num(raw, 'id', 'id');
+  if (id <= 0) return null;
+  final email = _str(raw, 'email', 'email').trim();
+  final name = _str(raw, 'display_name', 'displayName').trim();
+  return TicketPartner(
+    id: id,
+    name: name.isNotEmpty
+        ? name
+        : email.isNotEmpty
+        ? email
+        : 'Партнёр №$id',
+    email: email,
   );
 }
 

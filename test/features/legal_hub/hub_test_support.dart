@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
+import 'package:kosta_legal/features/legal_hub/domain/hub_layout.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_logic.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_models.dart';
 import 'package:kosta_legal/features/legal_hub/domain/hub_repository.dart';
@@ -57,6 +58,10 @@ class FakeHubRepository implements HubRepository {
   final calls = <String>[];
   Object? problem;
   Object? teamProblem;
+  Object? boardProblem;
+  HubLayout layoutRow = const HubLayout();
+  List<HubColumn> columnRows = hubColumns;
+  HubArchive archiveResult = const HubArchive();
   Object? uploadProblem;
   int loads = 0;
   int days = 0;
@@ -127,7 +132,42 @@ class FakeHubRepository implements HubRepository {
   }
 
   @override
-  Future<List<HubColumn>> columns() async => hubColumns;
+  Future<HubBoard> board() async {
+    if (boardProblem case final problem?) throw problem;
+    return (columns: columnRows, layout: layoutRow);
+  }
+
+  @override
+  Future<HubLayout> saveLayout(HubLayout layout) async {
+    calls.add('layout');
+    _check();
+    return layoutRow = layout;
+  }
+
+  @override
+  Future<List<HubColumn>> saveColumns(List<HubColumn> columns) async {
+    calls.add('columns');
+    _check();
+    return columnRows = columns;
+  }
+
+  @override
+  Future<HubArchive> archive(String id, HubFile file) async {
+    calls.add('archive $id ${file.id}');
+    _check();
+    return archiveResult;
+  }
+
+  @override
+  Future<HubContent> archiveEntry(
+    String id,
+    HubFile file,
+    HubArchiveEntry entry,
+  ) async {
+    calls.add('entry ${entry.index}');
+    _check();
+    return (name: entry.name, bytes: Uint8List.fromList(utf8.encode('%PDF-')));
+  }
 
   @override
   Future<List<HubTeam>> teams() async {

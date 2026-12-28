@@ -1,5 +1,9 @@
 import 'package:equatable/equatable.dart';
 
+import 'chat_boards.dart';
+
+export 'chat_boards.dart';
+
 class ChatAttachment extends Equatable {
   const ChatAttachment({
     required this.id,
@@ -35,15 +39,25 @@ class ChatReplyTo extends Equatable {
     required this.authorUserId,
     required this.body,
     required this.isDeleted,
+    this.cipher,
   });
 
   final int messageId;
   final int authorUserId;
   final String body;
   final bool isDeleted;
+  final String? cipher;
+
+  ChatReplyTo copyWith({String? body}) => ChatReplyTo(
+    messageId: messageId,
+    authorUserId: authorUserId,
+    body: body ?? this.body,
+    isDeleted: isDeleted,
+    cipher: cipher,
+  );
 
   @override
-  List<Object?> get props => [messageId, authorUserId, body, isDeleted];
+  List<Object?> get props => [messageId, authorUserId, body, isDeleted, cipher];
 }
 
 class ChatReaction extends Equatable {
@@ -76,6 +90,9 @@ class ChatMessage extends Equatable {
     this.attachments = const [],
     this.replyTo,
     this.reactions = const [],
+    this.poll,
+    this.checklist,
+    this.cipher,
   });
 
   final int id;
@@ -89,6 +106,9 @@ class ChatMessage extends Equatable {
   final List<ChatAttachment> attachments;
   final ChatReplyTo? replyTo;
   final List<ChatReaction> reactions;
+  final ChatPoll? poll;
+  final ChatChecklist? checklist;
+  final String? cipher;
 
   ChatMessage copyWith({
     bool? isDeleted,
@@ -97,6 +117,8 @@ class ChatMessage extends Equatable {
     List<ChatReaction>? reactions,
     String? body,
     DateTime? editedAt,
+    ChatPoll? poll,
+    ChatChecklist? checklist,
   }) {
     return ChatMessage(
       id: id,
@@ -110,6 +132,9 @@ class ChatMessage extends Equatable {
       attachments: attachments ?? this.attachments,
       replyTo: replyTo ?? this.replyTo,
       reactions: reactions ?? this.reactions,
+      poll: poll ?? this.poll,
+      checklist: checklist ?? this.checklist,
+      cipher: cipher,
     );
   }
 
@@ -126,6 +151,9 @@ class ChatMessage extends Equatable {
     attachments,
     replyTo,
     reactions,
+    poll,
+    checklist,
+    cipher,
   ];
 }
 
@@ -136,6 +164,7 @@ class ChatPinnedMessage extends Equatable {
     required this.messageKind,
     required this.authorUserId,
     this.pinnedAt,
+    this.cipher,
   });
 
   final int messageId;
@@ -143,6 +172,16 @@ class ChatPinnedMessage extends Equatable {
   final String messageKind;
   final int authorUserId;
   final DateTime? pinnedAt;
+  final String? cipher;
+
+  ChatPinnedMessage copyWith({String? preview}) => ChatPinnedMessage(
+    messageId: messageId,
+    preview: preview ?? this.preview,
+    messageKind: messageKind,
+    authorUserId: authorUserId,
+    pinnedAt: pinnedAt,
+    cipher: cipher,
+  );
 
   @override
   List<Object?> get props => [
@@ -151,6 +190,7 @@ class ChatPinnedMessage extends Equatable {
     messageKind,
     authorUserId,
     pinnedAt,
+    cipher,
   ];
 }
 
@@ -209,6 +249,7 @@ class ChatRoom extends Equatable {
     this.slug,
     this.lastMessage,
     this.mutedUntil,
+    this.encrypted = false,
   });
 
   final int id;
@@ -222,6 +263,16 @@ class ChatRoom extends Equatable {
   final bool isChannel;
   final bool canPost;
   final DateTime? mutedUntil;
+  final bool encrypted;
+
+  bool get canManageMembers =>
+      (roomType == 'group' || roomType == 'channel') && myRole == 'admin';
+
+  bool get canManageGroup => roomType == 'group' && myRole == 'admin';
+
+  bool get canHaveChecklists => roomType == 'group' || roomType == 'dm';
+
+  bool get canBeEncrypted => canHaveChecklists;
 
   bool get isMuted {
     final until = mutedUntil;
@@ -236,6 +287,7 @@ class ChatRoom extends Equatable {
     DateTime? mutedUntil,
     bool clearLastMessage = false,
     bool clearMutedUntil = false,
+    bool? encrypted,
   }) {
     return ChatRoom(
       id: id,
@@ -249,6 +301,7 @@ class ChatRoom extends Equatable {
       isChannel: isChannel,
       canPost: canPost,
       mutedUntil: clearMutedUntil ? null : (mutedUntil ?? this.mutedUntil),
+      encrypted: encrypted ?? this.encrypted,
     );
   }
 
@@ -265,6 +318,7 @@ class ChatRoom extends Equatable {
     isChannel,
     canPost,
     mutedUntil,
+    encrypted,
   ];
 }
 

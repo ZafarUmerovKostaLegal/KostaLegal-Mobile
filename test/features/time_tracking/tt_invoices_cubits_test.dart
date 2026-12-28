@@ -348,10 +348,42 @@ void main() {
       await cubit.load(source: TtStatsSource.system);
       expect(cubit.state.selected?.invoiced, 8400);
       expect(cubit.state.stats.first.currency, 'USD');
-      expect(cubit.state.stats.first.invoiced, 15700);
+      expect(cubit.state.stats.first.invoiced, 12500);
       invoices.loadError = _failure;
       await cubit.load(source: TtStatsSource.registry);
       expect(cubit.state.error, 'Сервис недоступен');
+    });
+
+    test('system stats split partners and skip drafts', () async {
+      Map<String, String> row(String partner, String status, [String? parts]) =>
+          {
+            'currency': 'USD',
+            'amount': '100',
+            'partner': partner,
+            'statusNote': status,
+            'partnerShares': ?parts,
+          };
+      final cubit = TtInvoiceStatsCubit(
+        invoices: invoices,
+        registry: FakeAccountingRepository(
+          sheets: {
+            registrySystemYear: [
+              row('AAA, NFH', 'Выставлен', 'AAA=0.7;NFH=0.3'),
+              row('AAA', 'Черновик'),
+              row('AAA', 'Отменён'),
+              row('', 'Оплачен'),
+            ],
+          },
+        ),
+      );
+      addTearDown(cubit.close);
+      await cubit.load(source: TtStatsSource.system);
+      final stats = cubit.state.stats.single;
+      expect(stats.invoiced, 200);
+      expect(stats.partners.map((p) => (p.partner, p.amount.round())), [
+        ('AAA', 70),
+        ('NFH', 30),
+      ]);
     });
   });
 
@@ -364,6 +396,16 @@ void main() {
       registry = FakeAccountingRepository();
       cubit = TtRegistryEditCubit(invoices: invoices, registry: registry);
       addTearDown(cubit.close);
+    });
+
+    test('amount change reminds about the outdated pdf', () async {
+      await cubit.saveAmount(row, 150);
+      expect(invoices.calls.last, ('amount', 'i1', 150.0));
+      expect(cubit.state.message, 'Сумма изменена');
+      invoices.stalePdf = 100;
+      await cubit.saveAmount(row, 160);
+      expect(cubit.state.message, 'Сумма изменена. Не забудьте заменить PDF');
+      expect(cubit.state.changes, 2);
     });
 
     test('system rows change the invoice itself', () async {

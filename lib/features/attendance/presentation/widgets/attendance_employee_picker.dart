@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
@@ -82,16 +83,11 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final q = _query.trim().toLowerCase();
-    final list = q.isEmpty
-        ? widget.employees
-        : widget.employees
-              .where(
-                (e) =>
-                    e.name.toLowerCase().contains(q) ||
-                    e.subtitle.toLowerCase().contains(q),
-              )
-              .toList();
+    final variants = searchVariants(_query);
+    final list = [
+      for (final e in widget.employees)
+        if (matchesSearch('${e.name} ${e.subtitle}', variants)) e,
+    ];
     return AppSheetLayout(
       header: AppSheetHeader(
         icon: Icons.groups_outlined,

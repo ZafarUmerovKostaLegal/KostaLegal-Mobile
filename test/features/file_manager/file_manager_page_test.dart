@@ -11,6 +11,7 @@ import 'package:kosta_legal/features/file_manager/presentation/files_ui.dart';
 import 'package:kosta_legal/features/file_manager/presentation/pages/file_manager_page.dart';
 
 import '../../support/fake_file_device.dart';
+import 'file_admin_support.dart';
 import 'file_test_support.dart';
 
 void main() {
@@ -20,6 +21,8 @@ void main() {
   late FakeMatters matters;
   late FakeContents contents;
   late FakeUploads uploads;
+  late FakeAccess access;
+  late FakeAdmin admin;
   late FakeFileDevice device;
   late List<Uri> launched;
 
@@ -28,6 +31,8 @@ void main() {
     matters = FakeMatters();
     contents = FakeContents();
     uploads = FakeUploads();
+    access = FakeAccess();
+    admin = FakeAdmin();
     device = FakeFileDevice();
     launched = [];
   });
@@ -60,6 +65,8 @@ void main() {
             contents: contents,
             uploads: uploads,
             queue: queue,
+            access: access,
+            admin: admin,
             device: device,
             launch: (uri) async {
               launched.add(uri);

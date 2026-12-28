@@ -1,5 +1,6 @@
 import '../../domain/entities/tt_combined_invoice.dart';
 import '../../domain/entities/tt_invoice_document.dart';
+import '../../domain/entities/tt_time_report.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -61,6 +62,72 @@ TtInvoiceDocument? parseInvoiceDocument(Object? raw) {
     combined: doc['reportLayout'] == 'combined'
         ? _report(_map(doc['combinedReport']))
         : null,
+    cover: {
+      for (final MapEntry(:key, :value) in cover.entries)
+        if (value is String) key: value.trim(),
+    },
+    timeReport: _timeReport(_map(doc['timeReport'])),
+    initiators: doc['showServiceInitiatorName'] == true,
+    parts: _parts(doc['includedPageKeys'] ?? doc['included_page_keys']),
+  );
+}
+
+Set<InvoicePart> _parts(Object? raw) => {
+  if (raw is List)
+    for (final key in raw)
+      if (key == 'cover')
+        InvoicePart.letter
+      else if (key == 'invoice')
+        InvoicePart.invoice
+      else if (key is String && key.startsWith('tr:'))
+        InvoicePart.report,
+};
+
+TimeReport? _timeReport(_Json m) {
+  if (m['currency'] is! String ||
+      m['detailSlots'] is! List ||
+      m['summarySlots'] is! List) {
+    return null;
+  }
+  List<TimeReportRow> rows(String key) => [
+    for (final row in _list(m[key]))
+      TimeReportRow(
+        date: _text(row['date']),
+        initials: _text(row['initials']),
+        task: _text(row['task']),
+        description: _text(row['description']),
+        hours: _text(row['hours']),
+        rate: _text(row['hourlyRate']),
+        amount: _text(row['amount']),
+      ),
+  ].where((row) => !row.isEmpty).toList();
+  final currency = _text(m['currency']).toUpperCase();
+  return TimeReport(
+    currency: currency.isEmpty ? 'USD' : currency,
+    time: rows('detailSlots'),
+    mehnat: rows('mehnatSlots'),
+    fixedFees: rows('fixedFeeSlots'),
+    expenses: rows('expenseSlots'),
+    people: [
+      for (final row in _list(m['summarySlots']))
+        TimeReportPerson(
+          initials: _text(row['initials']),
+          name: _text(row['name']),
+          title: _text(row['title']),
+          hours: _text(row['hours']),
+          rate: _text(row['hourlyRate']),
+          amount: _text(row['totalPrice']),
+        ),
+    ].where((row) => !row.isEmpty).toList(),
+    timeHours: _text(m['detailTotalHoursDisplay']),
+    timeAmount: _text(m['detailTotalAmountDisplay']),
+    mehnatHours: _text(m['mehnatTotalHoursDisplay']),
+    mehnatAmount: _text(m['mehnatTotalAmountDisplay']),
+    fixedFeesAmount: _text(m['fixedFeeTotalAmountDisplay']),
+    expensesAmount: _text(m['expenseTotalAmountDisplay']),
+    totalHours: _text(m['summaryGrandHoursDisplay']),
+    totalAmount: _text(m['summaryGrandAmountDisplay']),
+    title: _text(m['reportTitle']),
   );
 }
 

@@ -12,6 +12,7 @@ import 'package:kosta_legal/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kosta_legal/features/auth/presentation/bloc/auth_event.dart';
 import 'package:kosta_legal/features/expenses/domain/entities/expense.dart';
 import 'package:kosta_legal/features/expenses/domain/entities/expense_sections.dart';
+import 'package:kosta_legal/features/expenses/domain/expense_permissions.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_bloc.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_event.dart';
 import 'package:kosta_legal/features/expenses/presentation/bloc/expenses_state.dart';
@@ -50,6 +51,61 @@ const _cash = Expense(
 );
 
 void main() {
+  group('extended filters', () {
+    const anna = ExpensePerson(id: 5, name: 'Анна');
+    final filters = ExpenseFilters(
+      dates: (DateTime(2026, 2, 1), DateTime(2026, 2, 28)),
+      author: anna,
+      partner: const ExpensePerson(id: 6, name: 'Борис'),
+      sort: ExpenseSort.expenseDate,
+    );
+
+    test('own dates win over the preset and people go to the query', () {
+      final query = filters.query(ExpenseSection.partners);
+      expect((query.dateFrom, query.dateTo), ('2026-02-01', '2026-02-28'));
+      expect((query.authorUserId, query.partnerUserId), (5, 6));
+      expect(query.sortBy, 'expenseDate');
+      expect(filters.activeCount, 4);
+      expect(filters.query(ExpenseSection.company).partnerUserId, isNull);
+      expect(filters.forSection(ExpenseSection.company).partner, isNull);
+    });
+
+    test('vendor payment queue asks for reimbursable approved rows', () {
+      final query = const ExpenseFilters().query(
+        ExpenseSection.clients,
+        status: awaitingPaymentStatus,
+      );
+      expect(query.status, 'approved');
+      expect((query.awaitingPayment, query.isReimbursable), (true, true));
+    });
+  });
+
+  test('status text tells who is waiting for money', () {
+    Expense expense(ExpenseStatus status, String method, [String? type]) =>
+        Expense(
+          id: '1',
+          amount: 1,
+          currency: 'UZS',
+          status: status,
+          description: '',
+          paymentMethod: method,
+          expenseType: type,
+        );
+    final own = expense(ExpenseStatus.approved, 'cash');
+    expect(expenseStatusText(own), 'Ожидает компенсацию');
+    expect(expenseActionText(own, ExpenseAction.pay), 'Возместить');
+    expect(expenseStatusText(expense(ExpenseStatus.paid, 'cash')), 'Возмещено');
+    final vendor = expense(ExpenseStatus.approved, 'transfer');
+    expect(expenseStatusText(vendor), 'Ожидает оплаты');
+    expect(expenseActionText(vendor, ExpenseAction.pay), 'Оплатить');
+    expect(
+      expenseStatusText(
+        expense(ExpenseStatus.approved, 'cash', 'partner_expense'),
+      ),
+      'Одобрено',
+    );
+  });
+
   group('запросы разделов повторяют веб', () {
     final now = DateTime(2026, 12, 10);
 

@@ -10,6 +10,8 @@ import '../../../../../../core/widgets/liquid_glass.dart';
 import '../../../../../../core/platform/app_platform.dart';
 import '../../../../../../core/widgets/adaptive_controls.dart';
 import '../../../../../../core/widgets/app_icon.dart';
+import '../../../../../../core/widgets/app_controls.dart';
+import '../../../../domain/chat_ui_helpers.dart';
 import '../../../../domain/entities/chat_entities.dart';
 import '../../../../domain/repositories/chat_repository.dart';
 import '../../core/adaptive.dart';
@@ -24,9 +26,14 @@ import '../../state/settings_cubit.dart';
 import '../../widgets/actions_menu.dart';
 import '../../widgets/adaptive_panel.dart';
 import '../../widgets/avatar.dart';
+import '../../widgets/mute_sheet.dart';
+import '../encryption/encryption_banner.dart';
+import '../encryption/encryption_panel.dart';
+import 'board_composer.dart';
 import 'chat_info_panel.dart';
 import 'composer.dart';
 import 'message_bubble.dart';
+import 'message_scroller.dart';
 import 'pinned_bar.dart';
 import 'swipe_to_reply.dart';
 import 'typing_indicator.dart';
@@ -49,7 +56,13 @@ class _ChatPageState extends State<ChatPage> {
   final ValueNotifier<bool> _showJumpDown = ValueNotifier(false);
 
   final Set<String> _seen = {};
+  late final _scroller = MessageScroller(_scroll);
+  final _searchField = TextEditingController();
   String? _replyToId;
+  String? _flashId;
+  bool _searching = false;
+  List<String> _matches = const [];
+  int _match = 0;
 
   bool _primed = false;
 
@@ -71,6 +84,7 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     _cubit.leaveChat(this);
     _scroll.dispose();
+    _searchField.dispose();
     _showJumpDown.dispose();
     super.dispose();
   }
@@ -108,29 +122,99 @@ class _ChatPageState extends State<ChatPage> {
   String _authorName(ChatsState state, Message m) =>
       m.isMine ? 'Вы' : (state.user(m.senderId)?.name ?? '');
 
-  void _send(String text) {
-    _cubit.sendText(widget.chatId, text, replyToId: _replyToId);
+  Future<bool> _send(String text) {
+    final sent = _cubit.sendText(widget.chatId, text, replyToId: _replyToId);
+    setState(() => _replyToId = null);
+    _jumpDown();
+    return sent;
+  }
+
+  void _sendMedia(Future<bool> Function(String? replyToId) send) {
+    send(_replyToId).ignore();
     setState(() => _replyToId = null);
     _jumpDown();
   }
 
-  Future<void> _pick({required bool images}) async {
+  Future<bool> _pick(String caption, {required bool images}) async {
     final files = images
         ? await FileService.pickImages()
         : await FileService.pickFiles();
-    if (!mounted || files.isEmpty) return;
-    for (final f in files) {
-      _cubit.sendFile(
-        widget.chatId,
-        path: f.path,
-        name: f.name,
-        size: f.size,
-        isImage: f.isImage,
-        replyToId: _replyToId,
-      );
-    }
+    if (!mounted || files.isEmpty) return false;
+    final sent = _cubit.sendFiles(
+      widget.chatId,
+      [for (final f in files) (path: f.path, name: f.name)],
+      caption: caption,
+      replyToId: _replyToId,
+    );
     setState(() => _replyToId = null);
     _jumpDown();
+    return sent;
+  }
+
+  Future<void> _createPoll() => showPollComposer(context, (poll) async {
+    final problem = await _cubit.createPoll(
+      widget.chatId,
+      poll,
+      replyToId: _replyToId,
+    );
+    if (problem == null && mounted) {
+      setState(() => _replyToId = null);
+      _jumpDown();
+    }
+    return problem;
+  });
+
+  Future<void> _createChecklist() =>
+      showChecklistComposer(context, (checklist) async {
+        final problem = await _cubit.createChecklist(widget.chatId, checklist);
+        if (problem == null && mounted) _jumpDown();
+        return problem;
+      });
+
+  List<String> get _order => [
+    for (final m in _cubit.state.chatById(widget.chatId)?.messages ?? const [])
+      m.id,
+  ];
+
+  Future<void> _openMessage(String id) async {
+    if (!_order.contains(id) && !await _cubit.reveal(id)) {
+      if (mounted) _toast('Сообщение не найдено');
+      return;
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    setState(() => _flashId = id);
+    await _scroller.scrollTo(id, _order);
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (mounted && _flashId == id) setState(() => _flashId = null);
+  }
+
+  void _search(String query) {
+    final matches = _cubit.search(widget.chatId, query);
+    setState(() {
+      _matches = matches;
+      _match = matches.length - 1;
+    });
+    _showMatch();
+  }
+
+  void _moveMatch(int step) {
+    if (_matches.isEmpty) return;
+    setState(() => _match = (_match + step) % _matches.length);
+    _showMatch();
+  }
+
+  void _showMatch() {
+    if (_matches.isEmpty) return;
+    _scroller.scrollTo(_matches[_match], _order).ignore();
+  }
+
+  void _closeSearch() {
+    _searchField.clear();
+    setState(() {
+      _searching = false;
+      _matches = const [];
+    });
   }
 
   Future<void> _openFile(Message message) async {
@@ -162,14 +246,22 @@ class _ChatPageState extends State<ChatPage> {
     final result = await showActionsMenu(
       context,
       position: position,
+      title: chat.title,
       actions: [
+        const MenuAction('search', 'Поиск по чату', Icons.search),
+        if (canShowEncryption(context, chat))
+          const MenuAction(
+            'encryption',
+            'Сквозное шифрование',
+            Icons.lock_outline_rounded,
+          ),
         const MenuAction('info', 'Сведения', Icons.info_outline_rounded),
         MenuAction(
           'mute',
-          chat.muted ? 'Включить уведомления' : 'Без звука',
+          'Уведомления',
           chat.muted
-              ? Icons.notifications_outlined
-              : Icons.notifications_off_outlined,
+              ? Icons.notifications_off_outlined
+              : Icons.notifications_outlined,
         ),
         if (chat.room?.isCompanyChannel != true)
           MenuAction(
@@ -177,10 +269,10 @@ class _ChatPageState extends State<ChatPage> {
             chat.pinned ? 'Открепить' : 'Закрепить',
             Icons.push_pin_outlined,
           ),
-        if (chat.type != ChatType.saved && chat.room?.isCompanyChannel != true)
+        if (chat.room?.canManageGroup ?? false)
           const MenuAction(
             'delete',
-            'Удалить чат',
+            'Удалить группу',
             Icons.delete_outline,
             destructive: true,
           ),
@@ -190,21 +282,32 @@ class _ChatPageState extends State<ChatPage> {
     switch (result) {
       case 'info':
         await showChatInfo(context, chat.id);
+      case 'search':
+        setState(() => _searching = true);
+      case 'encryption':
+        await showEncryptionPanel(context, chat: chat);
       case 'mute':
-        _cubit.toggleMute(chat.id);
+        await showMuteOptions(context, chat);
       case 'pin':
         _cubit.togglePin(chat.id);
       case 'delete':
-        final ok = await confirmAction(
-          context,
-          title: 'Удалить чат?',
-          message: '«${chat.title}» исчезнет из списка вместе с перепиской.',
-          confirmLabel: 'Удалить',
-        );
+        final ok = await confirmDeleteGroup(context, chat);
         if (!ok) return;
         router.go(Routes.chats);
         _cubit.deleteChat(chat.id);
     }
+  }
+
+  bool _canEdit(Message message) {
+    if (!message.isMine || message.text.isEmpty) return false;
+    final sealed = message.source?.cipher != null;
+    final inEncryptedRoom =
+        _cubit.state.chatById(widget.chatId)?.room?.encrypted ?? false;
+    return switch (message.kind) {
+      MessageKind.text => true,
+      MessageKind.image || MessageKind.file => !sealed && !inEncryptedRoom,
+      _ => false,
+    };
   }
 
   Future<void> _showMessageMenu(Message message, Offset position) async {
@@ -213,6 +316,7 @@ class _ChatPageState extends State<ChatPage> {
     final hasFile =
         message.kind == MessageKind.file || message.kind == MessageKind.image;
     final pins = _cubit.state.pins;
+    final room = _cubit.state.chatById(widget.chatId)?.room;
     final pinned = pins.items.any((p) => p.messageId.toString() == message.id);
     final result = await showActionsMenu(
       context,
@@ -220,11 +324,11 @@ class _ChatPageState extends State<ChatPage> {
       reactions: _quickReactions,
       actions: [
         const MenuAction('reply', 'Ответить', Icons.reply),
-        if (message.text.isNotEmpty)
+        if (message.text.isNotEmpty && message.kind != MessageKind.sticker)
           const MenuAction('copy', 'Копировать', Icons.copy),
         if (hasFile)
           const MenuAction('open', 'Сохранить файл', Icons.download_rounded),
-        if (message.isMine && message.text.isNotEmpty)
+        if (_canEdit(message))
           const MenuAction('edit', 'Изменить', Icons.edit_outlined),
         if (pins.canPin)
           MenuAction(
@@ -232,7 +336,7 @@ class _ChatPageState extends State<ChatPage> {
             pinned ? 'Открепить' : 'Закрепить',
             Icons.push_pin_outlined,
           ),
-        if (message.isMine)
+        if (message.isMine || room?.myRole == 'admin')
           const MenuAction(
             'delete',
             'Удалить',
@@ -272,6 +376,13 @@ class _ChatPageState extends State<ChatPage> {
       case 'unpin':
         _cubit.unpinMessage(widget.chatId, message.id);
       case 'delete':
+        final ok = await confirmAction(
+          context,
+          title: 'Удалить сообщение?',
+          message: 'Сообщение будет удалено для всех участников чата.',
+          confirmLabel: 'Удалить',
+        );
+        if (!ok || !mounted) return;
         if (_replyToId == message.id) setState(() => _replyToId = null);
         _cubit.deleteMessage(widget.chatId, message.id);
     }
@@ -324,20 +435,39 @@ class _ChatPageState extends State<ChatPage> {
           final footer = !chat.canPost
               ? _ChannelFooter(
                   muted: chat.muted,
-                  onToggle: () => _cubit.toggleMute(chat.id),
+                  onToggle: () => showMuteOptions(context, chat),
                 )
               : Composer(
                   maxWidth: maxWidth,
                   enterToSend: enterToSend,
                   onSend: _send,
-                  onPickImages: () => _pick(images: true),
-                  onPickFiles: () => _pick(images: false),
+                  onPickImages: (caption) => _pick(caption, images: true),
+                  onPickFiles: (caption) => _pick(caption, images: false),
                   onSticker: (sticker) {
-                    _cubit.sendSticker(widget.chatId, sticker);
-                    _jumpDown();
+                    context.read<SettingsCubit>().rememberSticker(sticker);
+                    _sendMedia(
+                      (replyToId) => _cubit.sendSticker(
+                        widget.chatId,
+                        sticker,
+                        replyToId: replyToId,
+                      ),
+                    );
                   },
-                  onVoice: () =>
-                      _toast('Запись голосовых появится вместе с логикой'),
+                  onGif: (url) => _sendMedia(
+                    (replyToId) => _cubit.sendGif(
+                      widget.chatId,
+                      url,
+                      replyToId: replyToId,
+                    ),
+                  ),
+                  recentStickers: context
+                      .read<SettingsCubit>()
+                      .state
+                      .recentStickers,
+                  onPoll: _createPoll,
+                  onChecklist: chat.room?.canHaveChecklists ?? false
+                      ? _createChecklist
+                      : null,
                   replyTo: replyMessage,
                   replyAuthor: replyMessage == null
                       ? null
@@ -359,7 +489,9 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                   )
                 : null,
-            appBar: _buildAppBar(context, chat),
+            appBar: _searching
+                ? _buildSearchBar(context)
+                : _buildAppBar(context, chat),
             body: Column(
               children: [
                 PinnedBar(
@@ -367,6 +499,7 @@ class _ChatPageState extends State<ChatPage> {
                   labelFor: (id) => state.user(id.toString())?.name ?? 'Вы',
                   onUnpin: (id) =>
                       _cubit.unpinMessage(widget.chatId, id.toString()),
+                  onOpen: (id) => _openMessage(id.toString()),
                 ),
                 Expanded(
                   child: Stack(
@@ -427,7 +560,12 @@ class _ChatPageState extends State<ChatPage> {
         ? (chat.type == ChatType.direct
               ? 'печатает…'
               : '${chat.typingName} печатает…')
-        : chat.statusLine;
+        : [
+            chat.statusLine,
+            if (chat.room?.encrypted ?? false) 'зашифрован',
+            if (chat.muted)
+              'без уведомлений ${muteLabel(chat.room?.mutedUntil)}',
+          ].join(' · ');
     final compact = MediaQuery.sizeOf(context).width < 400;
     void openInfo() => showChatInfo(context, chat.id);
 
@@ -486,17 +624,11 @@ class _ChatPageState extends State<ChatPage> {
         ),
       ),
       actions: [
-        if (chat.type == ChatType.direct && !compact)
-          IconButton(
-            tooltip: 'Аудиозвонок',
-            icon: const AppIcon(Icons.call_outlined, size: 24),
-            onPressed: () => _toast('Звонки появятся позже'),
-          ),
         if (!compact)
           IconButton(
             tooltip: 'Поиск по чату',
             icon: const AppIcon(Icons.search, size: 24),
-            onPressed: () => _toast('Поиск по чату появится вместе с логикой'),
+            onPressed: () => setState(() => _searching = true),
           ),
         Builder(
           builder: (buttonContext) => IconButton(
@@ -506,6 +638,51 @@ class _ChatPageState extends State<ChatPage> {
           ),
         ),
         const SizedBox(width: 6),
+      ],
+    );
+  }
+
+  PreferredSizeWidget _buildSearchBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final empty = _searchField.text.trim().isEmpty;
+    return AppBar(
+      titleSpacing: 0,
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+      leading: IconButton(
+        tooltip: 'Закрыть поиск',
+        icon: const AppIcon(Icons.arrow_back_rounded, size: 24),
+        onPressed: _closeSearch,
+      ),
+      title: AppSearchField(
+        controller: _searchField,
+        hint: 'Поиск по сообщениям',
+        autofocus: true,
+        onChanged: _search,
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Text(
+            empty
+                ? ''
+                : _matches.isEmpty
+                ? 'Нет'
+                : '${_matches.length - _match} из ${_matches.length}',
+            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Предыдущее совпадение',
+          visualDensity: VisualDensity.compact,
+          icon: const AppIcon(Icons.keyboard_arrow_up_rounded),
+          onPressed: _matches.length < 2 ? null : () => _moveMatch(-1),
+        ),
+        IconButton(
+          tooltip: 'Следующее совпадение',
+          visualDensity: VisualDensity.compact,
+          icon: const AppIcon(Icons.keyboard_arrow_down_rounded),
+          onPressed: _matches.length < 2 ? null : () => _moveMatch(1),
+        ),
       ],
     );
   }
@@ -626,6 +803,23 @@ class _ChatPageState extends State<ChatPage> {
                 reply: reply,
                 replyAuthor: reply == null ? '' : _authorName(state, reply),
                 onOpenFile: () => _openFile(m),
+                query: _searching ? _searchField.text : '',
+                highlighted:
+                    _flashId == m.id ||
+                    (_searching &&
+                        _matches.isNotEmpty &&
+                        _matches[_match] == m.id),
+                onOpenReply: m.replyToId == null
+                    ? null
+                    : () => _openMessage(m.replyToId!),
+                board: BoardActions(
+                  canClosePoll: m.isMine || chat.room?.myRole == 'admin',
+                  onVote: _cubit.votePoll,
+                  onClosePoll: _cubit.closePoll,
+                  onToggleTask: _cubit.toggleTask,
+                  onAddTask: _cubit.addTask,
+                  onRemoveTask: _cubit.removeTask,
+                ),
                 onToggleReaction: (emoji) {
                   HapticFeedback.selectionClick();
                   _cubit.toggleReaction(widget.chatId, m.id, emoji);
@@ -662,7 +856,7 @@ class _ChatPageState extends State<ChatPage> {
 
             final isNew = _seen.add(m.id) && index == messages.length - 1;
             return framed(
-              key: ValueKey(m.id),
+              key: _scroller.keyOf(m.id),
               child: Appear(
                 animate: isNew && animations,
                 child: Column(
