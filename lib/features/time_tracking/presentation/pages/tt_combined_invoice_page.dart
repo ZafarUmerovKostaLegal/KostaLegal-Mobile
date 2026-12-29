@@ -585,7 +585,6 @@ class _TtCombinedInvoicePageState extends State<TtCombinedInvoicePage> {
   ) => SizedBox(
     width: double.infinity,
     child: AppSegmentedControl<T>(
-      showSelectedIcon: false,
       segments: [
         for (final value in values)
           ButtonSegment(

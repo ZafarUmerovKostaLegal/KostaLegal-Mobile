@@ -166,10 +166,10 @@ class _AddColumn extends StatelessWidget {
         foregroundPainter: _DashedBorder(scheme.outline),
         child: Material(
           color: scheme.surface.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
@@ -323,10 +323,10 @@ class _ColumnState extends State<_Column> {
                 ? 0.9
                 : 0.96,
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             width: candidates.isEmpty ? 1 : 2,
             color: candidates.isEmpty ? scheme.outlineVariant : scheme.primary,

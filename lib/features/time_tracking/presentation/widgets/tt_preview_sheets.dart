@@ -181,7 +181,7 @@ class _ScopeSheet extends StatelessWidget {
                 height: 30,
                 decoration: BoxDecoration(
                   color: ttScopeColor(color),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: scheme.outlineVariant),
                 ),
               ),

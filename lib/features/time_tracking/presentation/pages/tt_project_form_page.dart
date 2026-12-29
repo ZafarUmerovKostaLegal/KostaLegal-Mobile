@@ -552,7 +552,6 @@ class _FormViewState extends State<_FormView> {
       AppLabeledField(
         label: 'Язык записей времени',
         child: AppSegmentedControl<bool>(
-          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: false, label: Text('Английский')),
             ButtonSegment(value: true, label: Text('Русский')),
@@ -620,7 +619,6 @@ class _FormViewState extends State<_FormView> {
       AppLabeledField(
         label: 'Ставка в час',
         child: AppSegmentedControl<bool>(
-          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: false, label: Text('Личная')),
             ButtonSegment(value: true, label: Text('Одна на всех')),

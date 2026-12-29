@@ -214,13 +214,13 @@ void main() {
       expect(find.text('EUR · Основной'), findsOneWidget);
       expect(find.text('По умолчанию'), findsOneWidget);
       expect(find.textContaining('KLEGEU22', findRichText: true), findsOne);
-      expect(find.text('Добавить реквизиты'), findsNothing);
+      expect(find.byTooltip('Добавить реквизиты'), findsNothing);
       expect(find.byTooltip('Действия'), findsNothing);
     });
 
     testWidgets('adds a set', (tester) async {
       await open(tester);
-      await tap(tester, find.text('Добавить реквизиты'));
+      await tap(tester, find.byTooltip('Добавить реквизиты'));
       await tap(tester, find.text('Добавить'));
       expect(find.text('Заполните хотя бы одно поле'), findsOneWidget);
       await tester.enterText(
@@ -277,7 +277,7 @@ void main() {
       (tester) async {
         await open(tester, size: const Size(320, 640), scale: 1.6);
         expect(tester.takeException(), isNull);
-        await tap(tester, find.text('Добавить реквизиты'));
+        await tap(tester, find.byTooltip('Добавить реквизиты'));
         expect(tester.takeException(), isNull);
       },
       variant: const TargetPlatformVariant({

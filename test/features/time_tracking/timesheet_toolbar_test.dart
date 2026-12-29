@@ -32,7 +32,7 @@ void main() {
     expect(tester.getCenter(find.byTooltip('Только billable')).dy, title);
     expect(
       tester.getTopLeft(find.byType(TimesheetEntriesList)).dy,
-      lessThan(180),
+      lessThan(190),
     );
   });
 

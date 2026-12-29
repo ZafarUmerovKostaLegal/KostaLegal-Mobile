@@ -175,7 +175,6 @@ class _TrashTabState extends State<TrashTab> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppSegmentedControl<bool>(
-                    showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: false, label: Text('Корзина')),
                       ButtonSegment(value: true, label: Text('Архив')),
@@ -320,7 +319,6 @@ class _RequestsTabState extends State<RequestsTab> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppSegmentedControl<bool>(
-                    showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(value: false, label: Text('Ожидают')),
                       ButtonSegment(value: true, label: Text('Все')),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../domain/entities/ticket.dart';
@@ -36,14 +37,7 @@ class TicketDetailHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (editing)
-          TextField(
-            controller: controller,
-            enabled: !saving,
-            decoration: const InputDecoration(
-              labelText: 'Тема',
-              border: OutlineInputBorder(),
-            ),
-          )
+          AppTextField(controller: controller, enabled: !saving, hint: 'Тема')
         else
           Text(
             ticket.theme,
@@ -128,16 +122,11 @@ class TicketDetailDescription extends StatelessWidget {
       title: 'Описание',
       icon: Icons.notes_rounded,
       child: controller != null
-          ? TextField(
-              controller: controller,
+          ? AppTextField(
+              controller: controller!,
               enabled: !saving,
-              minLines: 4,
-              maxLines: 10,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: 'Описание…',
-                alignLabelWithHint: true,
-              ),
+              hint: 'Описание…',
+              lines: 4,
             )
           : Text(
               empty ? 'Без описания' : description,

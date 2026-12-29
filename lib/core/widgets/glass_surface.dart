@@ -11,10 +11,12 @@ class GlassSurface extends StatelessWidget {
     required this.height,
     required this.child,
     this.width,
+    this.radius,
   });
 
   final double height;
   final double? width;
+  final double? radius;
   final Widget child;
 
   @override
@@ -24,7 +26,7 @@ class GlassSurface extends StatelessWidget {
     }
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final radius = BorderRadius.circular(height / 2);
+    final radius = BorderRadius.circular(this.radius ?? height / 2);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,

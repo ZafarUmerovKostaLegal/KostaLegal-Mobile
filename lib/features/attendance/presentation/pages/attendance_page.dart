@@ -95,7 +95,7 @@ class _AttendancePageState extends State<AttendancePage> {
         ),
       );
     } catch (e) {
-      if (mounted) _showMessage('$e');
+      if (mounted) _showMessage(userErrorText(e));
     } finally {
       _picking = false;
     }
@@ -322,10 +322,6 @@ class _AttendancePageState extends State<AttendancePage> {
                               if (state.isPeriod && !state.singleEmployee) ...[
                                 const SizedBox(height: 10),
                                 AppSegmentedControl<AttendanceView>(
-                                  showSelectedIcon: false,
-                                  style: const ButtonStyle(
-                                    visualDensity: VisualDensity.compact,
-                                  ),
                                   segments: const [
                                     ButtonSegment(
                                       value: AttendanceView.summary,

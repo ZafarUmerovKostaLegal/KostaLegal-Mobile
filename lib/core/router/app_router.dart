@@ -69,7 +69,7 @@ GoRouter createAppRouter({
               key: state.pageKey,
               child: BlocProvider<HubBadgesCubit>.value(
                 value: container(),
-                child: HomePage(tileOrder: container(), santa: container()),
+                child: HomePage(tileOrder: container()),
               ),
             ),
           ),

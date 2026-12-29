@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../../domain/use_cases/attendance_reports.dart';
 import '../../domain/utils/attendance_logic.dart';
@@ -142,7 +143,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       if (_savingSettings) return;
       emit(state.copyWith(settings: settings, clearSettingsError: true));
     } catch (e) {
-      emit(state.copyWith(settingsError: '$e'));
+      emit(state.copyWith(settingsError: userErrorText(e)));
     }
   }
 
@@ -179,7 +180,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
         state.copyWith(
           load: AttendanceLoad.failure,
           rows: const [],
-          error: '$e',
+          error: userErrorText(e),
         ),
       );
     }
@@ -228,7 +229,7 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       emit(
         state.copyWith(
           uploadingKeys: {...state.uploadingKeys}..remove(row.key),
-          message: '$e',
+          message: userErrorText(e),
         ),
       );
       return;

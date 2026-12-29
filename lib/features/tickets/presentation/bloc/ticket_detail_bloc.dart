@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../domain/entities/ticket.dart';
 import '../../domain/entities/ticket_partner.dart';
@@ -336,7 +337,7 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
         ),
       );
     } catch (e) {
-      if (session == _session) emit(TicketDetailFailure('$e'));
+      if (session == _session) emit(TicketDetailFailure(userErrorText(e)));
     }
   }
 
@@ -363,7 +364,7 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
     } catch (e) {
       final latest = _readyFor(session);
       if (!event.silent && latest != null && revision == _dataRevision) {
-        emit(latest.copyWith(errorMessage: '$e'));
+        emit(latest.copyWith(errorMessage: userErrorText(e)));
       }
     }
   }
@@ -394,7 +395,12 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
     } catch (e) {
       final latest = _readyFor(session);
       if (latest != null) {
-        emit(latest.copyWith(updatingStatus: false, errorMessage: '$e'));
+        emit(
+          latest.copyWith(
+            updatingStatus: false,
+            errorMessage: userErrorText(e),
+          ),
+        );
       }
     }
   }
@@ -484,7 +490,7 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
         emit(
           latest.copyWith(
             saving: false,
-            errorMessage: result == null ? '$e' : null,
+            errorMessage: result == null ? userErrorText(e) : null,
           ),
         );
       }
@@ -524,7 +530,12 @@ class TicketDetailBloc extends Bloc<TicketDetailEvent, TicketDetailState> {
     } catch (e) {
       final latest = _readyFor(session);
       if (latest != null) {
-        emit(latest.copyWith(sendingComment: false, errorMessage: '$e'));
+        emit(
+          latest.copyWith(
+            sendingComment: false,
+            errorMessage: userErrorText(e),
+          ),
+        );
       }
     }
   }

@@ -302,7 +302,6 @@ class _PeerControls extends StatelessWidget {
                   ButtonSegment(value: true, label: Text('Команда')),
                 ],
                 selected: {state.onlyTeam},
-                showSelectedIcon: false,
                 onSelectionChanged: (value) => cubit.setOnlyTeam(value.first),
               ),
             ],

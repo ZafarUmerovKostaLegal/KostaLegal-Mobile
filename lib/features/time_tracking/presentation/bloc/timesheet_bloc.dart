@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/parallel.dart';
 import '../../../auth/domain/entities/user.dart';
@@ -153,7 +154,7 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
         preloaded: Future.value(period),
       );
     } catch (error) {
-      emit(TimesheetFailure('$error'));
+      emit(TimesheetFailure(userErrorText(error)));
     }
   }
 
@@ -463,7 +464,9 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
     try {
       await _workflow.startTimer(current.authUserId, timer);
     } catch (error) {
-      emit(current.copyWith(clearMessage: true, actionError: '$error'));
+      emit(
+        current.copyWith(clearMessage: true, actionError: userErrorText(error)),
+      );
       return;
     }
     if (emit.isDone) return;
@@ -529,7 +532,7 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
         current.copyWith(
           busy: false,
           clearMessage: true,
-          actionError: '$error',
+          actionError: userErrorText(error),
         ),
       );
       return;

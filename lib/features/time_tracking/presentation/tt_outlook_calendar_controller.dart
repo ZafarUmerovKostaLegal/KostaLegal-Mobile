@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/error/exceptions.dart';
 import '../domain/entities/outlook_calendar_event.dart';
 import '../domain/repositories/outlook_calendar_repository.dart';
 import '../domain/timesheet_dates.dart';
@@ -136,7 +137,7 @@ class TtOutlookCalendarController extends ChangeNotifier {
     } catch (e) {
       if (request != _request) return;
       _loading = false;
-      _error = '$e';
+      _error = userErrorText(e);
       final msg = '$e'.toLowerCase();
       if (msg.contains('не подключ') || msg.contains('not connected')) {
         _connected = false;
@@ -174,7 +175,7 @@ class TtOutlookCalendarController extends ChangeNotifier {
       }
       return ok;
     } catch (e) {
-      _error = '$e';
+      _error = userErrorText(e);
       notifyListeners();
       return false;
     }
@@ -189,7 +190,7 @@ class TtOutlookCalendarController extends ChangeNotifier {
       _loadedMonth = null;
       notifyListeners();
     } catch (e) {
-      _error = '$e';
+      _error = userErrorText(e);
       notifyListeners();
     }
   }

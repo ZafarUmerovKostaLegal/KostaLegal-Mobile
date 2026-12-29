@@ -5,13 +5,13 @@ import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_schedule_models.dart';
 import '../../domain/utils/vacation_staff.dart';
 import '../bloc/vacation_cubit.dart';
 import '../bloc/vacation_staff_cubit.dart';
 import '../vacation_env.dart';
 import '../vacation_ui.dart';
-import '../widgets/year_stepper.dart';
 import 'vacation_person_page.dart';
 
 Future<void> openVacationStaff(BuildContext context) {
@@ -47,6 +47,26 @@ class VacationStaffPage extends StatefulWidget {
 class _VacationStaffPageState extends State<VacationStaffPage> {
   final _search = TextEditingController();
   String _query = '';
+
+  Future<void> _pickYear(VacationStaffCubit cubit, int current) async {
+    final next = await showAppActionSheet<int>(
+      context: context,
+      icon: Icons.calendar_month_outlined,
+      caption: 'Сотрудники графика',
+      title: 'Год',
+      actions: [
+        for (var year = current + 2; year >= current - 3; year--)
+          AppSheetActionItem(
+            value: year,
+            icon: Icons.calendar_today_outlined,
+            label: '$year',
+            selected: year == current,
+          ),
+      ],
+    );
+    if (next == null || next == current || !mounted) return;
+    await cubit.load(year: next);
+  }
 
   @override
   void dispose() {
@@ -150,16 +170,23 @@ class _VacationStaffPageState extends State<VacationStaffPage> {
                       slivers: [
                         SliverList.list(
                           children: [
-                            YearStepper(
-                              year: state.year,
-                              onChanged: (year) => cubit.load(year: year),
-                            ),
-                            const SizedBox(height: 10),
-                            AppSearchField(
-                              controller: _search,
-                              hint: 'Имя или почта',
-                              onChanged: (query) =>
-                                  setState(() => _query = query),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: AppSearchField(
+                                    controller: _search,
+                                    hint: 'Имя или почта',
+                                    onChanged: (query) =>
+                                        setState(() => _query = query),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                AppDropButton(
+                                  label: '${state.year}',
+                                  tooltip: 'Год графика',
+                                  onTap: () => _pickYear(cubit, state.year),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 10),
                             const AppHint(

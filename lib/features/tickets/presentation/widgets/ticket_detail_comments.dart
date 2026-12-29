@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../bloc/ticket_detail_bloc.dart';
@@ -21,10 +22,6 @@ class TicketDetailComments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: scheme.outlineVariant),
-    );
     return TicketDetailPanel(
       title: 'Комментарии (${ready.comments.length})',
       icon: Icons.chat_bubble_outline_rounded,
@@ -48,17 +45,10 @@ class TicketDetailComments extends StatelessWidget {
                 mine: comment.userId == ready.meId,
               ),
           const SizedBox(height: 12),
-          TextField(
+          AppTextField(
             controller: controller,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              hintText: 'Добавить комментарий…',
-              filled: true,
-              fillColor: scheme.surface,
-              border: border,
-              enabledBorder: border,
-            ),
+            hint: 'Добавить комментарий…',
+            lines: 2,
           ),
           const SizedBox(height: 8),
           Align(

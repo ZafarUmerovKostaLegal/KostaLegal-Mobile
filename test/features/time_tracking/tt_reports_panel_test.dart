@@ -156,8 +156,6 @@ void main() {
 
       await openSection(tester, 'Недельные');
       expect(reports.queries.last.dateFrom, '2026-12-14');
-      await tester.tap(find.byTooltip('Тип отчёта'));
-      await tester.pumpAndSettle();
       await tapText(tester, 'Расходы');
       expect(reports.queries.last.type, TtReportType.expenses);
       expect(tester.takeException(), isNull);
@@ -205,18 +203,19 @@ void main() {
       expect(reports.queries.last.userIds, [2]);
     });
 
-    testWidgets('search opens in place and closes clean', (tester) async {
+    testWidgets('search sits beside the section and clears', (tester) async {
       await pump(tester);
-      await tester.tap(find.byTooltip('Поиск'));
-      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byTooltip('Раздел отчётов')).dy,
+        tester.getCenter(find.byType(TextField)).dy,
+      );
       await tester.enterText(find.byType(TextField), 'нет такого');
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.text('Ничего не найдено'), findsOneWidget);
-      await tester.tap(find.byTooltip('Закрыть поиск'));
+      await tester.tap(find.byTooltip('Очистить'));
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNothing);
       expect(find.text('Сделка Альфа'), findsOneWidget);
     });
 
@@ -224,10 +223,10 @@ void main() {
       reports.pending = [confirmation('a')];
       await pump(tester);
       await openSection(tester, 'На проверке');
-      expect(find.byTooltip('Тип отчёта'), findsNothing);
-      expect(find.byTooltip('Поиск'), findsNothing);
+      expect(find.text('Не выставлено'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
       await openSection(tester, 'Построение');
-      expect(find.byTooltip('Тип отчёта'), findsOneWidget);
+      expect(find.text('Не выставлено'), findsOneWidget);
     });
 
     testWidgets('downloads a file', (tester) async {

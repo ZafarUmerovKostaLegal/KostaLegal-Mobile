@@ -35,7 +35,7 @@ class InventoryTagPage extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     color: context.invScheme.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: context.invScheme.outlineVariant),
                   ),
                   child: _content(context, state),

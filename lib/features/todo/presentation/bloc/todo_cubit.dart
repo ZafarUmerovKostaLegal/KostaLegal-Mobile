@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
 import '../../domain/todo_repository.dart';
@@ -47,10 +48,8 @@ class TodoCubit extends Cubit<TodoState> {
     );
   }
 
-  String _message(Object error) {
-    final text = '$error'.trim();
-    return text.isEmpty ? 'Не удалось обновить доску' : text;
-  }
+  String _message(Object error) =>
+      error is String ? error : userErrorText(error);
 
   void _fail(Object error) =>
       _emit(state.copyWith(error: () => _message(error)));

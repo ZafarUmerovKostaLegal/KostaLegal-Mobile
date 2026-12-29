@@ -1,69 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
-
-class TtSegmentedTabs extends StatelessWidget {
-  const TtSegmentedTabs({
-    super.key,
-    required this.labels,
-    required this.index,
-    required this.onChanged,
-  });
-
-  final List<String> labels;
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(labels[i]),
-              selected: index == i,
-              onSelected: (_) => onChanged(i),
-              selectedColor: scheme.primaryContainer,
-              labelStyle: TextStyle(
-                fontWeight: index == i ? FontWeight.w700 : FontWeight.w500,
-                color: index == i
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurface,
-              ),
-              showCheckmark: false,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class TtSettingsCard extends StatelessWidget {
-  const TtSettingsCard({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-      ),
-      child: child,
-    );
-  }
-}
 
 class TtListTileCard extends StatelessWidget {
   const TtListTileCard({
@@ -138,57 +77,29 @@ class TtListTileCard extends StatelessWidget {
 Future<T?> showTtPicker<T>({
   required BuildContext context,
   required String title,
+  required IconData icon,
   required List<T> items,
   required String Function(T) labelOf,
   T? selected,
-}) {
-  return showAppSheet<T>(
-    context: context,
-    builder: (ctx) => AppSheetLayout(
-      header: AppSheetHeader(
-        icon: Icons.checklist_rounded,
-        caption: 'Выбор',
-        title: title,
-        subtitle: '${items.length} вариантов',
-      ),
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final item in items)
-            AppSheetAction(
-              icon: Icons.label_outline_rounded,
-              label: labelOf(item),
-              selected: selected != null && item == selected,
-              trailing: selected != null && item == selected
-                  ? null
-                  : const SizedBox.shrink(),
-              onTap: () => Navigator.pop(ctx, item),
-            ),
-        ],
-      ),
-      footer: const AppSheetCancelButton(),
-    ),
-  );
-}
+}) => showAppSearchSheet<T>(
+  context: context,
+  title: title,
+  icon: icon,
+  searchHint: 'Поиск',
+  emptyText: 'Ничего не найдено',
+  search: (query) => [
+    for (final item in items)
+      if (labelOf(item).toLowerCase().contains(query.trim().toLowerCase()))
+        item,
+  ],
+  itemBuilder: (_, item, onTap) => AppSheetAction(
+    icon: icon,
+    label: labelOf(item),
+    selected: item == selected,
+    trailing: item == selected ? null : const SizedBox.shrink(),
+    onTap: onTap,
+  ),
+);
 
-Widget ttEmptyState(String text) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-    child: Center(
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 14, height: 1.4),
-      ),
-    ),
-  );
-}
-
-void ttSnack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-    );
-}
+void ttSnack(BuildContext context, String message) =>
+    context.showAppMessage(message);

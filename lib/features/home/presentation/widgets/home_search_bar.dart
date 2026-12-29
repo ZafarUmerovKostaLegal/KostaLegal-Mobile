@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/i18n/app_strings.dart';
-import '../../../../core/widgets/compose_icon.dart';
 import '../../../../core/widgets/glass_surface.dart';
 
-const double kHomeSearchBarHeight = 52;
+const double kHomeSearchBarHeight = 48;
 const double kHomeSearchBarMargin = 12;
+const double _kHomeSearchBarRadius = 14;
 const double _kHomeSearchBarMaxWidth = 560;
 
 class HomeSearchBar extends StatelessWidget {
@@ -75,10 +76,11 @@ class HomeSearchBar extends StatelessWidget {
                   ),
                   if (onCreate != null) ...[
                     const SizedBox(width: 10),
-                    _GlassButton(
-                      iconBuilder: (color) => ComposeIcon(color: color),
+                    AppFab(
+                      heroTag: null,
                       tooltip: strings.hubCreate,
-                      onTap: onCreate!,
+                      onPressed: onCreate,
+                      child: const AppIcon(Icons.add_rounded, size: 24),
                     ),
                   ],
                 ],
@@ -110,6 +112,7 @@ class _GlassButton extends StatelessWidget {
     return GlassSurface(
       height: kHomeSearchBarHeight,
       width: kHomeSearchBarHeight,
+      radius: _kHomeSearchBarRadius,
       child: IconButton(
         tooltip: tooltip,
         onPressed: onTap,
@@ -146,6 +149,7 @@ class _SearchField extends StatelessWidget {
     return TextFieldTapRegion(
       child: GlassSurface(
         height: kHomeSearchBarHeight,
+        radius: _kHomeSearchBarRadius,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: focusNode.requestFocus,

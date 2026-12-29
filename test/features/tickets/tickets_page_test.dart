@@ -93,7 +93,7 @@ void main() {
     expect(find.text('Активных 1 из 2'), findsOneWidget);
     expect(find.text('Printer'), findsOneWidget);
     expect(find.text('VPN'), findsOneWidget);
-    expect(find.text('Новый тикет'), findsOneWidget);
+    expect(find.byTooltip('Новый тикет'), findsOneWidget);
 
     await tester.tap(find.text('Закрыто'));
     await tester.pumpAndSettle();
@@ -130,6 +130,6 @@ void main() {
     await _pump(tester, 'IT отдел');
     expect(find.text('Все тикеты'), findsOneWidget);
     expect(find.text('User 7'), findsNWidgets(2));
-    expect(find.text('Новый тикет'), findsNothing);
+    expect(find.byTooltip('Новый тикет'), findsNothing);
   });
 }

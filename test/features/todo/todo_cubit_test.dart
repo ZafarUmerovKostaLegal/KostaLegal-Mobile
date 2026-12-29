@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/todo/domain/todo_logic.dart';
 import 'package:kosta_legal/features/todo/domain/todo_models.dart';
 import 'package:kosta_legal/features/todo/presentation/bloc/todo_cubit.dart';
@@ -74,7 +75,7 @@ void main() {
   test('a failed change is rolled back with an error', () async {
     final repository = FakeTodoRepository();
     final cubit = await _ready(repository);
-    repository.failure = Exception('нет сети');
+    repository.failure = NetworkException('нет сети');
     final ok = await cubit.setCompleted(cubit.card('100'), completed: true);
     expect(ok, isFalse);
     expect(cubit.card('100').completed, isFalse);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -151,6 +152,50 @@ void main() {
         expect(find.text('5 марта 2024'), findsOneWidget);
         expect(find.text('Сменить фото'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      }, variant: variant);
+
+      testWidgets('profile names the person once and copies contacts', (
+        tester,
+      ) async {
+        final copied = <Object?>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied.add((call.arguments as Map)['text']);
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
+        );
+        await open(tester, person: 'Семён Орлов');
+        expect(find.text('Семён Орлов'), findsOneWidget);
+        await tap(tester, find.byTooltip('Скопировать почту'));
+        expect(find.text('Почта скопирована'), findsOneWidget);
+        await tap(tester, find.byTooltip('Скопировать номер'));
+        expect(copied, ['orlov@kosta.test', '101']);
+      }, variant: variant);
+
+      testWidgets('photo opens large and closes', (tester) async {
+        await open(tester, person: 'Семён Орлов');
+        await tap(tester, find.byTooltip('Открыть фото'));
+        expect(find.byType(Dialog), findsOneWidget);
+        await tap(tester, find.bySemanticsLabel('Закрыть фото'));
+        expect(find.byType(Dialog), findsNothing);
+      }, variant: variant);
+
+      testWidgets('missing facts are named instead of a dash', (tester) async {
+        await open(tester, person: 'Анна Белова');
+        expect(find.text('Не назначена'), findsOneWidget);
+        expect(find.text('Не задана'), findsOneWidget);
+        expect(find.text('—'), findsNothing);
+        expect(find.text('Загрузить фото'), findsOneWidget);
+        expect(find.byTooltip('Открыть фото'), findsNothing);
       }, variant: variant);
 
       testWidgets('a lost photo is explained', (tester) async {

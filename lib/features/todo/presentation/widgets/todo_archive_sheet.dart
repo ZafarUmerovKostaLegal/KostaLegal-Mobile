@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -82,7 +83,6 @@ class _TodoArchiveSheetState extends State<TodoArchiveSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppSegmentedControl<bool>(
-              showSelectedIcon: false,
               segments: [
                 ButtonSegment(
                   value: false,
@@ -97,13 +97,9 @@ class _TodoArchiveSheetState extends State<TodoArchiveSheet> {
               onSelectionChanged: (v) => setState(() => _lists = v.first),
             ),
             const SizedBox(height: 10),
-            TextField(
+            AppSearchField(
+              hint: 'Поиск в архиве',
               onChanged: (v) => setState(() => _query = v),
-              decoration: todoField(
-                context,
-                'Поиск в архиве...',
-                icon: Icons.search_rounded,
-              ),
             ),
             const SizedBox(height: 12),
             if (state.error != null) ...[

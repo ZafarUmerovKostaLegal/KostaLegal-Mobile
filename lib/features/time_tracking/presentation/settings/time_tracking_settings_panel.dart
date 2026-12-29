@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/adaptive_controls.dart';
 import '../../time_tracking_composition.dart';
-import 'settings_widgets.dart';
 import 'tt_expense_categories_panel.dart';
 import 'tt_firm_banks_panel.dart';
 import 'tt_tasks_panel.dart';
@@ -27,23 +27,20 @@ class _TimeTrackingSettingsPanelState extends State<TimeTrackingSettingsPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(
-            'Справочники и доступ',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+          child: AppSegmentedControl<int>(
+            segments: [
+              for (final (i, label) in [
+                'Задачи',
+                'Категории',
+                'Команды',
+                if (_firmBanks != null) 'Реквизиты',
+              ].indexed)
+                ButtonSegment(value: i, label: Text(label)),
+            ],
+            selected: {_tab},
+            onSelectionChanged: (value) => setState(() => _tab = value.first),
           ),
-        ),
-        TtSegmentedTabs(
-          labels: [
-            'Задачи',
-            'Категории',
-            'Команды',
-            if (_firmBanks != null) 'Реквизиты',
-          ],
-          index: _tab,
-          onChanged: (i) => setState(() => _tab = i),
         ),
         const SizedBox(height: 4),
         Expanded(

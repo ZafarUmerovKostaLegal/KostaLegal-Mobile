@@ -75,7 +75,7 @@ class LeaveStatusPill extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 9, vertical: 3),
       decoration: BoxDecoration(
         color: vacationSoft(context, color),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -284,22 +284,26 @@ class _RowDetails<T> extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           if (money.isNotEmpty) ...[
-            Row(
-              children: [
-                for (var i = 0; i < money.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _MoneyTile(
-                      label: _moneyLabels[money[i].$1.key] ?? money[i].$1.label,
-                      value: money[i].$2,
-                      unit: money[i].$1.key == registryUsdColumn
-                          ? 'USD'
-                          : currency,
-                      danger: money[i].$1.key == 'balance',
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < money.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _MoneyTile(
+                        label:
+                            _moneyLabels[money[i].$1.key] ?? money[i].$1.label,
+                        value: money[i].$2,
+                        unit: money[i].$1.key == registryUsdColumn
+                            ? 'USD'
+                            : currency,
+                        danger: money[i].$1.key == 'balance',
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
             const SizedBox(height: 12),
           ],

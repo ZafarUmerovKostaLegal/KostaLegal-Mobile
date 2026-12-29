@@ -197,15 +197,21 @@ class _TtReportsPanelState extends State<TtReportsPanel> {
 
   Widget _body(TtReportSection section, List<TtReportFilterUser> users) {
     final people = TtPeople({for (final u in users) u.id: u});
+    final sections = TtReportSectionButton(
+      current: section,
+      pendingCount: _pendingCount,
+      onSelected: _select,
+    );
     return Column(
       children: [
-        TtReportToolbar(pendingCount: _pendingCount, onSection: _select),
+        if (section.isBuilder) TtReportToolbar(sections: sections),
         Expanded(
           child: switch (section) {
             TtReportSection.forReview => TtReportConfirmationsView(
               key: const ValueKey('pending'),
               cubit: _pending,
               people: people,
+              sections: sections,
               onPreview: _preview,
               save: widget.save,
             ),
@@ -213,6 +219,7 @@ class _TtReportsPanelState extends State<TtReportsPanel> {
               key: const ValueKey('confirmed'),
               cubit: _confirmed,
               people: people,
+              sections: sections,
               onPreview: _preview,
               onInvoice: canManageInvoices(_confirmed.user) ? _invoice : null,
               save: widget.save,

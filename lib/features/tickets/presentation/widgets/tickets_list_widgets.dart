@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
@@ -109,7 +110,7 @@ class _Kpi extends StatelessWidget {
     return Material(
       color: selected ? _soft(context, color) : scheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: selected
               ? color
@@ -118,7 +119,7 @@ class _Kpi extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -129,7 +130,7 @@ class _Kpi extends StatelessWidget {
                 height: 38,
                 decoration: BoxDecoration(
                   color: _soft(context, color),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: AppIcon(icon, size: 20, color: color),
               ),
@@ -181,51 +182,21 @@ class TicketSearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         Expanded(
-          child: ValueListenableBuilder(
-            valueListenable: controller,
-            builder: (context, value, _) => TextField(
-              controller: controller,
-              onChanged: onChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Поиск по теме или описанию',
-                prefixIcon: const AppIcon(Icons.search_rounded),
-                suffixIcon: value.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Очистить',
-                        icon: const AppIcon(Icons.close_rounded),
-                        onPressed: () {
-                          controller.clear();
-                          onChanged('');
-                        },
-                      ),
-                isDense: true,
-                filled: true,
-                fillColor: scheme.surfaceContainerHighest.withValues(
-                  alpha: 0.5,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
+          child: AppSearchField(
+            controller: controller,
+            hint: 'Поиск по теме или описанию',
+            onChanged: onChanged,
           ),
         ),
         const SizedBox(width: 8),
-        Badge(
-          isLabelVisible: activeFilters > 0,
-          label: Text('$activeFilters'),
-          child: IconButton.filledTonal(
-            tooltip: 'Фильтры',
-            onPressed: onFilters,
-            icon: const AppIcon(Icons.tune_rounded),
-          ),
+        AppToolButton(
+          icon: Icons.tune_rounded,
+          tooltip: 'Фильтры',
+          badge: activeFilters,
+          onPressed: onFilters,
         ),
       ],
     );
@@ -430,7 +401,10 @@ class TicketCard extends StatelessWidget {
 
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(14),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

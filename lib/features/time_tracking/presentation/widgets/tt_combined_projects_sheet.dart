@@ -105,7 +105,6 @@ class _ProjectsSheetState extends State<_ProjectsSheet> {
             child: SizedBox(
               width: double.infinity,
               child: AppSegmentedControl<bool>(
-                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: false, label: Text('Все')),
                   ButtonSegment(value: true, label: Text('Подписанные')),

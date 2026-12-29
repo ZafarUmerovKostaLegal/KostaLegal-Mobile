@@ -116,7 +116,6 @@ class _AccessRequestSheetState extends State<AccessRequestSheet> {
         AppLabeledField(
           label: 'Нужный доступ',
           child: AppSegmentedControl<FileLevel>(
-            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: FileLevel.read, label: Text('Просмотр')),
               ButtonSegment(

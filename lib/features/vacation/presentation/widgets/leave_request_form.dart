@@ -391,21 +391,10 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
           ],
           const SizedBox(height: 18),
           const _Label('Комментарий'),
-          TextField(
+          AppTextField(
             controller: _comment,
-            minLines: 2,
-            maxLines: 4,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: 'Например, кому передать дела (необязательно)',
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: scheme.outlineVariant),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+            hint: 'Например, кому передать дела (необязательно)',
+            lines: 2,
           ),
         ],
       ),
@@ -461,7 +450,6 @@ extension on _LeaveRequestFormState {
             ButtonSegment(value: true, label: Text('За сотрудника')),
           ],
           selected: {_forStaff},
-          showSelectedIcon: false,
           onSelectionChanged: (value) => _setForStaff(value.first),
         ),
         if (_forStaff) ...[
@@ -828,18 +816,9 @@ class _PartnerPickerState extends State<_PartnerPicker> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-            child: TextField(
+            child: AppSearchField(
+              hint: 'Поиск партнёра',
               onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'Поиск партнёра',
-                prefixIcon: const AppIcon(Icons.search_rounded),
-                filled: true,
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
             ),
           ),
           Expanded(

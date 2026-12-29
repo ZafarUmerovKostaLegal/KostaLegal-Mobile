@@ -633,6 +633,7 @@ class AppSheetFooterButtons extends StatelessWidget {
               onPressed: busy ? null : onPrimary,
               style: FilledButton.styleFrom(
                 shape: shape,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 backgroundColor: danger ? scheme.error : null,
                 foregroundColor: danger ? scheme.onError : null,
                 textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -647,10 +648,9 @@ class AppSheetFooterButtons extends StatelessWidget {
                       height: 18,
                       child: AppSpinner(strokeWidth: 2),
                     )
-                  : Text(
-                      primaryLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(primaryLabel, maxLines: 1),
                     ),
             ),
           ),

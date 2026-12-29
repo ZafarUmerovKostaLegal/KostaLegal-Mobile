@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -41,7 +42,6 @@ class _MatrixPageState extends State<MatrixPage> {
             child: SizedBox(
               width: double.infinity,
               child: AppSegmentedControl<bool>(
-                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: false, label: Text('Дела клиента')),
                   ButtonSegment(value: true, label: Text('Папки и файлы')),
@@ -329,6 +329,20 @@ class _ClientMatrixViewState extends State<_ClientMatrixView> {
                     onTap: _pick,
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          PageGutter(
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppSearchField(
+                    controller: _search,
+                    hint: 'Найти сотрудника…',
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 AppToolButton(
                   icon: Icons.person_add_alt_1_outlined,
@@ -339,14 +353,6 @@ class _ClientMatrixViewState extends State<_ClientMatrixView> {
                   },
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          PageGutter(
-            child: AppSearchField(
-              controller: _search,
-              hint: 'Найти сотрудника…',
-              onChanged: (_) => setState(() {}),
             ),
           ),
           _Toggles([
@@ -431,24 +437,15 @@ class _Toggles extends StatelessWidget {
   final List<(String, bool, VoidCallback)> items;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: PageInsets.horizontal(context),
-    child: Material(
-      color: Colors.transparent,
-      child: Row(
-        children: [
-          for (final (label, on, toggle) in items) ...[
-            FilterChip(
-              label: Text(label),
-              selected: on,
-              onSelected: (_) => toggle(),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => AppChipStrip(
+    children: [
+      for (final (label, on, toggle) in items)
+        FilterChip(
+          label: Text(label),
+          selected: on,
+          onSelected: (_) => toggle(),
+        ),
+    ],
   );
 }
 
@@ -612,24 +609,6 @@ class _MatterMatrixViewState extends State<_MatterMatrixView> {
                         onTap: _pick,
                       ),
                     ),
-                    if (_matter case final matter?) ...[
-                      const SizedBox(width: 8),
-                      AppToolButton(
-                        icon: Icons.shield_outlined,
-                        tooltip: 'Все права дела',
-                        onPressed: () async {
-                          await openFilesPage(
-                            context,
-                            MatterSecurityPage(
-                              env: widget.env,
-                              matterId: matter.id,
-                              title: matter.name,
-                            ),
-                          );
-                          await _cubit.load();
-                        },
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -652,6 +631,24 @@ class _MatterMatrixViewState extends State<_MatterMatrixView> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
+                    if (_matter case final matter?) ...[
+                      const SizedBox(width: 8),
+                      AppToolButton(
+                        icon: Icons.shield_outlined,
+                        tooltip: 'Все права дела',
+                        onPressed: () async {
+                          await openFilesPage(
+                            context,
+                            MatterSecurityPage(
+                              env: widget.env,
+                              matterId: matter.id,
+                              title: matter.name,
+                            ),
+                          );
+                          await _cubit.load();
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),

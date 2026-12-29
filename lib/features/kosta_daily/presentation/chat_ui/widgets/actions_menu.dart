@@ -55,11 +55,15 @@ Future<String?> showActionsMenu(
                   color: a.destructive ? scheme.error : scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 14),
-                Text(
-                  a.label,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: a.destructive ? scheme.error : scheme.onSurface,
+                Flexible(
+                  child: Text(
+                    a.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: a.destructive ? scheme.error : scheme.onSurface,
+                    ),
                   ),
                 ),
               ],

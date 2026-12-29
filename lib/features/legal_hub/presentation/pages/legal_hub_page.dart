@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/files/file_device.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
@@ -241,24 +242,15 @@ class _LegalHubPageState extends State<LegalHubPage> {
           ),
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 40,
-          child: ListView(
-            padding: PageInsets.horizontal(context),
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final focus in HubFocus.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(focus.label),
-                    selected: focus == _focus,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => _focus = focus),
-                  ),
-                ),
-            ],
-          ),
+        AppChipStrip(
+          children: [
+            for (final focus in HubFocus.values)
+              ChoiceChip(
+                label: Text(focus.label),
+                selected: focus == _focus,
+                onSelected: (_) => setState(() => _focus = focus),
+              ),
+          ],
         ),
         const SizedBox(height: 6),
         Expanded(

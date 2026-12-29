@@ -10,7 +10,6 @@ import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/ticket_partner.dart';
 import '../../domain/entities/ticket_write.dart';
-import '../../domain/use_cases/ticket_workflows.dart';
 import '../bloc/ticket_detail_bloc.dart';
 import '../ticket_attachment_picker.dart';
 import '../ticket_ui.dart';
@@ -107,9 +106,6 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
 
-  String _errorText(Object error) =>
-      error is TicketValidationException ? '$error' : userErrorText(error);
-
   Future<void> _withAttachment(
     Future<void> Function(FileContent content) use,
   ) async {
@@ -122,7 +118,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
         await use((name: attachmentDisplayName(path), bytes: bytes));
       }
     } catch (e) {
-      if (mounted) _showMessage(_errorText(e));
+      if (mounted) _showMessage(userErrorText(e));
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -180,7 +176,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
       await widget.actions.submit(partner.id);
       if (mounted) _showMessage('Заявка отправлена на согласование');
     } catch (e) {
-      if (mounted) _showMessage(_errorText(e));
+      if (mounted) _showMessage(userErrorText(e));
     } finally {
       if (mounted) setState(() => _choosing = false);
     }
@@ -191,7 +187,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
       await widget.actions.approve();
       if (mounted) _showMessage('Заявка согласована');
     } catch (e) {
-      if (mounted) _showMessage(_errorText(e));
+      if (mounted) _showMessage(userErrorText(e));
     }
   }
 
@@ -216,7 +212,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
         if (mounted) _showMessage('Заявка отклонена');
         return;
       } catch (e) {
-        if (mounted) _showMessage(_errorText(e));
+        if (mounted) _showMessage(userErrorText(e));
       }
     }
   }
@@ -232,7 +228,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
         _removeAttachment = false;
       });
     } catch (e) {
-      if (mounted) _showMessage('$e');
+      if (mounted) _showMessage(userErrorText(e));
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -257,7 +253,7 @@ class _TicketDetailContentState extends State<TicketDetailContent> {
       _cancelEdit();
       _showMessage('Изменения сохранены');
     } catch (e) {
-      if (mounted) _showMessage('$e');
+      if (mounted) _showMessage(userErrorText(e));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

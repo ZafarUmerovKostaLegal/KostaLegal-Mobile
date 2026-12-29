@@ -137,7 +137,7 @@ class InvoiceRegistryCubit extends Cubit<InvoiceRegistryState> {
 
   static String _message(Object e) {
     if (e is ServerException || e is NetworkException || e is AuthException) {
-      return '$e';
+      return userErrorText(e);
     }
     return 'Не удалось загрузить реестр. Проверьте подключение и повторите.';
   }

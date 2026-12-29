@@ -2,6 +2,8 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/error/failures.dart';
@@ -14,7 +16,6 @@ import '../../domain/timesheet_dates.dart';
 import '../../domain/timesheet_description.dart';
 import '../../time_tracking_composition.dart';
 import 'tt_searchable_select.dart';
-import '../tt_palette.dart';
 
 typedef TimesheetTaskLoader =
     Future<Either<Failure, List<TtTask>>> Function({
@@ -286,7 +287,7 @@ class _TimesheetEntryEditorSheetState
       setState(() {
         _loadingTasks = false;
         _tasksReady = true;
-        _taskError = '$error';
+        _taskError = userErrorText(error);
         _tasks = const [];
         _pendingTaskFocus = false;
       });
@@ -418,32 +419,8 @@ class _TimesheetEntryEditorSheetState
     setState(() => _workDate = TimesheetDates.ymd(picked));
   }
 
-  InputDecoration _boxDecoration({String? hint, Widget? suffixIcon}) {
-    final scheme = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: scheme.ttBorder),
-    );
-    return InputDecoration(
-      hintText: hint,
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: scheme.surface,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: border,
-      enabledBorder: border,
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: scheme.primary, width: 1.4),
-      ),
-      hintStyle: TextStyle(
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-    );
-  }
+  InputDecoration _boxDecoration({String? hint, Widget? suffixIcon}) =>
+      appInputDecoration(context, hint ?? '', suffix: suffixIcon);
 
   @override
   Widget build(BuildContext context) {

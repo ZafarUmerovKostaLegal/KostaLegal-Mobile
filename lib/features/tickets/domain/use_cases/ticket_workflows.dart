@@ -1,3 +1,4 @@
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/parallel.dart';
 import '../entities/ticket.dart';
 import '../entities/ticket_partner.dart';
@@ -135,11 +136,6 @@ class TicketApprovals {
   }
 }
 
-class TicketValidationException implements Exception {
-  const TicketValidationException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class TicketValidationException extends ServerException {
+  const TicketValidationException(super.message);
 }

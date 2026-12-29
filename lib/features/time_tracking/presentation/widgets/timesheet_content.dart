@@ -552,12 +552,10 @@ class _OutlookEventsBottomBar extends StatelessWidget {
                             : 'Добавить время',
                         backgroundColor: periodLocked
                             ? scheme.ttClosedSoft
-                            : canAdd
-                            ? scheme.primary
-                            : scheme.primary.withValues(alpha: 0.4),
+                            : null,
                         foregroundColor: periodLocked
                             ? scheme.ttOnClosedSoft
-                            : scheme.onPrimary,
+                            : null,
                         child: AppIcon(
                           periodLocked
                               ? Icons.lock_outline_rounded
@@ -850,16 +848,8 @@ class _StatsWithAddFab extends StatelessWidget {
                       : timerRunning
                       ? 'Остановите таймер, чтобы добавить время'
                       : 'Добавить время',
-                  elevation: 2,
-                  highlightElevation: 4,
-                  backgroundColor: periodLocked
-                      ? scheme.ttClosedSoft
-                      : canAdd
-                      ? scheme.primary
-                      : scheme.primary.withValues(alpha: 0.4),
-                  foregroundColor: periodLocked
-                      ? scheme.ttOnClosedSoft
-                      : scheme.onPrimary,
+                  backgroundColor: periodLocked ? scheme.ttClosedSoft : null,
+                  foregroundColor: periodLocked ? scheme.ttOnClosedSoft : null,
                   child: AppIcon(
                     periodLocked
                         ? Icons.lock_outline_rounded

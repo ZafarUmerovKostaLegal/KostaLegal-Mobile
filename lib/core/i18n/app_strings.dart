@@ -38,7 +38,6 @@ class AppStrings {
   String get homeAria =>
       _en ? 'Home · Kosta Legal' : 'На главную · Kosta Legal';
 
-  String get secretSanta => _en ? 'Secret Santa' : 'Тайный Санта';
   String get outlookLogin => _en ? 'Outlook sign-in' : 'Вход в Outlook';
   String get snowfall => _en ? 'Snowfall' : 'Снегопад';
 
@@ -222,9 +221,11 @@ class AppStrings {
       body: '',
       icon: Icons.mail_outline_rounded,
       tone: InfoCardTone.violet,
-      mailto: 'zumerov@kostalegal.com',
+      mailto: supportEmail,
     ),
   ];
+
+  static const supportEmail = 'zumerov@kostalegal.com';
 
   static AppStrings of(BuildContext context) {
     final locale = Localizations.localeOf(context);

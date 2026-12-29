@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -77,13 +78,9 @@ class _MultiSelectState extends State<_MultiSelect> {
           if (searchable)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: TextField(
+              child: AppSearchField(
+                hint: 'Поиск…',
                 onChanged: (v) => setState(() => _query = v),
-                decoration: accountingFieldDecoration(
-                  context,
-                  hint: 'Поиск…',
-                  prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
-                ),
               ),
             ),
           Flexible(

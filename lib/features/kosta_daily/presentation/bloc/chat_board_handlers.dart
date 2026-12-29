@@ -102,8 +102,9 @@ extension _ChatBoardHandlers on KostaDailyBloc {
       return null;
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
-      return '$error';
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
+      return userErrorText(error);
     }
   }
 
@@ -143,8 +144,9 @@ extension _ChatBoardHandlers on KostaDailyBloc {
       return null;
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
-      return '$error';
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
+      return userErrorText(error);
     }
   }
 
@@ -178,7 +180,8 @@ extension _ChatBoardHandlers on KostaDailyBloc {
       }
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     } finally {
       if (!event.found.isCompleted) event.found.complete(found);
     }

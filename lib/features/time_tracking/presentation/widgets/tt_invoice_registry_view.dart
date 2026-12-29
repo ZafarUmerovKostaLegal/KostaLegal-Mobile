@@ -32,11 +32,13 @@ class TtInvoiceRegistryView extends StatefulWidget {
     super.key,
     required this.invoices,
     required this.registry,
+    required this.sections,
     required this.onOpenInvoice,
   });
 
   final TtInvoicesRepository invoices;
   final AccountingRepository registry;
+  final Widget sections;
   final Future<void> Function(String id) onOpenInvoice;
 
   @override
@@ -351,7 +353,11 @@ class _TtInvoiceRegistryViewState extends State<TtInvoiceRegistryView> {
             ),
           ),
           Expanded(
-            child: InvoiceRegistryPage(onRowTap: _tap, onAddRow: _add),
+            child: InvoiceRegistryPage(
+              sections: widget.sections,
+              onRowTap: _tap,
+              onAddRow: _add,
+            ),
           ),
         ],
       ),

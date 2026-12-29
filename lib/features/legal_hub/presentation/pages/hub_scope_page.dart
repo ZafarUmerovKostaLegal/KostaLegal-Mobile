@@ -83,7 +83,6 @@ class _HubScopePageState extends State<HubScopePage> {
                 header: [
                   if (widget.stats) ...[
                     AppSegmentedControl<bool>(
-                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: false, label: Text('Задачи')),
                         ButtonSegment(value: true, label: Text('Статистика')),

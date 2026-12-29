@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -141,7 +142,7 @@ class _TodoMembersSheetState extends State<TodoMembersSheet> {
       if (mounted) setState(() => _members = members);
       return true;
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = userErrorText(e));
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -263,7 +264,6 @@ class _TodoMembersSheetState extends State<TodoMembersSheet> {
               const TodoHint('Роль новых участников'),
               const SizedBox(height: 6),
               AppSegmentedControl<String>(
-                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: 'editor', label: Text('Редактор')),
                   ButtonSegment(value: 'viewer', label: Text('Просмотр')),

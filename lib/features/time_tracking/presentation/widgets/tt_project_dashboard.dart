@@ -61,7 +61,6 @@ class _ProjectDashboardViewState extends State<ProjectDashboardView> {
         ],
         const SizedBox(height: 14),
         AppSegmentedControl<_Tab>(
-          showSelectedIcon: false,
           segments: [
             const ButtonSegment(value: _Tab.tasks, label: Text('Задачи')),
             const ButtonSegment(value: _Tab.team, label: Text('Команда')),

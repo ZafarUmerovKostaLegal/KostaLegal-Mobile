@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../../core/widgets/app_controls.dart';
 import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/format.dart';
@@ -16,8 +17,10 @@ import '../../widgets/avatar.dart';
 import '../../widgets/mute_sheet.dart';
 import '../chat/chat_info_panel.dart';
 import '../encryption/encryption_banner.dart';
+import '../contacts/contacts_panel.dart';
 import '../home/home_shell.dart';
 import '../settings/settings_section.dart';
+import 'new_chat_panel.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key, this.selectedChatId});
@@ -56,6 +59,26 @@ class _ChatListPageState extends State<ChatListPage> {
   void _openColleague(AppUser user) {
     final chatId = context.read<ChatsCubit>().openDirect(user.id);
     if (chatId != null) context.go(Routes.chat(chatId));
+  }
+
+  Future<void> _create(BuildContext button) async {
+    final box = button.findRenderObject()! as RenderBox;
+    final result = await showActionsMenu(
+      context,
+      position: box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+      title: 'Новый чат',
+      actions: const [
+        MenuAction('direct', 'Личное сообщение', Icons.person_outline_rounded),
+        MenuAction('group', 'Создать группу', Icons.group_outlined),
+        MenuAction('channel', 'Создать канал', Icons.campaign_outlined),
+      ],
+    );
+    if (!mounted || result == null) return;
+    if (result == 'direct') {
+      await showContacts(context);
+    } else {
+      await showNewChat(context, channel: result == 'channel');
+    }
   }
 
   Future<void> _showFolderMenu(Offset position) async {
@@ -133,7 +156,7 @@ class _ChatListPageState extends State<ChatListPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(6, 8, 14, 8),
+              padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),
               child: Row(
                 children: [
                   IconButton(
@@ -150,36 +173,19 @@ class _ChatListPageState extends State<ChatListPage> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: SizedBox(
-                      height: 42,
-                      child: TextField(
-                        controller: _search,
-                        onChanged: (v) => setState(() => _query = v.trim()),
-                        textInputAction: TextInputAction.search,
-                        style: const TextStyle(fontSize: 15.5),
-                        decoration: InputDecoration(
-                          hintText: 'Поиск',
-                          filled: true,
-                          fillColor: scheme.surfaceContainerHighest,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                          ),
-                          suffixIcon: _query.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Очистить',
-                                  icon: const AppIcon(Icons.close, size: 19),
-                                  onPressed: () {
-                                    _search.clear();
-                                    setState(() => _query = '');
-                                  },
-                                ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(21),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
+                    child: AppSearchField(
+                      controller: _search,
+                      hint: 'Поиск',
+                      onChanged: (v) => setState(() => _query = v.trim()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Builder(
+                    builder: (buttonContext) => AppToolButton(
+                      icon: Icons.add_rounded,
+                      tooltip: 'Новый чат',
+                      filled: true,
+                      onPressed: () => _create(buttonContext),
                     ),
                   ),
                 ],
@@ -194,16 +200,13 @@ class _ChatListPageState extends State<ChatListPage> {
                   Widget list(ChatFolder folder) {
                     final chats = found.where(folder.matches).toList();
                     if (chats.isEmpty) {
-                      return Center(
-                        child: Text(
-                          _query.isEmpty
-                              ? 'Здесь пока пусто'
-                              : 'Ничего не найдено',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                      return _ListMessage(
+                        icon: _query.isEmpty
+                            ? Icons.chat_bubble_outline_rounded
+                            : Icons.search_off_rounded,
+                        title: _query.isEmpty
+                            ? 'Здесь пока пусто'
+                            : 'Ничего не найдено',
                       );
                     }
                     return RefreshIndicator.adaptive(
@@ -242,16 +245,13 @@ class _ChatListPageState extends State<ChatListPage> {
                       .toList();
                   Widget people() {
                     if (colleagues.isEmpty) {
-                      return Center(
-                        child: Text(
-                          _query.isEmpty
-                              ? 'Список сотрудников загружается…'
-                              : 'Никого не найдено',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                      return _ListMessage(
+                        icon: _query.isEmpty
+                            ? Icons.group_outlined
+                            : Icons.search_off_rounded,
+                        title: _query.isEmpty
+                            ? 'Список сотрудников загружается…'
+                            : 'Никого не найдено',
                       );
                     }
                     return ListView.builder(
@@ -295,37 +295,35 @@ class _ChatListPageState extends State<ChatListPage> {
                           child: TabBar(
                             isScrollable: true,
                             tabAlignment: TabAlignment.start,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                             labelPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                              horizontal: 14,
                             ),
-                            indicatorSize: TabBarIndicatorSize.label,
-                            indicator: UnderlineTabIndicator(
-                              borderSide: BorderSide(
-                                width: 3,
-                                color: scheme.primary,
-                              ),
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(3),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicator: ShapeDecoration(
+                              color: scheme.primary.withValues(alpha: 0.12),
+                              shape: StadiumBorder(
+                                side: BorderSide(
+                                  color: scheme.primary.withValues(alpha: 0.5),
+                                ),
                               ),
                             ),
-                            dividerColor: scheme.outlineVariant,
-                            dividerHeight: 1,
+                            dividerHeight: 0,
                             labelColor: scheme.primary,
                             unselectedLabelColor: scheme.onSurfaceVariant,
                             labelStyle: const TextStyle(
-                              fontSize: 15.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
                             unselectedLabelStyle: const TextStyle(
-                              fontSize: 15.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
-                            splashBorderRadius: BorderRadius.circular(8),
+                            splashBorderRadius: BorderRadius.circular(20),
                             tabs: [
                               for (final (i, f) in folders.indexed) ...[
                                 Tab(
-                                  height: 46,
+                                  height: 38,
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -341,7 +339,7 @@ class _ChatListPageState extends State<ChatListPage> {
                                 ),
                                 if (i == 0)
                                   Tab(
-                                    height: 46,
+                                    height: 38,
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -380,6 +378,20 @@ class _ChatListPageState extends State<ChatListPage> {
       ),
     );
   }
+}
+
+class _ListMessage extends StatelessWidget {
+  const _ListMessage({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      child: AppEmptyState(icon: icon, title: title),
+    ),
+  );
 }
 
 class _CountBadge extends StatelessWidget {
@@ -461,7 +473,7 @@ class _ChatTile extends StatelessWidget {
         key: const ValueKey('typing'),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: accent, fontSize: 15),
+        style: TextStyle(color: accent, fontSize: 14),
       );
     } else if (last == null) {
       preview = Text(
@@ -472,7 +484,7 @@ class _ChatTile extends StatelessWidget {
         },
         key: const ValueKey('empty'),
         maxLines: 1,
-        style: TextStyle(color: fg2, fontSize: 15),
+        style: TextStyle(color: fg2, fontSize: 14),
       );
     } else {
       String? prefix;
@@ -495,7 +507,7 @@ class _ChatTile extends StatelessWidget {
         key: ValueKey(last.id),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: fg2, fontSize: 15),
+        style: TextStyle(color: fg2, fontSize: 14),
       );
     }
 

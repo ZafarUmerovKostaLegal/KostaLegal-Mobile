@@ -128,8 +128,8 @@ class _HomeHubGreetingState extends State<HomeHubGreeting> {
         Text(
           title,
           style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w400,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
             height: 1.18,
             color: scheme.onSurface,

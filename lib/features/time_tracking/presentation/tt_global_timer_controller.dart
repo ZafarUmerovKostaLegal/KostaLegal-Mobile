@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/error/exceptions.dart';
 import '../domain/entities/time_entry.dart';
 import '../domain/repositories/time_tracking_repository.dart';
 import '../domain/usecases/time_tracking_usecases.dart';
@@ -54,7 +55,7 @@ class TtGlobalTimerController extends ChangeNotifier {
       _elapsedSeconds = restored?.elapsedSeconds(_now()) ?? 0;
       _syncTicker();
     } catch (error) {
-      _lastError = '$error';
+      _lastError = userErrorText(error);
     }
     notifyListeners();
   }
@@ -101,7 +102,7 @@ class TtGlobalTimerController extends ChangeNotifier {
     try {
       await _repository.saveRunningTimer(userId, timer);
     } catch (error) {
-      _lastError = '$error';
+      _lastError = userErrorText(error);
       notifyListeners();
       return false;
     }
@@ -126,7 +127,7 @@ class TtGlobalTimerController extends ChangeNotifier {
     try {
       await _repository.saveRunningTimer(userId, paused);
     } catch (error) {
-      _lastError = '$error';
+      _lastError = userErrorText(error);
       notifyListeners();
       return;
     }
@@ -146,7 +147,7 @@ class TtGlobalTimerController extends ChangeNotifier {
     try {
       await _repository.saveRunningTimer(userId, resumed);
     } catch (error) {
-      _lastError = '$error';
+      _lastError = userErrorText(error);
       notifyListeners();
       return;
     }
@@ -191,7 +192,7 @@ class TtGlobalTimerController extends ChangeNotifier {
       );
       return entry;
     } catch (error) {
-      _lastError = '$error';
+      _lastError = userErrorText(error);
       _syncTicker();
       return null;
     } finally {

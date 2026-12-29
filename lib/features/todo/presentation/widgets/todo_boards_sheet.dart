@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -67,13 +68,9 @@ class _TodoBoardsSheetState extends State<TodoBoardsSheet> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            AppSearchField(
+              hint: 'Поиск досок',
               onChanged: (v) => setState(() => _query = v),
-              decoration: todoField(
-                context,
-                'Поиск досок',
-                icon: Icons.search_rounded,
-              ),
             ),
             const SizedBox(height: 14),
             if (boards.isEmpty)
@@ -303,7 +300,6 @@ class _TodoBoardFormState extends State<TodoBoardForm> {
         ),
         const SizedBox(height: 14),
         AppSegmentedControl<bool>(
-          showSelectedIcon: false,
           segments: const [
             ButtonSegment(
               value: false,

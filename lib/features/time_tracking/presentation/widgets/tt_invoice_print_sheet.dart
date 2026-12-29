@@ -119,7 +119,6 @@ class _PrintSheetState extends State<_PrintSheet> {
                   true => 2,
                 },
               },
-              showSelectedIcon: false,
               onSelectionChanged: (value) => setState(
                 () => _options = InvoicePrintOptions(
                   parts: _options.parts,

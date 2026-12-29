@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/entities/ticket.dart';
@@ -91,7 +93,7 @@ class _TicketCreateSheetState extends State<TicketCreateSheet> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = userErrorText(e));
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -124,14 +126,13 @@ class _TicketCreateSheetState extends State<TicketCreateSheet> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return AppSheetLayout(
       header: AppSheetHeader(
         icon: Icons.note_add_outlined,
@@ -145,65 +146,25 @@ class _TicketCreateSheetState extends State<TicketCreateSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
-            controller: _theme,
-            enabled: !_submitting,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Тема *',
-              hintText: 'Кратко опишите проблему',
-              border: OutlineInputBorder(),
+          AppLabeledField(
+            label: 'Тема',
+            required: true,
+            child: AppTextField(
+              controller: _theme,
+              enabled: !_submitting,
+              hint: 'Кратко опишите проблему',
             ),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _description,
-            enabled: !_submitting,
-            minLines: 3,
-            maxLines: 6,
-            decoration: const InputDecoration(
-              labelText: 'Описание *',
-              hintText: 'Подробности, шаги воспроизведения…',
-              border: OutlineInputBorder(),
-              alignLabelWithHint: true,
+          AppLabeledField(
+            label: 'Описание',
+            required: true,
+            child: AppTextField(
+              controller: _description,
+              enabled: !_submitting,
+              hint: 'Подробности, шаги воспроизведения…',
+              lines: 3,
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(
-                'Статус',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4F46E5).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: const Color(0xFF4F46E5).withValues(alpha: 0.25),
-                  ),
-                ),
-                child: const Text(
-                  'Новый',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF4F46E5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -243,9 +204,9 @@ class _TicketCreateSheetState extends State<TicketCreateSheet> {
                 ? null
                 : () => setState(() => _attachment = null),
           ),
-          if (_error != null) ...[
+          if (_error case final error?) ...[
             const SizedBox(height: 10),
-            Text(_error!, style: TextStyle(color: scheme.error, fontSize: 13)),
+            AppErrorBanner(error),
           ],
         ],
       ),

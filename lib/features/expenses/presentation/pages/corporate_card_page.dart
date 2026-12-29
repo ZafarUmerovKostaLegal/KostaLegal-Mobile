@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
@@ -110,28 +111,20 @@ class _CorporateCardPageState extends State<CorporateCardPage> {
         ),
         const SizedBox(height: 10),
         PageBleed(
-          child: SizedBox(
-            height: 40,
-            child: ListView(
-              key: const Key('corporate-cards'),
-              padding: PageInsets.horizontal(context),
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final (id, owner) in [
-                  (null, 'Все карты'),
-                  for (final card in corporateCards) (card.id, card.owner),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(owner),
-                      selected: filters.cardId == id,
-                      onSelected: (_) =>
-                          _cubit.setFilters(filters.copyWith(cardId: () => id)),
-                    ),
-                  ),
-              ],
-            ),
+          child: AppChipStrip(
+            key: const Key('corporate-cards'),
+            children: [
+              for (final (id, owner) in [
+                (null, 'Все карты'),
+                for (final card in corporateCards) (card.id, card.owner),
+              ])
+                ChoiceChip(
+                  label: Text(owner),
+                  selected: filters.cardId == id,
+                  onSelected: (_) =>
+                      _cubit.setFilters(filters.copyWith(cardId: () => id)),
+                ),
+            ],
           ),
         ),
         if (state.rows.isNotEmpty) ...[

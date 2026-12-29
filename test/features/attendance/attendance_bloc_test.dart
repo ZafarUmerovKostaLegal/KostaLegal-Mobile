@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/attendance/domain/entities/attendance_row.dart';
 import 'package:kosta_legal/features/attendance/domain/entities/attendance_status.dart';
 import 'package:kosta_legal/features/attendance/domain/entities/daily_attendance_report.dart';
@@ -262,7 +263,7 @@ void main() {
     expect(s.isPeriod, isTrue);
     expect(s.load, AttendanceLoad.ready);
 
-    repo.dailyError = StateError('down');
+    repo.dailyError = ServerException('down');
     bloc.add(const AttendanceDaySelected(day));
     final failed = await settle(bloc);
     expect(failed.load, AttendanceLoad.failure);
@@ -271,7 +272,7 @@ void main() {
   });
 
   test('explanation upload reports result and reloads', () async {
-    final repo = FakeAttendance()..uploadError = StateError('rejected');
+    final repo = FakeAttendance()..uploadError = ServerException('rejected');
     final bloc = AttendanceBloc(repository: repo, today: () => day);
     addTearDown(bloc.close);
     bloc.add(const AttendanceStarted());

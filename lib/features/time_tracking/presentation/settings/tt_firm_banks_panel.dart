@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -110,73 +109,70 @@ class _TtFirmBanksPanelState extends State<TtFirmBanksPanel> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => BlocBuilder<TtFirmBanksCubit, TtFirmBanksState>(
-    bloc: _cubit,
-    builder: (context, state) => RefreshIndicator.adaptive(
-      onRefresh: _cubit.load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          8,
-          16,
-          24 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          Text(
-            'Банковские данные',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          const AppHint(
-            'Несколько комплектов реквизитов фирмы для счетов и писем. '
-            'В счёт подставляется комплект в валюте счёта, а если такого '
-            'нет — основной.',
-          ),
-          const SizedBox(height: 12),
-          if (widget.canManage) ...[
-            FilledButton.icon(
-              onPressed: state.busy || (state.loading && state.banks.isEmpty)
-                  ? null
-                  : _edit,
-              style: appButtonStyle,
-              icon: const AppIcon(Icons.add_rounded),
-              label: const Text('Добавить реквизиты'),
+  Widget build(BuildContext context) =>
+      BlocBuilder<TtFirmBanksCubit, TtFirmBanksState>(
+        bloc: _cubit,
+        builder: (context, state) => RefreshIndicator.adaptive(
+          onRefresh: _cubit.load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              24 + MediaQuery.paddingOf(context).bottom,
             ),
-            const SizedBox(height: 12),
-          ],
-          if (state.error case final error?)
-            TtReportFailure(text: error, onRetry: _cubit.load)
-          else if (state.loading && state.banks.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: AppSpinner()),
-            )
-          else if (state.banks.isEmpty)
-            const AppEmptyState(
-              icon: Icons.account_balance_outlined,
-              title: 'Реквизитов пока нет',
-              text: 'Добавьте счёт фирмы, чтобы он попадал в печатную форму',
-            ),
-          for (final bank in state.banks)
-            Padding(
-              key: ValueKey(bank.id),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _BankCard(
-                bank: bank,
-                onMore: widget.canManage && !state.busy
-                    ? () => _menu(bank)
-                    : null,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Expanded(
+                    child: AppHint(
+                      'В счёт подставляются реквизиты в валюте счёта, а если '
+                      'таких нет — основные.',
+                    ),
+                  ),
+                  if (widget.canManage) ...[
+                    const SizedBox(width: 8),
+                    AppToolButton(
+                      icon: Icons.add_rounded,
+                      tooltip: 'Добавить реквизиты',
+                      filled: true,
+                      onPressed:
+                          state.busy || (state.loading && state.banks.isEmpty)
+                          ? null
+                          : _edit,
+                    ),
+                  ],
+                ],
               ),
-            ),
-        ],
-      ),
-    ),
-  );
+              const SizedBox(height: 12),
+              if (state.error case final error?)
+                TtReportFailure(text: error, onRetry: _cubit.load)
+              else if (state.loading && state.banks.isEmpty)
+                const TtLoadingBlock()
+              else if (state.banks.isEmpty)
+                const AppEmptyState(
+                  icon: Icons.account_balance_outlined,
+                  title: 'Реквизитов пока нет',
+                  text:
+                      'Добавьте счёт фирмы, чтобы он попадал в печатную форму',
+                ),
+              for (final bank in state.banks)
+                Padding(
+                  key: ValueKey(bank.id),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _BankCard(
+                    bank: bank,
+                    onMore: widget.canManage && !state.busy
+                        ? () => _menu(bank)
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _BankCard extends StatelessWidget {

@@ -235,7 +235,6 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           ],
           title('Возмещение'),
           AppSegmentedControl<int>(
-            showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: 0, label: Text('Все')),
               ButtonSegment(value: 1, label: Text('Возмещаемые')),

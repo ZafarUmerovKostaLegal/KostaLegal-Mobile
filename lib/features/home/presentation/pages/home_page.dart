@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/auth/account_access.dart';
-import '../../../../core/i18n/app_strings.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -14,9 +13,6 @@ import '../../../festive/presentation/widgets/garland.dart';
 import '../../../festive/presentation/widgets/santa_flight.dart';
 import '../../../festive/presentation/widgets/snow_bank.dart';
 import '../../../festive/presentation/widgets/xmas_tree.dart';
-import '../../../secret_santa/domain/santa_models.dart';
-import '../../../secret_santa/presentation/santa_button.dart';
-import '../../../secret_santa/presentation/santa_sheet.dart';
 import '../../domain/hub_tile_order_repository.dart';
 import '../../model/hub_create_action.dart';
 import '../../model/hub_search.dart';
@@ -31,10 +27,9 @@ import '../widgets/home_search_bar.dart';
 import '../widgets/home_search_empty.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.tileOrder, this.santa});
+  const HomePage({super.key, required this.tileOrder});
 
   final HubTileOrderRepository tileOrder;
-  final SantaRepository? santa;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -158,29 +153,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _greeting(
-    BuildContext context,
-    User? user,
-    bool loading,
-    bool festive,
-  ) {
-    final santa = widget.santa;
+  Widget _greeting(User? user, bool loading, bool festive) {
     final greeting = HomeHubGreeting(user: user, loading: loading);
-    if (santa == null || user == null) return greeting;
-    final label = AppStrings.of(context).secretSanta;
-    void open() {
-      _searchFocus.unfocus();
-      unawaited(showSecretSanta(context, santa));
-    }
-
+    if (!festive || user == null) return greeting;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(child: greeting),
         const SizedBox(width: 8),
-        festive
-            ? XmasTree(label: label, onOpen: open)
-            : SantaButton(label: label, onPressed: open),
+        const XmasTree(),
       ],
     );
   }
@@ -213,7 +194,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             children: [
               if (festive) const _HomeSky(),
-              _greeting(context, user, loading, festive),
+              _greeting(user, loading, festive),
               const SizedBox(height: 18),
               if (searchable && _filtering && visible.isEmpty)
                 HomeSearchEmpty(onReset: _reset)

@@ -367,9 +367,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.queries.last.dateFrom, isNull);
 
-    final cash = find.text('Касса');
-    await tester.ensureVisible(cash);
-    await tester.tap(cash);
+    expect(
+      tester.getCenter(find.byTooltip('Раздел расходов')).dy,
+      tester.getCenter(find.byType(TextField)).dy,
+    );
+    await tester.tap(find.byTooltip('Раздел расходов'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Касса'));
     await tester.pumpAndSettle();
     expect(find.text('Остаток в кассе'), findsOneWidget);
     expect(find.text('2 500 000 UZS'), findsOneWidget);

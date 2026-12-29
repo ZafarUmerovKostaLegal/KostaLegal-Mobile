@@ -112,9 +112,11 @@ extension _ChatComposerHandlers on KostaDailyBloc {
     } catch (error) {
       final latest = _ready(session, thread: thread);
       if (latest != null) {
-        emit(latest.copyWith(sending: false, errorMessage: '$error'));
+        emit(
+          latest.copyWith(sending: false, errorMessage: userErrorText(error)),
+        );
       }
-      return '$error';
+      return userErrorText(error);
     }
   }
 
@@ -144,7 +146,8 @@ extension _ChatComposerHandlers on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 }

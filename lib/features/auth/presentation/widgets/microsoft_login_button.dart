@@ -26,7 +26,7 @@ class MicrosoftLoginButton extends StatelessWidget {
       shape: cupertino
           ? const StadiumBorder()
           : RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
               side: BorderSide(
                 color: colorScheme.outlineVariant.withValues(
                   alpha: isDark ? 0.9 : 1,
@@ -39,7 +39,7 @@ class MicrosoftLoginButton extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: cupertino ? 52 : 44),
+            constraints: BoxConstraints(minHeight: cupertino ? 52 : 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Center(
@@ -66,7 +66,7 @@ class MicrosoftLoginButton extends StatelessWidget {
                                 fontSize: cupertino ? 17 : 14,
                                 fontWeight: cupertino
                                     ? FontWeight.w600
-                                    : FontWeight.w500,
+                                    : FontWeight.w600,
                                 letterSpacing: cupertino ? -0.4 : 0.1,
                                 color: cupertino
                                     ? colorScheme.onPrimary

@@ -241,12 +241,12 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
           return Scaffold(
             backgroundColor: Colors.transparent,
             floatingActionButton: canCreate
-                ? AppFab.extended(
+                ? AppFab(
                     onPressed: state is ExpensesReady && !state.busy
                         ? _openCreate
                         : null,
-                    icon: const AppIcon(Icons.add_rounded),
-                    label: const Text('Создать'),
+                    tooltip: 'Создать',
+                    child: const AppIcon(Icons.add_rounded),
                   )
                 : null,
             body: ExpensesListBody(

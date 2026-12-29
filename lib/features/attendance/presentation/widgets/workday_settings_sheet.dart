@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
-import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/workday_settings.dart';
 
@@ -88,15 +88,13 @@ class _WorkdaySettingsSheetState extends State<_WorkdaySettingsSheet> {
               Expanded(child: _timeField('Конец дня', _end)),
             ],
           ),
-          const SizedBox(height: 12),
           _field(
             'Предел опоздания (минут)',
             _lateMinutes,
             helper: 'Приход позже начала дня + эти минуты = опоздание',
             keyboard: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            formatters: [FilteringTextInputFormatter.digitsOnly],
           ),
-          const SizedBox(height: 12),
           _field(
             'Норма часов в день',
             _dailyHours,
@@ -112,54 +110,58 @@ class _WorkdaySettingsSheetState extends State<_WorkdaySettingsSheet> {
     );
   }
 
-  Widget _timeField(String label, TextEditingController controller) {
-    return TextField(
-      controller: controller,
-      readOnly: true,
-      onTap: () async {
-        final parts = controller.text.split(':');
-        final picked = await showAppTimePicker(
-          context: context,
-          initialTime: TimeOfDay(
-            hour: int.tryParse(parts.first) ?? 9,
-            minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
-          ),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-            child: child!,
-          ),
-        );
-        if (picked == null) return;
-        controller.text =
-            '${picked.hour.toString().padLeft(2, '0')}:'
-            '${picked.minute.toString().padLeft(2, '0')}';
-      },
-      decoration: InputDecoration(
-        labelText: label,
-        suffixIcon: const AppIcon(Icons.schedule_rounded),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  Future<void> _pickTime(TextEditingController controller) async {
+    final parts = controller.text.split(':');
+    final picked = await showAppTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.tryParse(parts.first) ?? 9,
+        minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0,
+      ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
       ),
     );
+    if (picked == null || !mounted) return;
+    setState(
+      () => controller.text =
+          '${picked.hour.toString().padLeft(2, '0')}:'
+          '${picked.minute.toString().padLeft(2, '0')}',
+    );
   }
+
+  Widget _timeField(String label, TextEditingController controller) =>
+      AppLabeledField(
+        label: label,
+        child: AppPickerField(
+          value: controller.text,
+          placeholder: '00:00',
+          icon: Icons.schedule_rounded,
+          onTap: () => _pickTime(controller),
+        ),
+      );
 
   Widget _field(
     String label,
     TextEditingController controller, {
-    String? hint,
-    String? helper,
+    required String helper,
     TextInputType? keyboard,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      inputFormatters: inputFormatters,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: helper,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
+    List<TextInputFormatter> formatters = const [],
+  }) => AppLabeledField(
+    label: label,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppTextField(
+          controller: controller,
+          hint: '0',
+          keyboard: keyboard,
+          formatters: formatters,
+        ),
+        const SizedBox(height: 5),
+        AppHint(helper),
+      ],
+    ),
+  );
 }

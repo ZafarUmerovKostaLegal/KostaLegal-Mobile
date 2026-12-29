@@ -113,7 +113,6 @@ class _ClientsViewState extends State<_ClientsView> {
               child: SizedBox(
                 width: double.infinity,
                 child: AppSegmentedControl<bool>(
-                  showSelectedIcon: false,
                   segments: [
                     ButtonSegment(
                       value: false,

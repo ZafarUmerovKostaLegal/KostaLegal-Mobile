@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/text/keyboard_layout.dart';
-import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
 import '../../domain/utils/attendance_logic.dart';
@@ -110,19 +110,9 @@ class _EmployeePickerSheetState extends State<_EmployeePickerSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: TextField(
-              autofocus: false,
+            child: AppSearchField(
+              hint: 'Поиск по имени или должности',
               onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: 'Поиск по имени или должности',
-                prefixIcon: const AppIcon(Icons.search_rounded),
-                isDense: true,
-                filled: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-              ),
             ),
           ),
           const SizedBox(height: 6),

@@ -68,6 +68,8 @@ void main() {
     auth.add(const AuthCheckRequested());
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextButton, 'Отчёт'), findsOneWidget);
+    await tester.tap(find.byTooltip('Раздел расходов'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('За клиентов'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextButton, 'Отчёт'), findsNothing);

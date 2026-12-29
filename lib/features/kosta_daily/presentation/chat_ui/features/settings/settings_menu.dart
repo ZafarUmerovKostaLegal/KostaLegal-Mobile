@@ -25,10 +25,7 @@ class SettingsMenu extends StatelessWidget {
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go(Routes.chats)),
         titleSpacing: 0,
-        title: const Text(
-          'Настройки',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: const Text('Настройки'),
       ),
       body: ListView(
         primary: false,

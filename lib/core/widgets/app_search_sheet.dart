@@ -66,14 +66,10 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
     ),
     body: Column(
       children: [
-        TextField(
+        AppSearchField(
+          hint: widget.searchHint,
           onChanged: (query) =>
               setState(() => _items = searchAnyLayout(query, widget.search)),
-          decoration: appInputDecoration(
-            context,
-            widget.searchHint,
-            icon: Icons.search_rounded,
-          ),
         ),
         const SizedBox(height: 8),
         Expanded(

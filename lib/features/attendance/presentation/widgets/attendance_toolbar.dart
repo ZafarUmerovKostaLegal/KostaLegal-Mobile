@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -91,22 +92,19 @@ class AttendanceToolbar extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        Badge(
-          isLabelVisible: selectedEmployees > 0,
-          label: Text('$selectedEmployees'),
-          child: IconButton.filledTonal(
-            tooltip: 'Сотрудники',
-            onPressed: onEmployees,
-            icon: const AppIcon(Icons.person_search_outlined),
-          ),
+        const SizedBox(width: 8),
+        AppToolButton(
+          icon: Icons.person_search_outlined,
+          tooltip: 'Сотрудники',
+          badge: selectedEmployees,
+          onPressed: onEmployees,
         ),
         if (onSettings != null) ...[
-          const SizedBox(width: 4),
-          IconButton(
+          const SizedBox(width: 8),
+          AppToolButton(
+            icon: Icons.tune_rounded,
             tooltip: 'Настройки рабочего дня',
             onPressed: onSettings,
-            icon: const AppIcon(Icons.tune_rounded),
           ),
         ],
       ],

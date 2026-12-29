@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -116,25 +117,16 @@ class ChoiceStrip<T> extends StatelessWidget {
   final bool gutter;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: gutter ? PageInsets.horizontal(context) : EdgeInsets.zero,
-    child: Material(
-      color: Colors.transparent,
-      child: Row(
-        children: [
-          for (final (index, value) in values.indexed) ...[
-            if (index > 0) const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text(label(value)),
-              selected: value == selected,
-              showCheckmark: false,
-              onSelected: (_) => onSelected(value),
-            ),
-          ],
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => AppChipStrip(
+    padding: gutter ? null : EdgeInsets.zero,
+    children: [
+      for (final value in values)
+        ChoiceChip(
+          label: Text(label(value)),
+          selected: value == selected,
+          onSelected: (_) => onSelected(value),
+        ),
+    ],
   );
 }
 

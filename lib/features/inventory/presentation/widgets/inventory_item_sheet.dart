@@ -165,6 +165,7 @@ class _InventoryItemSheetState extends State<InventoryItemSheet> {
         icon: Icons.devices_other_rounded,
         caption: _item.inventoryNumber,
         title: _item.name,
+        onClose: () => Navigator.of(context).maybePop(),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

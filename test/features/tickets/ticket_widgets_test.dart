@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket_write.dart';
 import 'package:kosta_legal/features/tickets/presentation/bloc/ticket_detail_bloc.dart';
@@ -28,7 +29,7 @@ void main() {
                       TicketLookupItem(value: 'medium', label: 'Средний'),
                     ],
                     pickAttachment: () async => switch (++pickerCalls) {
-                      1 => throw StateError('picker failed'),
+                      1 => throw ServerException('picker failed'),
                       2 => null,
                       _ => (path: 'path/scan.pdf', name: 'scan.pdf'),
                     },
@@ -50,7 +51,7 @@ void main() {
                             attachmentFileName,
                           ));
                           if (submissions.length == 1) {
-                            throw StateError('server rejected ticket');
+                            throw ServerException('server rejected ticket');
                           }
                         },
                   );
@@ -131,7 +132,7 @@ void main() {
                   (path: 'path/edit.png', name: 'edit.png'),
               onSave: (draft) async {
                 submitted.add(draft);
-                if (submitted.length == 1) throw StateError('save failed');
+                if (submitted.length == 1) throw ServerException('save failed');
               },
               onStatusChanged: (_) {},
               onComment: (_) {},

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_catalog.dart';
 import '../../domain/repositories/tt_settings_repository.dart';
 import '../../time_tracking_composition.dart';
+import '../tt_report_ui.dart';
 import 'settings_widgets.dart';
 
 class TtExpenseCategoriesPanel extends StatefulWidget {
@@ -58,7 +60,7 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
       if (!mounted) return;
       setState(() {
         _loadingClients = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
   }
@@ -93,9 +95,26 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
       if (!mounted) return;
       setState(() {
         _loadingItems = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
+  }
+
+  Future<void> _pickClient() async {
+    final picked = await showTtPicker<TtClient>(
+      context: context,
+      title: 'Клиент',
+      icon: Icons.business_outlined,
+      items: _clients,
+      labelOf: (client) => client.name,
+      selected: _client,
+    );
+    if (picked != null && mounted) await _selectClient(picked);
+  }
+
+  Future<void> _toggleArchived() {
+    _includeArchived = !_includeArchived;
+    return _reload();
   }
 
   Future<void> _openEditor({TtExpenseCategory? existing}) async {
@@ -147,98 +166,65 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
         24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          'Категории расходов',
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Справочник категорий расходов по клиенту.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            height: 1.35,
+        if (!widget.canManage)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: AppHint(
+              'Только просмотр. Редактирование доступно администраторам и '
+              'партнёрам.',
+            ),
           ),
+        Row(
+          children: [
+            Expanded(
+              child: AppPickerField(
+                height: 44,
+                leading: Icons.business_outlined,
+                value: _client?.name,
+                placeholder: 'Выберите клиента',
+                busy: _loadingClients,
+                onTap: _clients.isEmpty ? null : _pickClient,
+              ),
+            ),
+            const SizedBox(width: 8),
+            AppToolButton(
+              icon: Icons.archive_outlined,
+              tooltip: _includeArchived
+                  ? 'Скрыть архивные'
+                  : 'Показать архивные',
+              filled: _includeArchived,
+              onPressed: _client == null ? null : _toggleArchived,
+            ),
+            if (widget.canManage) ...[
+              const SizedBox(width: 8),
+              AppToolButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Новая категория',
+                filled: true,
+                onPressed: _client == null ? null : () => _openEditor(),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 12),
-        TtSettingsCard(
-          child: Column(
-            children: [
-              InkWell(
-                onTap: _loadingClients || _clients.isEmpty
-                    ? null
-                    : () async {
-                        final picked = await showTtPicker<TtClient>(
-                          context: context,
-                          title: 'Клиент',
-                          items: _clients,
-                          labelOf: (c) => c.name,
-                          selected: _client,
-                        );
-                        if (picked != null) await _selectClient(picked);
-                      },
-                borderRadius: BorderRadius.circular(12),
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Клиент',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    suffixIcon: _loadingClients
-                        ? const Padding(
-                            padding: EdgeInsets.all(12),
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: AppSpinner(strokeWidth: 2),
-                            ),
-                          )
-                        : const AppIcon(Icons.expand_more_rounded),
-                  ),
-                  child: Text(_client?.name ?? 'Не выбран'),
-                ),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Показать архивные'),
-                value: _includeArchived,
-                onChanged: _client == null
-                    ? null
-                    : (v) async {
-                        setState(() => _includeArchived = v);
-                        await _reload();
-                      },
-              ),
-              if (widget.canManage)
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _client == null ? null : () => _openEditor(),
-                    icon: const AppIcon(Icons.add_rounded),
-                    label: const Text('Новая категория'),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (_client == null)
-          ttEmptyState('Выберите клиента')
-        else if (_loadingItems)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: AppSpinner()),
+        if (_error case final error?)
+          AppErrorBanner(
+            error,
+            onRetry: _client == null ? _loadClients : _reload,
           )
+        else if (_client == null)
+          const AppEmptyState(
+            icon: Icons.category_outlined,
+            title: 'Категории расходов',
+            text: 'Появятся здесь после выбора клиента',
+          )
+        else if (_loadingItems)
+          const TtLoadingBlock()
         else if (_items.isEmpty)
-          ttEmptyState('Нет категорий')
+          const AppEmptyState(
+            icon: Icons.category_outlined,
+            title: 'Категорий пока нет',
+          )
         else
           ..._items.map(
             (item) => Padding(
@@ -255,6 +241,7 @@ class _TtExpenseCategoriesPanelState extends State<TtExpenseCategoriesPanel> {
                     : null,
                 trailing: widget.canManage
                     ? IconButton(
+                        tooltip: 'Изменить',
                         icon: const AppIcon(Icons.edit_outlined, size: 20),
                         onPressed: () => _openEditor(existing: item),
                       )
@@ -332,7 +319,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ttSnack(context, '$e');
+        ttSnack(context, userErrorText(e));
       }
     }
   }
@@ -355,7 +342,7 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ttSnack(context, '$e');
+        ttSnack(context, userErrorText(e));
       }
     }
   }
@@ -376,23 +363,18 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _name,
-            enabled: widget.canManage && !_busy,
-            decoration: const InputDecoration(
-              labelText: 'Название *',
-              border: OutlineInputBorder(),
-            ),
+          AppLabeledField(
+            label: 'Название',
+            required: true,
+            child: AppTextField(controller: _name, hint: 'Название'),
           ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _sort,
-            enabled: widget.canManage && !_busy,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
-              labelText: 'Порядок (опционально)',
-              border: OutlineInputBorder(),
+          AppLabeledField(
+            label: 'Порядок',
+            child: AppTextField(
+              controller: _sort,
+              hint: 'Необязательно',
+              keyboard: TextInputType.number,
+              formatters: [FilteringTextInputFormatter.digitsOnly],
             ),
           ),
           SwitchListTile.adaptive(

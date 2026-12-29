@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
@@ -9,7 +12,6 @@ import '../../domain/expense_permissions.dart';
 import '../bloc/expenses_state.dart';
 import '../expense_ui.dart';
 import 'expense_cash_view.dart';
-import 'expense_section_bar.dart';
 
 class ExpensesListBody extends StatelessWidget {
   const ExpensesListBody({
@@ -41,6 +43,29 @@ class ExpensesListBody extends StatelessWidget {
   final VoidCallback? onOpenReport;
   final VoidCallback? onLoadMore;
 
+  Future<void> _pickSection(
+    BuildContext context,
+    List<ExpenseSection> sections,
+    ExpenseSection current,
+  ) async {
+    final next = await showAppActionSheet<ExpenseSection>(
+      context: context,
+      icon: Icons.receipt_long_outlined,
+      caption: 'Расходы',
+      title: 'Раздел',
+      actions: [
+        for (final section in sections)
+          AppSheetActionItem(
+            value: section,
+            icon: expenseSectionIcon(section),
+            label: section.label,
+            selected: section == current,
+          ),
+      ],
+    );
+    if (next != null && next != current) onSection?.call(next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -52,18 +77,28 @@ class ExpensesListBody extends StatelessWidget {
     final sections = ready?.sections ?? const [ExpenseSection.company];
 
     final children = <Widget>[
-      if (sections.length > 1) ...[
-        PageBleed(
-          child: ExpenseSectionBar(
-            sections: sections,
-            selected: section,
-            approvalsCount: ready?.approvalsCount,
-            enabled: ready != null && onSection != null,
-            onSelected: (s) => onSection?.call(s),
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
+      _SearchRow(
+        controller: search,
+        onChanged: onSearchChanged,
+        hint: section == ExpenseSection.cash
+            ? 'Поиск по записям кассы'
+            : 'Описание, номер заявки или автор',
+        activeFilters: section.isList ? filters.activeCount : null,
+        onOpenFilters: section.isList ? onOpenFilters : null,
+        sections: sections.length < 2
+            ? null
+            : AppDropButton(
+                label: section.label,
+                tooltip: 'Раздел расходов',
+                badge: section == ExpenseSection.approvals
+                    ? 0
+                    : ready?.approvalsCount ?? 0,
+                onTap: ready == null || onSection == null
+                    ? null
+                    : () => _pickSection(context, sections, section),
+              ),
+      ),
+      const SizedBox(height: 14),
       Row(
         children: [
           Expanded(
@@ -84,16 +119,6 @@ class ExpensesListBody extends StatelessWidget {
       ),
       const SizedBox(height: 2),
       _Summary(ready: ready, loading: initialLoading || refreshing),
-      const SizedBox(height: 12),
-      _SearchRow(
-        controller: search,
-        onChanged: onSearchChanged,
-        hint: section == ExpenseSection.cash
-            ? 'Поиск по записям кассы'
-            : 'Описание, номер заявки или автор',
-        activeFilters: section.isList ? filters.activeCount : null,
-        onOpenFilters: section.isList ? onOpenFilters : null,
-      ),
       if (section.isList && filters.activeCount > 0) ...[
         const SizedBox(height: 10),
         _ActiveFilters(filters: filters, onChanged: onFiltersChanged),
@@ -101,28 +126,21 @@ class ExpensesListBody extends StatelessWidget {
       if (section.hasStatusFilter) ...[
         const SizedBox(height: 10),
         PageBleed(
-          child: SizedBox(
-            height: 38,
-            child: ListView.separated(
-              padding: PageInsets.horizontal(context),
-              scrollDirection: Axis.horizontal,
-              itemCount: expenseStatusFilters.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (context, i) {
-                final (status, label) = expenseStatusFilters[i];
-                final count = ready?.counts[status] ?? 0;
-                return ChoiceChip(
-                  label: Text(
-                    count == 0 ? label : '$label ${count > 99 ? '99+' : count}',
-                  ),
+          child: AppChipStrip(
+            children: [
+              for (final (status, label) in expenseStatusFilters)
+                ChoiceChip(
+                  label: Text(switch (ready?.counts[status] ?? 0) {
+                    0 => label,
+                    > 99 => '$label 99+',
+                    final count => '$label $count',
+                  }),
                   selected: ready?.statusFilter == status,
-                  visualDensity: VisualDensity.compact,
                   onSelected: ready == null || refreshing
                       ? null
                       : (_) => onFilterChanged(status),
-                );
-              },
-            ),
+                ),
+            ],
           ),
         ),
       ],
@@ -252,6 +270,7 @@ class _SearchRow extends StatelessWidget {
     required this.hint,
     required this.activeFilters,
     required this.onOpenFilters,
+    required this.sections,
   });
 
   final TextEditingController? controller;
@@ -259,76 +278,35 @@ class _SearchRow extends StatelessWidget {
   final String hint;
   final int? activeFilters;
   final VoidCallback? onOpenFilters;
+  final Widget? sections;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final field = TextField(
-      controller: controller,
-      onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: hint,
-        isDense: true,
-        filled: true,
-        fillColor: scheme.surface,
-        prefixIcon: const AppIcon(Icons.search_rounded, size: 21),
-        suffixIcon: controller == null
-            ? null
-            : ValueListenableBuilder<TextEditingValue>(
-                valueListenable: controller!,
-                builder: (context, value, _) => value.text.isEmpty
-                    ? const SizedBox.shrink()
-                    : IconButton(
-                        tooltip: 'Очистить',
-                        icon: const AppIcon(Icons.close_rounded, size: 19),
-                        onPressed: () {
-                          controller!.clear();
-                          onChanged?.call('');
-                        },
-                      ),
-              ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
-        ),
-      ),
-    );
-    if (activeFilters == null) return field;
-    final count = activeFilters!;
+    final controller = this.controller;
     return Row(
       children: [
-        Expanded(child: field),
-        const SizedBox(width: 8),
-        Badge(
-          isLabelVisible: count > 0,
-          label: Text('$count'),
-          child: IconButton.outlined(
-            tooltip: 'Фильтры',
-            onPressed: onOpenFilters,
-            style: IconButton.styleFrom(
-              minimumSize: const Size(46, 46),
-              side: BorderSide(
-                color: count > 0 ? scheme.primary : scheme.outlineVariant,
-              ),
-              backgroundColor: count > 0
-                  ? scheme.primary.withValues(alpha: 0.08)
-                  : scheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: AppIcon(
-              Icons.tune_rounded,
-              color: count > 0 ? scheme.primary : scheme.onSurfaceVariant,
-            ),
-          ),
+        Expanded(
+          child: controller == null
+              ? const SizedBox(height: 44)
+              : AppSearchField(
+                  controller: controller,
+                  hint: hint,
+                  onChanged: (text) => onChanged?.call(text),
+                ),
         ),
+        if (sections case final sections?) ...[
+          const SizedBox(width: 8),
+          sections,
+        ],
+        if (activeFilters case final count?) ...[
+          const SizedBox(width: 8),
+          AppToolButton(
+            icon: Icons.tune_rounded,
+            tooltip: 'Фильтры',
+            badge: count,
+            onPressed: () => onOpenFilters?.call(),
+          ),
+        ],
       ],
     );
   }

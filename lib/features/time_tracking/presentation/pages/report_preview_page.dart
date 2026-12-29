@@ -544,15 +544,15 @@ class _ReportPreviewPageState extends State<ReportPreviewPage> {
             if (box.maxWidth >= 600)
               Row(
                 children: [
-                  Expanded(child: period),
-                  const SizedBox(width: 8),
                   Expanded(child: tools),
+                  const SizedBox(width: 8),
+                  Expanded(child: period),
                 ],
               )
             else ...[
-              period,
-              const SizedBox(height: 8),
               tools,
+              const SizedBox(height: 8),
+              period,
             ],
             if (chips.isNotEmpty) ...[
               const SizedBox(height: 8),

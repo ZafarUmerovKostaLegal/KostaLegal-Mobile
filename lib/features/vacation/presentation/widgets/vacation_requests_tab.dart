@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -142,7 +143,6 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
                   ButtonSegment(value: true, label: Text('Все заявки')),
                 ],
                 selected: {_everything},
-                showSelectedIcon: false,
                 onSelectionChanged: (value) => _setEverything(value.first),
               ),
             ),
@@ -187,30 +187,17 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverToBoxAdapter(
-            child: SizedBox(
-              height: 38,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: gutter),
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final f in _StatusFilter.values)
-                      if (f == _StatusFilter.all ||
-                          f == _filter ||
-                          counts[f]! > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: _FilterChip(
-                            label: f.label,
-                            count: counts[f]!,
-                            selected: f == _filter,
-                            onTap: () => setState(() => _filter = f),
-                          ),
-                        ),
-                  ],
-                ),
-              ),
+            child: AppChipStrip(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              children: [
+                for (final f in _StatusFilter.values)
+                  if (f == _StatusFilter.all || f == _filter || counts[f]! > 0)
+                    ChoiceChip(
+                      label: Text('${f.label} ${counts[f]}'),
+                      selected: f == _filter,
+                      onSelected: (_) => setState(() => _filter = f),
+                    ),
+              ],
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 10)),
@@ -331,64 +318,6 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final ink = selected ? scheme.onPrimary : scheme.onSurface;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected ? scheme.primary : scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(
-              child: Text.rich(
-                TextSpan(
-                  text: label,
-                  children: [
-                    TextSpan(
-                      text: '  $count',
-                      style: TextStyle(color: ink.withValues(alpha: 0.65)),
-                    ),
-                  ],
-                ),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: ink,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

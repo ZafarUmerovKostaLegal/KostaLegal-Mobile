@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../../core/widgets/app_controls.dart';
 import '../../../../../../core/widgets/adaptive_controls.dart';
 import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
@@ -31,10 +32,7 @@ class SettingsSectionPage extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: !wide,
         titleSpacing: wide ? 24 : 0,
-        title: Text(
-          section.title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: Text(section.title),
       ),
       body: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (context, s) {
@@ -102,7 +100,6 @@ class SettingsSectionPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: AppSegmentedControl<ThemeMode>(
-              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(
                   value: ThemeMode.system,
@@ -407,21 +404,19 @@ class _ProfileFormState extends State<_ProfileForm> {
     TextInputType? type,
   }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 2),
-      child: TextField(
-        controller: _fields[key],
-        keyboardType: type,
-        style: const TextStyle(fontSize: 16),
-        textCapitalization: type == null
-            ? TextCapitalization.words
-            : TextCapitalization.none,
-        decoration: InputDecoration(
-          icon: AppIcon(icon, size: 24),
-          labelText: label,
-          hintText: hint,
-          border: InputBorder.none,
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+      child: AppLabeledField(
+        label: label,
+        child: TextField(
+          controller: _fields[key],
+          keyboardType: type,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
+          textCapitalization: type == null
+              ? TextCapitalization.words
+              : TextCapitalization.none,
+          decoration: appInputDecoration(context, hint ?? '', icon: icon),
+          onChanged: (v) => context.read<SettingsCubit>().set(key, v),
         ),
-        onChanged: (v) => context.read<SettingsCubit>().set(key, v),
       ),
     );
   }

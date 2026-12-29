@@ -360,16 +360,16 @@ void main() {
     expect(find.text('#4'), findsOneWidget);
     expect(find.text('#5'), findsOneWidget);
 
-    await tester.ensureVisible(find.textContaining('Утверждено  1'));
+    await tester.ensureVisible(find.textContaining('Утверждено 1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Утверждено  1'));
+    await tester.tap(find.textContaining('Утверждено 1'));
     await tester.pumpAndSettle();
     expect(find.text('#4'), findsNothing);
     expect(find.text('#5'), findsOneWidget);
 
-    await tester.ensureVisible(find.textContaining('Все  2'));
+    await tester.ensureVisible(find.textContaining('Все 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Все  2'));
+    await tester.tap(find.textContaining('Все 2'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '#4');
     await tester.pumpAndSettle();

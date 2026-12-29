@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../chat_ui/models/models.dart';
 import 'chat_settings_storage.dart';
 
@@ -74,13 +75,14 @@ const Map<String, Object?> kSettingDefaults = {
 };
 
 const List<(String, Color)> kAccents = [
-  ('Тёмно-синий', Color(0xFF1F3A5F)),
+  ('Фирменный фиолетовый', AppTheme.brand),
   ('Фирменный красный', Color(0xFFC8242A)),
   ('Графит', Color(0xFF374151)),
   ('Изумруд', Color(0xFF1F5F4A)),
   ('Бордо', Color(0xFF6B2D3A)),
   ('Индиго', Color(0xFF3F3D8F)),
   ('Морская волна', Color(0xFF1D5B6B)),
+  ('Тёмно-синий', Color(0xFF1F3A5F)),
 ];
 
 @immutable

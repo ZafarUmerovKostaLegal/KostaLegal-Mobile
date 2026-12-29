@@ -6,14 +6,17 @@ import 'cupertino_theme.dart';
 import 'system_ui.dart';
 
 abstract final class AppTheme {
+  static const double controlRadius = 12;
+  static const Color brand = Color(0xFF4F46E5);
+
   static String? get fontFamily =>
       AppPlatform.isCupertino ? null : 'Montserrat';
 
   static const FlexSchemeColor _lightColors = FlexSchemeColor(
-    primary: Color(0xFF4F46E5),
+    primary: brand,
     primaryContainer: Color(0xFFE1E9F8),
     secondary: Color(0xFF38BDF8),
-    secondaryContainer: Color(0xFFD6EFFF),
+    secondaryContainer: Color(0xFFE8E7FB),
     tertiary: Color(0xFFE6282C),
     tertiaryContainer: Color(0xFFFDE8E8),
     appBarColor: Color(0xFFF0F2F5),
@@ -23,7 +26,7 @@ abstract final class AppTheme {
     primary: Color(0xFF818CF8),
     primaryContainer: Color(0xFF1E3A8A),
     secondary: Color(0xFF38BDF8),
-    secondaryContainer: Color(0xFF0C4A6E),
+    secondaryContainer: Color(0xFF312E63),
     tertiary: Color(0xFFF87171),
     tertiaryContainer: Color(0xFF7F1D1D),
     appBarColor: Color(0xFF1A1C1E),
@@ -206,8 +209,163 @@ abstract final class AppTheme {
     );
   }
 
-  static ThemeData _adapt(ThemeData theme) =>
-      AppPlatform.isCupertino ? CupertinoAppTheme.shape(theme) : theme;
+  static ThemeData accented(Brightness brightness, Color accent) {
+    final isDark = brightness == Brightness.dark;
+    if (accent == brand) return isDark ? dark : light;
+    final tone = isDark ? Color.lerp(accent, Colors.white, 0.5)! : accent;
+    final container = isDark
+        ? Color.lerp(accent, Colors.black, 0.35)!
+        : Color.lerp(accent, Colors.white, 0.86)!;
+    final colors = (isDark ? _darkColors : _lightColors).copyWith(
+      primary: tone,
+      primaryContainer: container,
+      secondaryContainer: container,
+    );
+    return isDark ? _dark(colors) : _light(colors);
+  }
+
+  static ThemeData adapt(ThemeData base) => _adapt(base);
+
+  static ThemeData _adapt(ThemeData base) {
+    final theme = _controls(base);
+    return AppPlatform.isCupertino ? CupertinoAppTheme.shape(theme) : theme;
+  }
+
+  static ThemeData _controls(ThemeData base) {
+    final scheme = base.colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(controlRadius),
+    );
+    final button = ButtonStyle(
+      shape: WidgetStatePropertyAll(shape),
+      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+      elevation: const WidgetStatePropertyAll(0),
+      textStyle: WidgetStatePropertyAll(
+        TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+    OutlineInputBorder field(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(controlRadius),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return base.copyWith(
+      chipTheme: _chips(scheme),
+      appBarTheme: base.appBarTheme.copyWith(
+        titleSpacing: 4,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 18,
+          height: 1.25,
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurface,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: button),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: button),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: button.copyWith(
+          side: WidgetStatePropertyAll(
+            BorderSide(color: scheme.outlineVariant),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(shape),
+          textStyle: button.textStyle,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: scheme.surface,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 13,
+        ),
+        border: field(scheme.outlineVariant),
+        enabledBorder: field(scheme.outlineVariant),
+        disabledBorder: field(scheme.outlineVariant.withValues(alpha: 0.6)),
+        focusedBorder: field(scheme.primary, 1.4),
+        errorBorder: field(scheme.error),
+        focusedErrorBorder: field(scheme.error, 1.4),
+        hintStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        elevation: 2,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          height: 1.35,
+          fontWeight: FontWeight.w500,
+          color: scheme.onInverseSurface,
+        ),
+        shape: shape,
+      ),
+      dialogTheme: base.dialogTheme.copyWith(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      popupMenuTheme: base.popupMenuTheme.copyWith(
+        color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+      listTileTheme: base.listTileTheme.copyWith(shape: shape),
+    );
+  }
+
+  static ChipThemeData _chips(ColorScheme scheme) {
+    final tint = Color.alphaBlend(
+      scheme.primary.withValues(alpha: 0.12),
+      scheme.surface,
+    );
+    return ChipThemeData(
+      showCheckmark: false,
+      backgroundColor: scheme.surface,
+      selectedColor: tint,
+      secondarySelectedColor: tint,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 7),
+      shape: const StadiumBorder(),
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary.withValues(alpha: 0.5)
+              : scheme.outlineVariant,
+        ),
+      ),
+      labelStyle: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 13,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurface.withValues(alpha: 0.38)
+              : states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
 
   static TextTheme _textTheme(TextTheme base, ColorScheme colorScheme) {
     return base.copyWith(

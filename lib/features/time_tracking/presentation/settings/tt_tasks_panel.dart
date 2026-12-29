@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_catalog.dart';
 import '../../domain/repositories/tt_settings_repository.dart';
 import '../../time_tracking_composition.dart';
+import '../tt_report_ui.dart';
+import '../widgets/tt_client_form.dart';
 import 'settings_widgets.dart';
 
 class TtTasksPanel extends StatefulWidget {
@@ -55,7 +58,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
       if (!mounted) return;
       setState(() {
         _loadingClients = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
   }
@@ -67,6 +70,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
       _projects = const [];
       _tasks = const [];
       _loadingProjects = true;
+      _error = null;
     });
     try {
       final projects = await _repo.listProjects(client.id);
@@ -79,7 +83,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
       if (!mounted) return;
       setState(() {
         _loadingProjects = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
   }
@@ -90,6 +94,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
     setState(() {
       _project = project;
       _loadingTasks = true;
+      _error = null;
       _tasks = const [];
     });
     try {
@@ -103,7 +108,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
       if (!mounted) return;
       setState(() {
         _loadingTasks = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
   }
@@ -112,7 +117,10 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
     final client = _client;
     final project = _project;
     if (client == null || project == null) return;
-    setState(() => _loadingTasks = true);
+    setState(() {
+      _loadingTasks = true;
+      _error = null;
+    });
     try {
       final tasks = await _repo.listTasks(client.id, project.id);
       if (!mounted) return;
@@ -124,9 +132,40 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
       if (!mounted) return;
       setState(() {
         _loadingTasks = false;
-        _error = '$e';
+        _error = userErrorText(e);
       });
     }
+  }
+
+  Future<void> _retry() async {
+    final client = _client;
+    if (client == null) return _loadClients();
+    if (_project == null) return _selectClient(client);
+    return _reloadTasks();
+  }
+
+  Future<void> _pickClient() async {
+    final picked = await showTtPicker<TtClient>(
+      context: context,
+      title: 'Клиент',
+      icon: Icons.business_outlined,
+      items: _clients,
+      labelOf: (client) => client.name,
+      selected: _client,
+    );
+    if (picked != null && mounted) await _selectClient(picked);
+  }
+
+  Future<void> _pickProject() async {
+    final picked = await showTtPicker<TtProject>(
+      context: context,
+      title: 'Проект',
+      icon: Icons.folder_outlined,
+      items: _projects,
+      labelOf: (project) => project.label,
+      selected: _project,
+    );
+    if (picked != null && mounted) await _selectProject(picked);
   }
 
   Future<void> _openTaskEditor({TtTask? existing}) async {
@@ -177,104 +216,65 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
         24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        Text(
-          'Задачи по проектам',
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Выберите клиента и проект, затем управляйте задачами.',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 12),
         if (!widget.canManage)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: TtSettingsCard(
-              child: Text(
-                'Только просмотр. Редактирование доступно администраторам и партнёрам.',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: AppHint(
+              'Только просмотр. Редактирование доступно администраторам и '
+              'партнёрам.',
             ),
           ),
-        TtSettingsCard(
-          child: Column(
-            children: [
-              _PickerButton(
-                label: 'Клиент',
-                value: _client?.name,
-                loading: _loadingClients,
-                onTap: _clients.isEmpty
-                    ? null
-                    : () async {
-                        final picked = await showTtPicker<TtClient>(
-                          context: context,
-                          title: 'Клиент',
-                          items: _clients,
-                          labelOf: (c) => c.name,
-                          selected: _client,
-                        );
-                        if (picked != null) await _selectClient(picked);
-                      },
-              ),
-              const SizedBox(height: 10),
-              _PickerButton(
-                label: 'Проект',
-                value: _project?.label,
-                loading: _loadingProjects,
-                onTap: _client == null || _projects.isEmpty
-                    ? null
-                    : () async {
-                        final picked = await showTtPicker<TtProject>(
-                          context: context,
-                          title: 'Проект',
-                          items: _projects,
-                          labelOf: (p) => p.label,
-                          selected: _project,
-                        );
-                        if (picked != null) await _selectProject(picked);
-                      },
-              ),
-              if (widget.canManage) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _project == null
-                        ? null
-                        : () => _openTaskEditor(),
-                    icon: const AppIcon(Icons.add_rounded),
-                    label: const Text('Новая задача'),
-                  ),
-                ),
-              ],
-            ],
-          ),
+        AppPickerField(
+          height: 44,
+          leading: Icons.business_outlined,
+          value: _client?.name,
+          placeholder: 'Выберите клиента',
+          busy: _loadingClients,
+          onTap: _clients.isEmpty ? null : _pickClient,
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (_project == null)
-          ttEmptyState('Выберите клиента и проект')
-        else if (_loadingTasks)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: AppSpinner()),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: AppPickerField(
+                height: 44,
+                leading: Icons.folder_outlined,
+                value: _project?.label,
+                placeholder:
+                    _client != null && !_loadingProjects && _projects.isEmpty
+                    ? 'Проектов нет'
+                    : 'Выберите проект',
+                busy: _loadingProjects,
+                onTap: _projects.isEmpty ? null : _pickProject,
+              ),
+            ),
+            if (widget.canManage) ...[
+              const SizedBox(width: 8),
+              AppToolButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Новая задача',
+                filled: true,
+                onPressed: _project == null ? null : () => _openTaskEditor(),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_error case final error?)
+          AppErrorBanner(error, onRetry: _retry)
+        else if (_project == null)
+          const AppEmptyState(
+            icon: Icons.task_alt_rounded,
+            title: 'Задачи проекта',
+            text: 'Появятся здесь после выбора клиента и проекта',
           )
+        else if (_loadingTasks)
+          const TtLoadingBlock()
         else if (_tasks.isEmpty)
-          ttEmptyState('Нет задач')
+          const AppEmptyState(
+            icon: Icons.task_alt_rounded,
+            title: 'Задач пока нет',
+          )
         else
           ..._tasks.map(
             (task) => Padding(
@@ -295,6 +295,7 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
                     : null,
                 trailing: widget.canManage
                     ? IconButton(
+                        tooltip: 'Изменить',
                         icon: const AppIcon(Icons.edit_outlined, size: 20),
                         onPressed: () => _openTaskEditor(existing: task),
                       )
@@ -303,51 +304,6 @@ class _TtTasksPanelState extends State<TtTasksPanel> {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _PickerButton extends StatelessWidget {
-  const _PickerButton({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.loading = false,
-  });
-
-  final String label;
-  final String? value;
-  final VoidCallback? onTap;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: loading ? null : onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          suffixIcon: loading
-              ? const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: AppSpinner(strokeWidth: 2),
-                  ),
-                )
-              : const AppIcon(Icons.expand_more_rounded),
-        ),
-        child: Text(
-          value ?? 'Не выбран',
-          style: TextStyle(
-            color: value == null ? scheme.onSurfaceVariant : scheme.onSurface,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -373,7 +329,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
   late final TextEditingController _name;
   late final TextEditingController _rate;
   late final TextEditingController _flat;
-  late final TextEditingController _currency;
+  late String _currency;
   late bool _billable;
   late bool _flatFee;
   bool _busy = false;
@@ -389,7 +345,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
     _flat = TextEditingController(
       text: e?.flatFeeAmount?.toString() ?? '230000',
     );
-    _currency = TextEditingController(text: e?.flatFeeCurrency ?? 'UZS');
+    _currency = e?.flatFeeCurrency ?? 'UZS';
     _billable = e?.billableByDefault ?? true;
     _flatFee = e?.isFlatFee ?? false;
   }
@@ -399,8 +355,12 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
     _name.dispose();
     _rate.dispose();
     _flat.dispose();
-    _currency.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickCurrency() async {
+    final picked = await pickCurrency(context, _currency);
+    if (picked != null && mounted) setState(() => _currency = picked);
   }
 
   Future<void> _save() async {
@@ -420,14 +380,14 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
               ? null
               : num.tryParse(_rate.text.trim()),
           flatFeeAmount: _flatFee ? num.tryParse(_flat.text.trim()) : null,
-          flatFeeCurrency: _flatFee ? _currency.text.trim() : null,
+          flatFeeCurrency: _flatFee ? _currency : null,
         ),
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ttSnack(context, '$e');
+        ttSnack(context, userErrorText(e));
       }
     }
   }
@@ -450,7 +410,7 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
-        ttSnack(context, '$e');
+        ttSnack(context, userErrorText(e));
       }
     }
   }
@@ -471,15 +431,11 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _name,
-            enabled: widget.canManage && !_busy,
-            decoration: const InputDecoration(
-              labelText: 'Название *',
-              border: OutlineInputBorder(),
-            ),
+          AppLabeledField(
+            label: 'Название',
+            required: true,
+            child: AppTextField(controller: _name, hint: 'Название'),
           ),
-          const SizedBox(height: 10),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Биллируемая по умолчанию'),
@@ -497,42 +453,36 @@ class _TaskEditorSheetState extends State<_TaskEditorSheet> {
                 : null,
           ),
           if (_flatFee) ...[
-            TextField(
-              controller: _flat,
-              enabled: widget.canManage && !_busy,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
-              decoration: const InputDecoration(
-                labelText: 'Сумма *',
-                border: OutlineInputBorder(),
+            AppLabeledField(
+              label: 'Сумма',
+              required: true,
+              child: AppTextField(
+                controller: _flat,
+                hint: '0',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+                formatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _currency,
-              enabled: widget.canManage && !_busy,
-              decoration: const InputDecoration(
-                labelText: 'Валюта',
-                border: OutlineInputBorder(),
+            AppLabeledField(
+              label: 'Валюта',
+              child: AppPickerField(
+                value: _currency,
+                placeholder: 'Валюта',
+                onTap: _pickCurrency,
               ),
             ),
           ] else
-            TextField(
-              controller: _rate,
-              enabled: widget.canManage && !_busy,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
-              decoration: const InputDecoration(
-                labelText: 'Ставка (опционально)',
-                border: OutlineInputBorder(),
+            AppLabeledField(
+              label: 'Ставка',
+              child: AppTextField(
+                controller: _rate,
+                hint: 'Необязательно',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+                formatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
               ),
             ),
         ],

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../domain/timesheet_dates.dart';
 import '../tt_palette.dart';
 import 'timesheet_layout_density.dart';
 
-const double _kButtonSize = 40;
+const double _kButtonSize = 44;
 
 class TimesheetToolbar extends StatefulWidget {
   const TimesheetToolbar({
@@ -71,10 +72,12 @@ class _TimesheetToolbarState extends State<TimesheetToolbar> {
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
                 child: _searching
-                    ? _SearchField(
+                    ? AppSearchField(
                         key: const ValueKey('search'),
                         controller: widget.searchController,
                         focusNode: _focus,
+                        hint: 'Поиск по записям',
+                        onChanged: (_) {},
                         onClose: _closeSearch,
                       )
                     : _DateNavigator(
@@ -253,64 +256,6 @@ class _ToolButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    super.key,
-    required this.controller,
-    required this.focusNode,
-    required this.onClose,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: color),
-    );
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      textInputAction: TextInputAction.search,
-      textAlignVertical: TextAlignVertical.center,
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: scheme.ttTextStrong,
-      ),
-      decoration: InputDecoration(
-        hintText: 'Поиск по записям…',
-        hintStyle: TextStyle(fontSize: 14, color: scheme.ttTextMuted),
-        prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
-        prefixIconConstraints: const BoxConstraints(
-          minWidth: _kButtonSize,
-          minHeight: _kButtonSize,
-        ),
-        suffixIcon: IconButton(
-          tooltip: 'Закрыть поиск',
-          padding: EdgeInsets.zero,
-          onPressed: onClose,
-          icon: const AppIcon(Icons.close_rounded, size: 18),
-        ),
-        suffixIconConstraints: const BoxConstraints.tightFor(
-          width: _kButtonSize,
-          height: _kButtonSize,
-        ),
-        isDense: true,
-        filled: true,
-        fillColor: scheme.surface,
-        contentPadding: EdgeInsets.zero,
-        enabledBorder: border(scheme.ttBorder),
-        focusedBorder: border(scheme.primary),
       ),
     );
   }

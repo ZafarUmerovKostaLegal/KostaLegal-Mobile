@@ -211,7 +211,6 @@ class _MatterSecurityPageState extends State<MatterSecurityPage> {
                   child: SizedBox(
                     width: double.infinity,
                     child: AppSegmentedControl<_Tab>(
-                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: _Tab.people, label: Text('Люди')),
                         ButtonSegment(

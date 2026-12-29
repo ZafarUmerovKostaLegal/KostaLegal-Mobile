@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/invoice_registry.dart';
@@ -13,8 +15,14 @@ typedef RegistryRowTap =
     void Function(String year, RegistryRow row, List<RegistryColumn> columns);
 
 class InvoiceRegistryPage extends StatefulWidget {
-  const InvoiceRegistryPage({super.key, this.onRowTap, this.onAddRow});
+  const InvoiceRegistryPage({
+    super.key,
+    this.sections,
+    this.onRowTap,
+    this.onAddRow,
+  });
 
+  final Widget? sections;
   final RegistryRowTap? onRowTap;
   final VoidCallback? onAddRow;
 
@@ -62,6 +70,7 @@ class _InvoiceRegistryPageState extends State<InvoiceRegistryPage> {
                   child: _Toolbar(
                     state: state,
                     search: _search,
+                    sections: widget.sections,
                     onAddRow: state.year == registryManualYear
                         ? widget.onAddRow
                         : null,
@@ -144,11 +153,13 @@ class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.state,
     required this.search,
+    required this.sections,
     required this.onAddRow,
   });
 
   final InvoiceRegistryState state;
   final TextEditingController search;
+  final Widget? sections;
   final VoidCallback? onAddRow;
 
   @override
@@ -194,121 +205,102 @@ class _Toolbar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withPageGutter([
-        SearchBar(
-          controller: search,
-          hintText: 'Поиск по реестру',
-          elevation: const WidgetStatePropertyAll(0),
-          leading: const AppIcon(Icons.search_rounded),
-          trailing: [
-            if (search.text.isNotEmpty)
-              IconButton(
-                tooltip: 'Очистить',
-                icon: const AppIcon(Icons.close_rounded),
-                onPressed: () {
-                  search.clear();
-                  cubit.search('');
-                },
+        Row(
+          children: [
+            Expanded(
+              child: AppSearchField(
+                controller: search,
+                hint: 'Поиск по реестру',
+                onChanged: cubit.search,
               ),
+            ),
+            if (sections case final sections?) ...[
+              const SizedBox(width: 8),
+              sections,
+            ],
           ],
-          onChanged: cubit.search,
         ),
         const SizedBox(height: 12),
         PageBleed(
-          child: SizedBox(
-            height: 40,
-            child: ListView(
-              key: const Key('registry-years'),
-              padding: PageInsets.horizontal(context),
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final id in state.yearIds)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(registryYearLabel(id)),
-                      selected: id == state.year,
-                      onSelected: (_) => cubit.selectYear(id),
-                    ),
-                  ),
-              ],
-            ),
+          child: AppChipStrip(
+            key: const Key('registry-years'),
+            children: [
+              for (final id in state.yearIds)
+                ChoiceChip(
+                  label: Text(registryYearLabel(id)),
+                  selected: id == state.year,
+                  onSelected: (_) => cubit.selectYear(id),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
         PageBleed(
-          child: SizedBox(
-            height: 40,
-            child: ListView(
-              key: const Key('registry-filters'),
-              padding: PageInsets.horizontal(context),
-              scrollDirection: Axis.horizontal,
-              children: [
-                if (f.activeCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      avatar: const AppIcon(Icons.filter_alt_off_outlined),
-                      label: const Text('Сбросить'),
-                      onPressed: cubit.clearFilters,
-                    ),
-                  ),
-                if (rows.any((r) => (r['partner'] ?? '').isNotEmpty))
-                  _DropChip(
-                    label: chipLabel('Партнёр', f.partners),
-                    selected: f.partners.isNotEmpty,
-                    onTap: () => pickSet(
-                      'Партнёр',
-                      Icons.person_outline_rounded,
-                      registryPartnerOptions(rows),
-                      f.partners,
-                      (v) => f.copyWith(partners: v),
-                    ),
-                  ),
+          child: AppChipStrip(
+            key: const Key('registry-filters'),
+            children: [
+              if (f.activeCount > 0)
+                ActionChip(
+                  avatar: const AppIcon(Icons.filter_alt_off_outlined),
+                  label: const Text('Сбросить'),
+                  onPressed: cubit.clearFilters,
+                ),
+              if (rows.any((r) => (r['partner'] ?? '').isNotEmpty))
                 _DropChip(
-                  label: chipLabel('Клиент', f.clients),
-                  selected: f.clients.isNotEmpty,
+                  label: chipLabel('Партнёр', f.partners),
+                  selected: f.partners.isNotEmpty,
                   onTap: () => pickSet(
-                    'Клиент',
-                    Icons.business_outlined,
-                    registryClientOptions(rows),
-                    f.clients,
-                    (v) => f.copyWith(clients: v),
+                    'Партнёр',
+                    Icons.person_outline_rounded,
+                    registryPartnerOptions(rows),
+                    f.partners,
+                    (v) => f.copyWith(partners: v),
                   ),
                 ),
-                if (hasAmounts)
-                  _DropChip(
-                    label: chipLabel('Валюта', f.currencies),
-                    selected: f.currencies.isNotEmpty,
-                    onTap: () => pickSet(
-                      'Валюта',
-                      Icons.currency_exchange_rounded,
-                      registryCurrencyOptions(rows),
-                      f.currencies,
-                      (v) => f.copyWith(currencies: v),
-                    ),
-                  ),
-                if (hasAmounts)
-                  _DropChip(
-                    label: chipLabel('Статус', f.statuses),
-                    selected: f.statuses.isNotEmpty,
-                    onTap: () => pickSet(
-                      'Статус',
-                      Icons.flag_outlined,
-                      registryStatusOptions(state.year, rows),
-                      f.statuses,
-                      (v) => f.copyWith(statuses: v),
-                    ),
-                  ),
+              _DropChip(
+                label: chipLabel('Клиент', f.clients),
+                selected: f.clients.isNotEmpty,
+                onTap: () => pickSet(
+                  'Клиент',
+                  Icons.business_outlined,
+                  registryClientOptions(rows),
+                  f.clients,
+                  (v) => f.copyWith(clients: v),
+                ),
+              ),
+              if (hasAmounts)
                 _DropChip(
-                  label: 'Период и номер',
-                  selected: periodActive,
-                  onTap: () async {
-                    final next = await showRegistryPeriodSheet(context, f);
-                    if (next != null) cubit.setFilter(next);
-                  },
+                  label: chipLabel('Валюта', f.currencies),
+                  selected: f.currencies.isNotEmpty,
+                  onTap: () => pickSet(
+                    'Валюта',
+                    Icons.currency_exchange_rounded,
+                    registryCurrencyOptions(rows),
+                    f.currencies,
+                    (v) => f.copyWith(currencies: v),
+                  ),
                 ),
-              ],
-            ),
+              if (hasAmounts)
+                _DropChip(
+                  label: chipLabel('Статус', f.statuses),
+                  selected: f.statuses.isNotEmpty,
+                  onTap: () => pickSet(
+                    'Статус',
+                    Icons.flag_outlined,
+                    registryStatusOptions(state.year, rows),
+                    f.statuses,
+                    (v) => f.copyWith(statuses: v),
+                  ),
+                ),
+              _DropChip(
+                label: 'Период и номер',
+                selected: periodActive,
+                onTap: () async {
+                  final next = await showRegistryPeriodSheet(context, f);
+                  if (next != null) cubit.setFilter(next);
+                },
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -358,24 +350,20 @@ class _DropChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: FilterChip(
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(label, overflow: TextOverflow.ellipsis),
-            ),
-            const SizedBox(width: 2),
-            const AppIcon(Icons.arrow_drop_down_rounded, size: 20),
-          ],
-        ),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
+    return FilterChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(label, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 2),
+          const AppIcon(Icons.arrow_drop_down_rounded, size: 16),
+        ],
       ),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }

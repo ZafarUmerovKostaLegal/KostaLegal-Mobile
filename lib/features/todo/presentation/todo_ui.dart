@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/widgets/app_controls.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../domain/todo_logic.dart';
@@ -25,11 +26,7 @@ extension TodoContext on BuildContext {
   ColorScheme get todoScheme => Theme.of(this).colorScheme;
   TodoCubit get todo => read<TodoCubit>();
 
-  void todoMessage(String text) => ScaffoldMessenger.of(this)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
-    );
+  void todoMessage(String text) => showAppMessage(text);
 }
 
 Future<T?> showTodoSheet<T>(
@@ -73,33 +70,12 @@ InputDecoration todoField(
   String hint, {
   IconData? icon,
   Widget? suffix,
-}) {
-  final scheme = context.todoScheme;
-  OutlineInputBorder border(Color color, [double width = 1]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: color, width: width),
-      );
-  return InputDecoration(
-    hintText: hint,
-    isDense: true,
-    filled: true,
-    fillColor: scheme.surface,
-    counterText: '',
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    prefixIcon: icon == null ? null : AppIcon(icon, size: 19),
-    prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-    suffixIcon: suffix,
-    border: border(scheme.outlineVariant),
-    enabledBorder: border(scheme.outlineVariant),
-    focusedBorder: border(scheme.primary, 1.4),
-    hintStyle: TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-      color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
-    ),
-  );
-}
+}) => appInputDecoration(
+  context,
+  hint,
+  icon: icon,
+  suffix: suffix,
+).copyWith(counterText: '');
 
 class TodoSectionTitle extends StatelessWidget {
   const TodoSectionTitle(this.text, {super.key, this.icon, this.trailing});
@@ -342,13 +318,9 @@ class _TodoPeoplePickerState extends State<TodoPeoplePicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        AppSearchField(
+          hint: widget.hint,
           onChanged: (v) => setState(() => _query = v),
-          decoration: todoField(
-            context,
-            widget.hint,
-            icon: Icons.search_rounded,
-          ),
         ),
         const SizedBox(height: 8),
         Container(

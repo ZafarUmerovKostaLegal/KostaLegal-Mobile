@@ -361,7 +361,7 @@ class _SummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -450,7 +450,7 @@ class _SummaryCard extends StatelessWidget {
                 height: 38,
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: dark ? 0.18 : 0.10),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: AppIcon(
                   expensePaymentIcon(expense.paymentMethod),
@@ -513,7 +513,7 @@ class _CommentCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(

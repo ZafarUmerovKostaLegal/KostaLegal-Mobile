@@ -295,6 +295,9 @@ void main() {
     await tap(tester, find.byTooltip('Вернуть в график'));
     expect(schedule.calls, contains('hidden:2:false'));
     expect(find.text('Скрытые для всех · 1'), findsNothing);
+    await tap(tester, find.byTooltip('Год графика'));
+    await tap(tester, find.text('2028'));
+    expect(schedule.calls, contains('sync:2028'));
   }, variant: _both);
 
   testWidgets('карточка: подписанное заявление', (tester) async {

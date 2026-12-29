@@ -10,19 +10,19 @@ import '../../../../core/widgets/app_sheet.dart';
 import '../../time_tracking_composition.dart';
 import '../bloc/tt_invoice_list_cubit.dart';
 import '../bloc/tt_invoice_stats_cubit.dart';
-import '../tt_report_ui.dart';
 import '../widgets/tt_invoice_list_view.dart';
 import '../widgets/tt_invoice_registry_view.dart';
 import '../widgets/tt_invoice_stats_view.dart';
 
 enum TtInvoiceSection {
-  drafts('Черновики'),
-  registry('Реестр'),
-  statistics('Статистика');
+  drafts('Черновики', Icons.edit_note_rounded),
+  registry('Реестр', Icons.table_rows_outlined),
+  statistics('Статистика', Icons.insights_outlined);
 
-  const TtInvoiceSection(this.label);
+  const TtInvoiceSection(this.label, this.icon);
 
   final String label;
+  final IconData icon;
 }
 
 class TtInvoicesPanel extends StatefulWidget {
@@ -62,6 +62,25 @@ class _TtInvoicesPanelState extends State<TtInvoicesPanel> {
     if (section == _section) return;
     if (section == TtInvoiceSection.statistics) unawaited(_stats.load());
     setState(() => _section = section);
+  }
+
+  Future<void> _pickSection() async {
+    final next = await showAppActionSheet<TtInvoiceSection>(
+      context: context,
+      icon: Icons.receipt_long_outlined,
+      caption: 'Счета',
+      title: 'Раздел',
+      actions: [
+        for (final section in TtInvoiceSection.values)
+          AppSheetActionItem(
+            value: section,
+            icon: section.icon,
+            label: section.label,
+            selected: section == _section,
+          ),
+      ],
+    );
+    if (next != null && mounted) _select(next);
   }
 
   Future<void> _open(String id) async {
@@ -106,41 +125,30 @@ class _TtInvoicesPanelState extends State<TtInvoicesPanel> {
         bloc: _list,
         listenWhen: (a, b) => a.messageId != b.messageId,
         listener: (context, state) => context.showAppMessage(state.message!),
-        child: Column(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: TtChipStrip(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                children: [
-                  for (final section in TtInvoiceSection.values)
-                    TtPill(
-                      label: section.label,
-                      selected: section == _section,
-                      onTap: () => _select(section),
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: switch (_section) {
-                TtInvoiceSection.drafts => TtInvoiceListView(
-                  cubit: _list,
-                  onOpen: (invoice) => _open(invoice.id),
-                  onCreate: _create,
-                  onOpenReports: widget.onOpenReports,
-                ),
-                TtInvoiceSection.registry => TtInvoiceRegistryView(
-                  invoices: _deps.invoices,
-                  registry: _deps.registry,
-                  onOpenInvoice: _open,
-                ),
-                TtInvoiceSection.statistics => TtInvoiceStatsView(
-                  cubit: _stats,
-                ),
-              },
-            ),
-          ],
-        ),
+        child: switch (_section) {
+          TtInvoiceSection.drafts => TtInvoiceListView(
+            cubit: _list,
+            sections: _sections(),
+            onOpen: (invoice) => _open(invoice.id),
+            onCreate: _create,
+            onOpenReports: widget.onOpenReports,
+          ),
+          TtInvoiceSection.registry => TtInvoiceRegistryView(
+            invoices: _deps.invoices,
+            registry: _deps.registry,
+            sections: _sections(),
+            onOpenInvoice: _open,
+          ),
+          TtInvoiceSection.statistics => TtInvoiceStatsView(
+            cubit: _stats,
+            sections: _sections(),
+          ),
+        },
       );
+
+  Widget _sections() => AppDropButton(
+    label: _section.label,
+    tooltip: 'Раздел счетов',
+    onTap: _pickSection,
+  );
 }

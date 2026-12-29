@@ -9,9 +9,14 @@ import '../bloc/tt_invoice_stats_cubit.dart';
 import '../tt_report_ui.dart';
 
 class TtInvoiceStatsView extends StatelessWidget {
-  const TtInvoiceStatsView({super.key, required this.cubit});
+  const TtInvoiceStatsView({
+    super.key,
+    required this.cubit,
+    required this.sections,
+  });
 
   final TtInvoiceStatsCubit cubit;
+  final Widget sections;
 
   @override
   Widget build(BuildContext context) =>
@@ -21,22 +26,32 @@ class TtInvoiceStatsView extends StatelessWidget {
           onRefresh: cubit.load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               ttReportGutter,
               4,
               ttReportGutter,
-              24,
+              24 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              AppSegmentedControl<TtStatsSource>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final source in TtStatsSource.values)
-                    ButtonSegment(value: source, label: Text(source.label)),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppSegmentedControl<TtStatsSource>(
+                      segments: [
+                        for (final source in TtStatsSource.values)
+                          ButtonSegment(
+                            value: source,
+                            label: Text(source.label),
+                          ),
+                      ],
+                      selected: {state.source},
+                      onSelectionChanged: (picked) =>
+                          cubit.load(source: picked.single),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  sections,
                 ],
-                selected: {state.source},
-                onSelectionChanged: (picked) =>
-                    cubit.load(source: picked.single),
               ),
               const SizedBox(height: 10),
               AppHint('${state.source.hint}. Валюты не пересчитываются.'),

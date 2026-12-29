@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -232,24 +233,15 @@ class _CorrespondencePageState extends State<CorrespondencePage> {
         ),
       ),
       const SizedBox(height: 10),
-      SizedBox(
-        height: 40,
-        child: ListView(
-          padding: PageInsets.horizontal(context),
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final tab in corrTabs(_cubit.user))
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(tab.label),
-                  selected: tab == state.tab,
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (_) => _cubit.selectTab(tab),
-                ),
-              ),
-          ],
-        ),
+      AppChipStrip(
+        children: [
+          for (final tab in corrTabs(_cubit.user))
+            ChoiceChip(
+              label: Text(tab.label),
+              selected: tab == state.tab,
+              onSelected: (_) => _cubit.selectTab(tab),
+            ),
+        ],
       ),
       SizedBox(
         height: 10,

@@ -579,7 +579,6 @@ class _HubTaskSheetState extends State<HubTaskSheet> {
             ],
             const SizedBox(height: 14),
             AppSegmentedControl<_Tab>(
-              showSelectedIcon: false,
               segments: [
                 for (final tab in _Tab.values)
                   ButtonSegment(

@@ -126,6 +126,11 @@ void main() {
     }
   }
 
+  Future<void> openSection(WidgetTester tester, String name) async {
+    await tap(tester, find.byTooltip('Раздел счетов'));
+    await tap(tester, find.text(name));
+  }
+
   String detail([String id = 'i1']) => AppRoutes.timeTrackingInvoicePath(id);
 
   group('drafts', () {
@@ -163,19 +168,43 @@ void main() {
       expect(invoices.listed, hasLength(2));
     });
 
+    testWidgets('all filters are visible, picked and cleared in place', (
+      tester,
+    ) async {
+      await pump(tester, size: const Size(360, 1500));
+      for (final label in ['Все клиенты', 'Все проекты', 'Дата счёта']) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      expect(find.byTooltip('Очистить'), findsNothing);
+      await tap(tester, find.text('Все проекты'));
+      await tap(tester, find.text('Сделка Альфа').last);
+      expect(find.text('Все проекты'), findsNothing);
+      await tap(tester, find.byTooltip('Очистить').last);
+      expect(find.text('Все проекты'), findsOneWidget);
+    });
+
+    testWidgets('new invoice button stays above the bottom bar', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(bottom: 96);
+      await pump(tester, size: const Size(400, 800));
+      final button = tester.getRect(find.byTooltip('Новый счёт'));
+      expect(button.bottom, lessThanOrEqualTo(800 - 96));
+    });
+
     testWidgets('fits a narrow phone with large text', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pump(tester, size: const Size(320, 640));
       expect(tester.takeException(), isNull);
-      await tap(tester, find.text('Статистика'));
+      await openSection(tester, 'Статистика');
       expect(tester.takeException(), isNull);
     });
   });
 
   testWidgets('statistics show both sources', (tester) async {
     await pump(tester);
-    await tap(tester, find.text('Статистика'));
+    await openSection(tester, 'Статистика');
     expect(find.textContaining('48'), findsWidgets);
     expect(find.text('AAA'), findsOneWidget);
     await tap(tester, find.text('Система'));
@@ -185,7 +214,7 @@ void main() {
   group('registry', () {
     Future<void> openSystem(WidgetTester tester) async {
       await pump(tester);
-      await tap(tester, find.text('Реестр'));
+      await openSection(tester, 'Реестр');
       if (find.text('INV-1').evaluate().isEmpty &&
           find.textContaining('INV-1').evaluate().isEmpty) {
         await tap(tester, find.text('2026 (система)'));
@@ -238,7 +267,7 @@ void main() {
 
     testWidgets('new manual row needs a client', (tester) async {
       await pump(tester);
-      await tap(tester, find.text('Реестр'));
+      await openSection(tester, 'Реестр');
       if (find.text('Добавить строку').evaluate().isEmpty) {
         await tap(tester, find.text('2026'));
       }
@@ -346,7 +375,7 @@ void main() {
 
     testWidgets('created draft opens and the list is updated', (tester) async {
       await pump(tester);
-      await tap(tester, find.text('Новый счёт'));
+      await tap(tester, find.byTooltip('Новый счёт'));
       await tap(tester, find.text('По одному проекту'));
       await choose(tester, 'Сделка Альфа');
       expect(find.textContaining('Время · 2 из 2'), findsOneWidget);

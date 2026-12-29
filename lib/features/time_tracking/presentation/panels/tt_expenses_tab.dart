@@ -251,12 +251,6 @@ class _TtExpensesTabState extends State<TtExpensesTab> {
               tooltip: canAdd
                   ? 'Добавить расход'
                   : 'Сначала выберите проект с доступом',
-              elevation: 2,
-              highlightElevation: 4,
-              backgroundColor: canAdd
-                  ? scheme.primary
-                  : scheme.primary.withValues(alpha: 0.4),
-              foregroundColor: scheme.onPrimary,
               child: const AppIcon(Icons.add_rounded),
             ),
           ),

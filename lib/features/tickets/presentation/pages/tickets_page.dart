@@ -150,16 +150,19 @@ class _TicketsPageState extends State<TicketsPage> with CreateOnOpen {
         return Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: ready.canCreate
-              ? AppFab.extended(
+              ? AppFab(
                   onPressed: ready.creating ? null : () => _openCreate(ready),
-                  icon: ready.creating
-                      ? const SizedBox(
+                  tooltip: 'Новый тикет',
+                  child: ready.creating
+                      ? SizedBox(
                           width: 18,
                           height: 18,
-                          child: AppSpinner(strokeWidth: 2),
+                          child: AppSpinner(
+                            strokeWidth: 2,
+                            color: scheme.onPrimary,
+                          ),
                         )
                       : const AppIcon(Icons.add_rounded),
-                  label: const Text('Новый тикет'),
                 )
               : null,
           body: RefreshIndicator.adaptive(

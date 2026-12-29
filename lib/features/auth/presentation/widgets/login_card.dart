@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/i18n/app_strings.dart';
 import '../../../../core/platform/app_platform.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/liquid_glass.dart';
 import 'kosta_logo.dart';
 import 'microsoft_login_button.dart';
@@ -95,7 +99,7 @@ class _LoginCardContent extends StatelessWidget {
     return _CardSurface(
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.7 : 1),
         ),
@@ -119,7 +123,7 @@ class _LoginCardContent extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontSize: 18,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
                 height: 1.25,
                 color: colorScheme.onSurface,
@@ -143,7 +147,7 @@ class _LoginCardContent extends StatelessWidget {
               height: 1,
               color: colorScheme.outlineVariant.withValues(alpha: 0.7),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 6),
             const _SupportFooter(),
           ],
         ),
@@ -167,6 +171,16 @@ class _CardSurface extends StatelessWidget {
 class _SupportFooter extends StatelessWidget {
   const _SupportFooter();
 
+  Future<void> _write(BuildContext context) async {
+    try {
+      final uri = Uri(scheme: 'mailto', path: AppStrings.supportEmail);
+      if (await launchUrl(uri)) return;
+    } on PlatformException {
+    } on MissingPluginException {}
+    if (!context.mounted) return;
+    context.showAppMessage('Напишите на ${AppStrings.supportEmail}');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -185,20 +199,17 @@ class _SupportFooter extends StatelessWidget {
             height: 1.35,
           ),
         ),
-        MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () {},
-            child: Text(
-              'Обратитесь в IT-службу',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 12,
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-              ),
+        TextButton(
+          onPressed: () => _write(context),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            textStyle: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
+          child: const Text('Обратитесь в IT-службу'),
         ),
       ],
     );

@@ -531,7 +531,6 @@ class _ChatPageState extends State<ChatPage> {
                             child: AppFab.small(
                               heroTag: null,
                               tooltip: 'К последним сообщениям',
-                              elevation: 2,
                               onPressed: _jumpDown,
                               child: const AppIcon(
                                 Icons.keyboard_arrow_down_rounded,

@@ -33,6 +33,7 @@ class TtReportConfirmationsView extends StatefulWidget {
     super.key,
     required this.cubit,
     required this.people,
+    required this.sections,
     required this.onPreview,
     this.onInvoice,
     this.save = saveTtReportFile,
@@ -40,6 +41,7 @@ class TtReportConfirmationsView extends StatefulWidget {
 
   final TtConfirmationsCubit cubit;
   final TtPeople people;
+  final Widget sections;
   final ValueChanged<TtReportPreviewArgs> onPreview;
   final ValueChanged<TtPartnerConfirmation>? onInvoice;
   final TtReportFileSaver save;
@@ -252,7 +254,32 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
   Widget build(BuildContext context) => StreamBuilder<TtConfirmationsState>(
     stream: _cubit.stream,
     initialData: _cubit.state,
-    builder: (context, _) => _content(_cubit.state),
+    builder: (context, _) => Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            ttReportGutter,
+            4,
+            ttReportGutter,
+            8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: AppSearchField(
+                  controller: _search,
+                  hint: 'Проект, клиент, период',
+                  onChanged: _cubit.search,
+                ),
+              ),
+              const SizedBox(width: 8),
+              widget.sections,
+            ],
+          ),
+        ),
+        Expanded(child: _content(_cubit.state)),
+      ],
+    ),
   );
 
   Widget _content(TtConfirmationsState state) {
@@ -388,12 +415,6 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSearchField(
-          controller: _search,
-          hint: 'Проект, клиент, период',
-          onChanged: cubit.search,
-        ),
-        const SizedBox(height: 8),
         if (cubit is TtPendingReportsCubit)
           _PendingFilters(cubit: cubit, state: state)
         else if (cubit is TtConfirmedReportsCubit)

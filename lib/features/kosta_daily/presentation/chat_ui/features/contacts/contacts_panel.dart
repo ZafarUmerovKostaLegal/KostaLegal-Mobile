@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../../../core/widgets/app_icon.dart';
+import '../../../../../../core/widgets/app_controls.dart';
 import '../../core/router/app_router.dart';
 import '../../state/chats_cubit.dart';
 import '../../widgets/adaptive_panel.dart';
@@ -43,33 +43,16 @@ class _ContactsPanelState extends State<ContactsPanel> {
       appBar: AppBar(
         leading: const CloseButton(),
         titleSpacing: 0,
-        title: const Text(
-          'Контакты',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: const Text('Контакты'),
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: SizedBox(
-              height: 42,
-              child: TextField(
-                autofocus: true,
-                onChanged: (v) => setState(() => _query = v.trim()),
-                style: const TextStyle(fontSize: 15.5),
-                decoration: InputDecoration(
-                  hintText: 'Поиск',
-                  filled: true,
-                  fillColor: scheme.surfaceContainerHighest,
-                  contentPadding: EdgeInsets.zero,
-                  prefixIcon: const AppIcon(Icons.search, size: 21),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(21),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
+            child: AppSearchField(
+              autofocus: true,
+              hint: 'Поиск',
+              onChanged: (v) => setState(() => _query = v.trim()),
             ),
           ),
           const Divider(height: 1),

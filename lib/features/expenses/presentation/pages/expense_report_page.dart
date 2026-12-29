@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
@@ -112,7 +113,6 @@ class _ExpenseReportPageState extends State<ExpenseReportPage> {
 
   List<Widget> _controls(BuildContext context, ExpenseReportState state) => [
     AppSegmentedControl<ExpenseReportScope>(
-      showSelectedIcon: false,
       segments: [
         for (final scope in ExpenseReportScope.values)
           ButtonSegment(value: scope, label: Text(scope.label)),
@@ -122,23 +122,15 @@ class _ExpenseReportPageState extends State<ExpenseReportPage> {
     ),
     const SizedBox(height: 10),
     PageBleed(
-      child: SizedBox(
-        height: 40,
-        child: ListView(
-          padding: PageInsets.horizontal(context),
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final period in ExpenseReportPeriod.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(period.label),
-                  selected: state.period == period,
-                  onSelected: (_) => _cubit.setPeriod(period),
-                ),
-              ),
-          ],
-        ),
+      child: AppChipStrip(
+        children: [
+          for (final period in ExpenseReportPeriod.values)
+            ChoiceChip(
+              label: Text(period.label),
+              selected: state.period == period,
+              onSelected: (_) => _cubit.setPeriod(period),
+            ),
+        ],
       ),
     ),
     const SizedBox(height: 8),

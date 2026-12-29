@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/theme/system_ui.dart';
@@ -362,9 +363,17 @@ class _TodoViewState extends State<_TodoView> {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: scheme.outlineVariant),
       ),
-      child: SizedBox(height: 40, child: child),
+      child: SizedBox(height: 42, child: child),
     );
-    if (_searching) return panel(_searchField(scheme));
+    if (_searching) {
+      return AppSearchField(
+        controller: _search,
+        autofocus: true,
+        hint: 'Поиск задач',
+        onChanged: _cubit.setSearch,
+        onClose: _closeSearch,
+      );
+    }
     final actions = panel(_actions(state, scheme));
     if (widget.onBack == null) return actions;
     return Row(
@@ -381,30 +390,6 @@ class _TodoViewState extends State<_TodoView> {
       ],
     );
   }
-
-  Widget _searchField(ColorScheme scheme) => TextField(
-    controller: _search,
-    autofocus: true,
-    onChanged: _cubit.setSearch,
-    textInputAction: TextInputAction.search,
-    textAlignVertical: TextAlignVertical.center,
-    style: TextStyle(fontSize: 14, color: scheme.onSurface),
-    decoration: InputDecoration(
-      hintText: 'Поиск задач...',
-      isDense: true,
-      filled: false,
-      border: InputBorder.none,
-      enabledBorder: InputBorder.none,
-      focusedBorder: InputBorder.none,
-      contentPadding: EdgeInsets.zero,
-      prefixIcon: const AppIcon(Icons.search_rounded, size: 20),
-      suffixIcon: IconButton(
-        tooltip: 'Закрыть поиск',
-        onPressed: _closeSearch,
-        icon: const AppIcon(Icons.close_rounded, size: 20),
-      ),
-    ),
-  );
 
   Widget _actions(TodoState state, ColorScheme scheme) {
     final board = state.board;
@@ -629,7 +614,7 @@ class _Skeleton extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: scheme.outlineVariant),
           ),
           child: Column(

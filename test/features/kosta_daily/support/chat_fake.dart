@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/kosta_daily/domain/entities/chat_entities.dart';
 import 'package:kosta_legal/features/kosta_daily/domain/repositories/chat_repository.dart';
 
@@ -40,7 +41,7 @@ class ChatFake implements ChatRepository {
 
   @override
   Future<List<ChatRoom>> getRooms() async {
-    if (failRooms) throw StateError('rooms failed');
+    if (failRooms) throw ServerException('rooms failed');
     return const [
       ChatRoom(
         id: 1,
@@ -87,7 +88,7 @@ class ChatFake implements ChatRepository {
     int? replyToMessageId,
   }) async {
     posts.add((roomId, body, replyToMessageId));
-    if (failSend) throw StateError('send failed');
+    if (failSend) throw ServerException('send failed');
     return chatMessage(14, roomId: roomId, author: 7);
   }
 
@@ -100,7 +101,7 @@ class ChatFake implements ChatRepository {
     int? replyToMessageId,
   }) async {
     uploads.add((roomId, filePath, fileName, body, replyToMessageId));
-    if (failSend) throw StateError('send failed');
+    if (failSend) throw ServerException('send failed');
     return chatMessage(14, roomId: roomId, author: 7);
   }
 
@@ -214,7 +215,7 @@ class ChatFake implements ChatRepository {
 
   Future<ChatMessage> _call(String name) async {
     calls.add(name);
-    return board ?? (throw StateError('$name failed'));
+    return board ?? (throw ServerException('$name failed'));
   }
 
   @override

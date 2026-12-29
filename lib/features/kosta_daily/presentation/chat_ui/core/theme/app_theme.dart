@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../../core/theme/cupertino_theme.dart';
 import '../../../../../../core/platform/app_platform.dart';
+import '../../../../../../core/theme/app_theme.dart' as core;
 import '../adaptive.dart';
 
 @immutable
@@ -64,52 +64,35 @@ class ChatColors extends ThemeExtension<ChatColors> {
 }
 
 abstract final class AppTheme {
-  static const Color navy = Color(0xFF1F3A5F);
+  static const Color brand = core.AppTheme.brand;
 
-  static double get radius => AppPlatform.isCupertino ? 20 : 10;
+  static double get radius =>
+      AppPlatform.isCupertino ? 20 : core.AppTheme.controlRadius;
 
-  static ThemeData light([Color accent = navy]) =>
+  static ThemeData light([Color accent = brand]) =>
       _build(Brightness.light, accent);
-  static ThemeData dark([Color accent = navy]) =>
+  static ThemeData dark([Color accent = brand]) =>
       _build(Brightness.dark, accent);
 
   static ThemeData _build(Brightness brightness, Color accent) {
     final isDark = brightness == Brightness.dark;
-    const darkSurface = Color(0xFF17212B);
-    const darkBackground = Color(0xFF0E1621);
-
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: brightness,
-        ).copyWith(
-          primary: isDark ? Color.lerp(accent, Colors.white, 0.5)! : accent,
-          onPrimary: isDark ? const Color(0xFF0D1B2C) : Colors.white,
-          surface: isDark ? darkSurface : Colors.white,
-          onSurface: isDark ? const Color(0xFFE9EDF2) : const Color(0xFF141A22),
-          onSurfaceVariant: isDark
-              ? const Color(0xFF7F91A4)
-              : const Color(0xFF6B7684),
-          outlineVariant: isDark
-              ? const Color(0xFF0F1923)
-              : const Color(0xFFE4E7EB),
-          surfaceContainerHighest: isDark
-              ? const Color(0xFF242F3D)
-              : const Color(0xFFF0F2F5),
-        );
+    final base = core.AppTheme.accented(brightness, accent);
+    final scheme = base.colorScheme;
+    final page = base.scaffoldBackgroundColor;
+    final fontFamily = core.AppTheme.fontFamily;
 
     final chat = isDark
         ? ChatColors(
             bubbleOut: Color.lerp(accent, Colors.white, 0.12)!,
             onBubbleOut: const Color(0xFFF2F5F8),
             metaOut: Color.lerp(accent, Colors.white, 0.6)!,
-            bubbleIn: const Color(0xFF182533),
-            onBubbleIn: const Color(0xFFE9EDF2),
-            metaIn: const Color(0xFF7F91A4),
-            bubbleBorder: const Color(0xFF182533),
-            background: darkBackground,
+            bubbleIn: scheme.surfaceContainerHigh,
+            onBubbleIn: scheme.onSurface,
+            metaIn: scheme.onSurfaceVariant,
+            bubbleBorder: scheme.outlineVariant,
+            background: page,
             online: const Color(0xFF4FAE4E),
-            band: darkBackground,
+            band: page,
             selection: Color.lerp(accent, Colors.white, 0.15)!,
             onSelection: Colors.white,
           )
@@ -118,93 +101,66 @@ abstract final class AppTheme {
             onBubbleOut: const Color(0xFF0F1B2A),
             metaOut: Color.lerp(accent, Colors.white, 0.25)!,
             bubbleIn: Colors.white,
-            onBubbleIn: const Color(0xFF141A22),
+            onBubbleIn: scheme.onSurface,
             metaIn: const Color(0xFF8A94A3),
-            bubbleBorder: const Color(0xFFE3E7ED),
-            background: const Color(0xFFEFF2F5),
+            bubbleBorder: scheme.outlineVariant,
+            background: page,
             online: const Color(0xFF2E9E6B),
-            band: const Color(0xFFF0F2F5),
+            band: page,
             selection: accent,
             onSelection: Colors.white,
           );
 
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-    );
-
-    final theme = ThemeData(
-      useMaterial3: true,
-      brightness: brightness,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
-      splashFactory: Adaptive.isApple ? NoSplash.splashFactory : null,
-      appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        toolbarHeight: 60,
-      ),
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
-        thickness: 1,
-        space: 1,
-      ),
-      listTileTheme: ListTileThemeData(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        minVerticalPadding: 10,
-        horizontalTitleGap: 22,
-        iconColor: scheme.onSurfaceVariant,
-        titleTextStyle: TextStyle(fontSize: 16, color: scheme.onSurface),
-        subtitleTextStyle: TextStyle(
-          fontSize: 13.5,
-          color: scheme.onSurfaceVariant,
+    return core.AppTheme.adapt(
+      base.copyWith(
+        scaffoldBackgroundColor: scheme.surface,
+        splashFactory: Adaptive.isApple ? NoSplash.splashFactory : null,
+        textTheme: base.textTheme.copyWith(
+          bodyMedium: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 14,
+            height: 1.4,
+            color: scheme.onSurface,
+          ),
         ),
+        appBarTheme: base.appBarTheme.copyWith(
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          toolbarHeight: 60,
+        ),
+        listTileTheme: ListTileThemeData(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          minVerticalPadding: 10,
+          horizontalTitleGap: 16,
+          iconColor: scheme.onSurfaceVariant,
+          titleTextStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: scheme.onSurface,
+          ),
+          subtitleTextStyle: TextStyle(
+            fontFamily: fontFamily,
+            fontSize: 13,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        drawerTheme: DrawerThemeData(
+          backgroundColor: scheme.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(),
+          width: 300,
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: scheme.surface,
+          surfaceTintColor: Colors.transparent,
+        ),
+        tooltipTheme: const TooltipThemeData(
+          waitDuration: Duration(milliseconds: 500),
+        ),
+        extensions: [chat],
       ),
-      drawerTheme: DrawerThemeData(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(),
-        width: 300,
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: isDark ? const Color(0xFF1F2B38) : Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 6,
-        shape: shape,
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: shape,
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.primary,
-        shape: const CircleBorder(),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(shape: shape),
-      ),
-      segmentedButtonTheme: SegmentedButtonThemeData(
-        style: ButtonStyle(shape: WidgetStatePropertyAll(shape)),
-      ),
-      tooltipTheme: const TooltipThemeData(
-        waitDuration: Duration(milliseconds: 500),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: shape,
-      ),
-      extensions: [chat],
     );
-    if (!AppPlatform.isCupertino) return theme;
-    return CupertinoAppTheme.shape(theme);
   }
 }

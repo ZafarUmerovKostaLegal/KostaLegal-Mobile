@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_chip_strip.dart';
 import '../../../core/widgets/adaptive_controls.dart';
 import '../../../core/layout/responsive_layout.dart';
 import '../../../core/widgets/app_avatar.dart';
@@ -130,7 +131,7 @@ class TtReportSurface extends StatelessWidget {
     return Material(
       color: scheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -214,17 +215,9 @@ class TtChipStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strip = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    final strip = AppChipStrip(
       padding: padding ?? EdgeInsets.symmetric(horizontal: bleed),
-      child: Row(
-        children: [
-          for (final (i, child) in children.indexed) ...[
-            if (i > 0) const SizedBox(width: 6),
-            child,
-          ],
-        ],
-      ),
+      children: children,
     );
     return bleed == 0 ? strip : EdgeBleed(extent: bleed, child: strip);
   }
@@ -249,15 +242,22 @@ class TtPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final ink = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    final ink = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? scheme.primary : scheme.surface,
+        color: selected
+            ? Color.alphaBlend(
+                scheme.primary.withValues(alpha: 0.12),
+                scheme.surface,
+              )
+            : scheme.surface,
         shape: StadiumBorder(
           side: BorderSide(
-            color: selected ? scheme.primary : scheme.outlineVariant,
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.5)
+                : scheme.outlineVariant,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -273,7 +273,7 @@ class TtPill extends StatelessWidget {
                     width: 7,
                     height: 7,
                     decoration: BoxDecoration(
-                      color: selected ? ink : dot,
+                      color: dot,
                       shape: BoxShape.circle,
                     ),
                   ),

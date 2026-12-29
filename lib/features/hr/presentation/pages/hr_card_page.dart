@@ -70,7 +70,9 @@ class _HrCardPageState extends State<HrCardPage> {
   @override
   Widget build(BuildContext context) => BlocBuilder<HrCardCubit, HrCardState>(
     builder: (context, state) => Scaffold(
-      appBar: AppBar(title: Text(widget.user.title)),
+      appBar: AppBar(
+        title: Text(_tab == _Tab.profile ? 'Сотрудник' : widget.user.title),
+      ),
       body: MediaQuery.removePadding(
         context: context,
         removeTop: true,

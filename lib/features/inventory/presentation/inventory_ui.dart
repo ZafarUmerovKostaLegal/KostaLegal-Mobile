@@ -247,7 +247,7 @@ class InventoryThumb extends StatelessWidget {
       ),
     );
     return ClipRRect(
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(12),
       child: SizedBox.square(
         dimension: size,
         child: path == null

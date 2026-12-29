@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/todo/domain/todo_models.dart';
 
 import 'todo_test_support.dart';
@@ -288,7 +289,7 @@ void main() {
     final description = find.widgetWithText(TextField, 'Проверить реквизиты');
     await tester.ensureVisible(description);
     await tester.enterText(description, 'Важный текст');
-    repository.failure = Exception('нет сети');
+    repository.failure = NetworkException('нет сети');
     FocusManager.instance.primaryFocus!.unfocus();
     await tester.pumpAndSettle();
     expect(
@@ -519,7 +520,7 @@ void main() {
   testWidgets('a failed change is explained on the board', (tester) async {
     final repository = FakeTodoRepository();
     await pumpTodo(tester, repository);
-    repository.failure = Exception('нет сети');
+    repository.failure = NetworkException('нет сети');
     await tester.tap(find.byTooltip('Отметить выполнено').first);
     await tester.pumpAndSettle();
     expect(find.textContaining('нет сети'), findsOneWidget);

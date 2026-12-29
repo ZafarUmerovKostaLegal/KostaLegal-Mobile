@@ -5,6 +5,8 @@ import 'package:kosta_legal/core/platform/app_platform.dart';
 import 'package:kosta_legal/core/theme/app_theme.dart';
 import 'package:kosta_legal/core/widgets/adaptive_controls.dart';
 import 'package:kosta_legal/core/widgets/adaptive_pickers.dart';
+import 'package:kosta_legal/core/widgets/app_chip_strip.dart';
+import 'package:kosta_legal/core/widgets/app_controls.dart';
 import 'package:kosta_legal/core/widgets/app_icon.dart';
 import 'package:kosta_legal/core/widgets/app_scroll_behavior.dart';
 import 'package:kosta_legal/core/widgets/app_sheet.dart';
@@ -55,10 +57,7 @@ void main() {
     );
     await tester.tap(find.text('Низкий'));
     await tester.pumpAndSettle();
-    expect(
-      find.byType(AppSheetLayout),
-      AppPlatform.isCupertino ? findsOneWidget : findsNothing,
-    );
+    expect(find.byType(AppSheetLayout), findsOneWidget);
     await tester.tap(find.text('Высокий'));
     await tester.pumpAndSettle();
     expect(picked, 'high');
@@ -85,9 +84,10 @@ void main() {
         children: [
           const AppIcon(Icons.search_rounded),
           const AppSpinner(),
-          AppFab.extended(
+          AppFab(
             onPressed: () => tapped++,
-            label: const Text('Создать'),
+            tooltip: 'Создать',
+            child: const AppIcon(Icons.add_rounded),
           ),
         ],
       ),
@@ -101,7 +101,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), material);
     expect(find.byType(LiquidGlass), native);
     expect(find.byType(FloatingActionButton), material);
-    await tester.tap(find.text('Создать'));
+    expect(tester.getSize(find.byType(AppFab)), const Size.square(48));
+    await tester.tap(find.byTooltip('Создать'));
     expect(tapped, 1);
   }, variant: _both);
 
@@ -113,6 +114,124 @@ void main() {
     await tester.tap(find.byType(AppFab));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  }, variant: _both);
+
+  testWidgets('segments share the width and skip disabled ones', (
+    tester,
+  ) async {
+    final picked = <int>[];
+    await _pump(
+      tester,
+      SizedBox(
+        width: 240,
+        child: AppSegmentedControl<int>(
+          segments: const [
+            ButtonSegment(value: 1, label: Text('Проекты')),
+            ButtonSegment(value: 2, label: Text('Очень длинное название')),
+            ButtonSegment(value: 3, label: Text('Люди'), enabled: false),
+          ],
+          selected: const {1},
+          onSelectionChanged: (next) => picked.add(next.single),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Проекты'), warnIfMissed: false);
+    await tester.tap(find.text('Люди'), warnIfMissed: false);
+    expect(picked, isEmpty);
+    await tester.tap(find.text('Очень длинное название'));
+    expect(picked, [2]);
+    expect(
+      tester.getSize(find.byType(AppSegmentedControl<int>)),
+      const Size(240, 44),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('search clears itself or closes', (tester) async {
+    final queries = <String>[];
+    var closed = 0;
+    await _pump(
+      tester,
+      Column(
+        children: [
+          AppSearchField(hint: 'Поиск', onChanged: queries.add),
+          AppSearchField(
+            hint: 'Второй',
+            onChanged: (_) {},
+            onClose: () => closed++,
+          ),
+        ],
+      ),
+    );
+    expect(find.byTooltip('Очистить'), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'акт');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Очистить'));
+    await tester.pump();
+    expect(queries, ['акт', '']);
+    expect(find.text('акт'), findsNothing);
+    await tester.tap(find.byTooltip('Закрыть поиск'));
+    expect(closed, 1);
+  }, variant: _both);
+
+  testWidgets('filter strip scrolls and reports a choice', (tester) async {
+    int? picked;
+    await _pump(
+      tester,
+      AppChipStrip(
+        children: [
+          for (var i = 0; i < 12; i++)
+            ChoiceChip(
+              label: Text('Фильтр $i'),
+              selected: i == 0,
+              onSelected: (_) => picked = i,
+            ),
+        ],
+      ),
+    );
+    expect(tester.getSize(find.byType(AppChipStrip)).height, 40);
+    await tester.ensureVisible(find.text('Фильтр 11'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Фильтр 11'));
+    expect(picked, 11);
+    expect(tester.takeException(), isNull);
+  }, variant: _both);
+
+  testWidgets('a section button stays compact beside the search', (
+    tester,
+  ) async {
+    var taps = 0;
+    final search = TextEditingController();
+    addTearDown(search.dispose);
+    await _pump(
+      tester,
+      SizedBox(
+        width: 296,
+        child: Row(
+          children: [
+            Expanded(
+              child: AppSearchField(
+                controller: search,
+                hint: 'Поиск',
+                onChanged: (_) {},
+              ),
+            ),
+            const SizedBox(width: 8),
+            AppDropButton(
+              label: 'Подтверждённые партнёрами',
+              tooltip: 'Раздел',
+              badge: 120,
+              onTap: () => taps++,
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('99+'), findsOneWidget);
+    expect(tester.getSize(find.byType(AppSearchField)).width, 140);
+    await tester.tap(find.byTooltip('Раздел'));
+    expect(taps, 1);
   }, variant: _both);
 
   testWidgets('segments report the chosen value', (tester) async {

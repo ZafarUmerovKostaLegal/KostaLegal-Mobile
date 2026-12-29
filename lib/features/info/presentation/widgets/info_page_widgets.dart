@@ -25,7 +25,7 @@ class InfoHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -160,7 +160,7 @@ class _InfoContentCardTileState extends State<InfoContentCardTile>
                 height: 40,
                 decoration: BoxDecoration(
                   color: tones.bg,
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: tones.border),
                 ),
                 child: AppIcon(widget.card.icon, size: 20, color: tones.fg),

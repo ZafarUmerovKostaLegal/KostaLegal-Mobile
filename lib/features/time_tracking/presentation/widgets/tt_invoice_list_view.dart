@@ -16,12 +16,14 @@ class TtInvoiceListView extends StatelessWidget {
   const TtInvoiceListView({
     super.key,
     required this.cubit,
+    required this.sections,
     required this.onOpen,
     required this.onCreate,
     required this.onOpenReports,
   });
 
   final TtInvoiceListCubit cubit;
+  final Widget sections;
   final ValueChanged<TtInvoice> onOpen;
   final VoidCallback onCreate;
   final VoidCallback? onOpenReports;
@@ -47,31 +49,46 @@ class TtInvoiceListView extends StatelessWidget {
         bloc: cubit,
         builder: (context, state) => Stack(
           children: [
-            RefreshIndicator.adaptive(
-              onRefresh: cubit.refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  ttReportGutter,
-                  4,
-                  ttReportGutter,
-                  88,
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    ttReportGutter,
+                    4,
+                    ttReportGutter,
+                    8,
+                  ),
+                  child: _Filters(
+                    state: state,
+                    sections: sections,
+                    onChanged: cubit.apply,
+                  ),
                 ),
-                children: [
-                  _Filters(state: state, onChanged: cubit.apply),
-                  const SizedBox(height: 10),
-                  ..._content(context, state),
-                ],
-              ),
+                Expanded(
+                  child: RefreshIndicator.adaptive(
+                    onRefresh: cubit.refresh,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        ttReportGutter,
+                        4,
+                        ttReportGutter,
+                        76 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      children: [..._content(context, state)],
+                    ),
+                  ),
+                ),
+              ],
             ),
             Positioned(
-              right: 16,
-              bottom: 16,
-              child: AppFab.extended(
+              right: ttReportGutter,
+              bottom: 12 + MediaQuery.paddingOf(context).bottom,
+              child: AppFab(
                 heroTag: null,
                 onPressed: onCreate,
-                icon: const AppIcon(Icons.add_rounded),
-                label: const Text('Новый счёт'),
+                tooltip: 'Новый счёт',
+                child: const AppIcon(Icons.add_rounded),
               ),
             ),
           ],
@@ -148,9 +165,14 @@ class TtInvoiceListView extends StatelessWidget {
 }
 
 class _Filters extends StatelessWidget {
-  const _Filters({required this.state, required this.onChanged});
+  const _Filters({
+    required this.state,
+    required this.sections,
+    required this.onChanged,
+  });
 
   final TtInvoiceListState state;
+  final Widget sections;
   final ValueChanged<TtInvoiceFilters> onChanged;
 
   Future<void> _dates(BuildContext context) async {
@@ -172,86 +194,81 @@ class _Filters extends StatelessWidget {
     onChanged(filters.withDates(ttIsoDate(range.start), ttIsoDate(range.end)));
   }
 
+  Future<void> _client(BuildContext context) async {
+    final TtInvoiceListState(:filters, :directory) = state;
+    final picked = await pickTtInvoiceClient(
+      context,
+      clients: directory.clients,
+      selected: filters.clientId,
+    );
+    if (picked != null) onChanged(filters.withClient(picked.id));
+  }
+
+  Future<void> _project(BuildContext context) async {
+    final TtInvoiceListState(:filters, :directory) = state;
+    final picked = await pickTtInvoiceProject(
+      context,
+      directory: directory,
+      clientId: filters.clientId,
+      selected: filters.projectId,
+    );
+    if (picked == null) return;
+    onChanged(filters.withProject(picked.id, clientId: picked.clientId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final TtInvoiceListState(:filters, :directory) = state;
-    return TtChipStrip(
-      bleed: ttReportGutter,
+    return Column(
       children: [
-        _FilterChip(
-          icon: Icons.business_outlined,
-          label: 'Клиент',
-          value: directory.client(filters.clientId)?.name,
-          onTap: () async {
-            final picked = await pickTtInvoiceClient(
-              context,
-              clients: directory.clients,
-              selected: filters.clientId,
-            );
-            if (picked != null) onChanged(filters.withClient(picked.id));
-          },
-          onClear: () => onChanged(filters.withClient('')),
+        Row(
+          children: [
+            Expanded(
+              child: AppPickerField(
+                height: 44,
+                leading: Icons.business_outlined,
+                value: directory.client(filters.clientId)?.name,
+                placeholder: 'Все клиенты',
+                onTap: () => _client(context),
+                onClear: () => onChanged(filters.withClient('')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            sections,
+          ],
         ),
-        _FilterChip(
-          icon: Icons.folder_outlined,
-          label: 'Проект',
-          value: directory.project(filters.projectId)?.name,
-          onTap: () async {
-            final picked = await pickTtInvoiceProject(
-              context,
-              directory: directory,
-              clientId: filters.clientId,
-              selected: filters.projectId,
-            );
-            if (picked == null) return;
-            onChanged(
-              filters.withProject(picked.id, clientId: picked.clientId),
-            );
-          },
-          onClear: () => onChanged(filters.withProject('')),
-        ),
-        _FilterChip(
-          icon: Icons.date_range_outlined,
-          label: 'Дата счёта',
-          value: filters.hasDates
-              ? ttPeriodLabel(filters.dateFrom, filters.dateTo)
-              : null,
-          onTap: () => _dates(context),
-          onClear: () => onChanged(filters.withDates('', '')),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: AppPickerField(
+                height: 44,
+                value: directory.project(filters.projectId)?.name,
+                placeholder: 'Все проекты',
+                onTap: () => _project(context),
+                onClear: () => onChanged(filters.withProject('')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: filters.hasDates ? 3 : 2,
+              child: AppPickerField(
+                height: 44,
+                icon: Icons.date_range_outlined,
+                value: filters.hasDates
+                    ? ttPeriodLabel(filters.dateFrom, filters.dateTo)
+                    : null,
+                placeholder: 'Дата счёта',
+                onTap: () => _dates(context),
+                onClear: () => onChanged(filters.withDates('', '')),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-    required this.onClear,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback onTap;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) => InputChip(
-    avatar: AppIcon(icon, size: 18),
-    label: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 180),
-      child: Text(value ?? label, overflow: TextOverflow.ellipsis),
-    ),
-    selected: value != null,
-    showCheckmark: false,
-    onPressed: onTap,
-    onDeleted: value == null ? null : onClear,
-    deleteButtonTooltipMessage: 'Сбросить',
-  );
 }
 
 class _InvoiceCard extends StatelessWidget {

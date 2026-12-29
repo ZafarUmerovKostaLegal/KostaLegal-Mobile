@@ -64,7 +64,7 @@ class UploadsBar extends StatelessWidget {
                         if (running == 0)
                           InkWell(
                             onTap: queue.clear,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             child: const Padding(
                               padding: EdgeInsets.all(4),
                               child: AppIcon(

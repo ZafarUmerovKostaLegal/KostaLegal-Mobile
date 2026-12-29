@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../../core/widgets/app_controls.dart';
 import '../../../../../../core/widgets/press_scale.dart';
 import '../../../../../../core/widgets/liquid_glass.dart';
 import '../../../../../../core/platform/app_platform.dart';
@@ -352,43 +353,34 @@ class _ComposerState extends State<Composer> {
                             keyboardType: TextInputType.multiline,
                             textInputAction: TextInputAction.newline,
                             textCapitalization: TextCapitalization.sentences,
-                            style: const TextStyle(fontSize: 16),
-                            decoration: InputDecoration(
-                              hintText: 'Сообщение',
-                              isDense: true,
-                              filled: true,
-                              fillColor: scheme.surfaceContainerHighest,
-                              contentPadding: const EdgeInsets.fromLTRB(
-                                14,
-                                11,
-                                4,
-                                11,
-                              ),
-                              suffixIconConstraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 40,
-                              ),
-                              suffixIcon: IconButton(
-                                tooltip: 'Эмодзи, стикеры и GIF',
-                                visualDensity: VisualDensity.compact,
-                                icon: AppIcon(
-                                  _panelOpen
-                                      ? Icons.keyboard_outlined
-                                      : Icons.emoji_emotions_outlined,
-                                  size: 22,
+                            style: const TextStyle(fontSize: 15),
+                            decoration: appInputDecoration(context, 'Сообщение')
+                                .copyWith(
+                                  contentPadding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    11,
+                                    4,
+                                    11,
+                                  ),
+                                  suffixIconConstraints: const BoxConstraints(
+                                    minWidth: 40,
+                                    minHeight: 40,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    tooltip: 'Эмодзи, стикеры и GIF',
+                                    visualDensity: VisualDensity.compact,
+                                    icon: AppIcon(
+                                      _panelOpen
+                                          ? Icons.keyboard_outlined
+                                          : Icons.emoji_emotions_outlined,
+                                      size: 22,
+                                    ),
+                                    color: _panelOpen
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                    onPressed: _togglePanel,
+                                  ),
                                 ),
-                                color: _panelOpen
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                                onPressed: _togglePanel,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppTheme.radius,
-                                ),
-                                borderSide: BorderSide.none,
-                              ),
-                            ),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -396,6 +388,7 @@ class _ComposerState extends State<Composer> {
                           tooltip: 'Отправить',
                           icon: const AppIcon(Icons.send_rounded, size: 20),
                           style: IconButton.styleFrom(
+                            fixedSize: const Size.square(44),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
                                 AppTheme.radius,

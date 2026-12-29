@@ -32,7 +32,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -56,7 +57,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       add(KostaDailyRoomOpened(room.id));
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -97,7 +99,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       add(KostaDailyRoomOpened(room.id));
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -124,7 +127,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -152,7 +156,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -185,7 +190,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -211,7 +217,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       );
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -230,7 +237,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       emit(latest.copyWith(pins: pins, clearError: true));
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -249,7 +257,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       emit(latest.copyWith(pins: pins, clearError: true));
     } catch (error) {
       final latest = _ready(session, thread: thread);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 
@@ -287,7 +296,8 @@ extension _ChatRoomActions on KostaDailyBloc {
       }
     } catch (error) {
       final latest = _ready(session);
-      if (latest != null) emit(latest.copyWith(errorMessage: '$error'));
+      if (latest != null)
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
     }
   }
 }

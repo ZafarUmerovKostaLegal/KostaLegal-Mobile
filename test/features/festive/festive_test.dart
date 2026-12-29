@@ -68,7 +68,6 @@ void main() {
       now: () => DateTime(2026, 12, 28),
     )..bindUser('a@kostalegal.com');
     addTearDown(controller.dispose);
-    var opened = 0;
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: controller,
@@ -80,7 +79,7 @@ void main() {
                   children: [
                     const Garland(),
                     const SantaFlight(),
-                    XmasTree(label: 'Ёлка', onOpen: () => opened++),
+                    const XmasTree(),
                     const SizedBox(
                       width: 170,
                       height: 108,
@@ -100,8 +99,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(find.byType(SnowfallOverlay), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Ёлка'));
-    expect(opened, 1);
+    expect(find.byType(XmasTree), findsOneWidget);
     controller.setEnabled(false);
     await tester.pump();
     expect(find.byType(SnowfallOverlay), findsNothing);

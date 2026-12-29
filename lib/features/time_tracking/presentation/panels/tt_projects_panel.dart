@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
@@ -191,28 +192,19 @@ class _StateChips extends StatelessWidget {
       final state = projectState(project, now);
       counts[state] = (counts[state] ?? 0) + 1;
     }
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: PageInsets.horizontal(context),
-        children: [
-          for (final state in [...ProjectState.values, null])
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                label: Text(
-                  state == null
-                      ? 'Все · ${projects.length}'
-                      : '${state.group} · ${counts[state] ?? 0}',
-                ),
-                selected: state == selected,
-                showCheckmark: false,
-                onSelected: (_) => onSelected(state),
-              ),
+    return AppChipStrip(
+      children: [
+        for (final state in [...ProjectState.values, null])
+          ChoiceChip(
+            label: Text(
+              state == null
+                  ? 'Все · ${projects.length}'
+                  : '${state.group} · ${counts[state] ?? 0}',
             ),
-        ],
-      ),
+            selected: state == selected,
+            onSelected: (_) => onSelected(state),
+          ),
+      ],
     );
   }
 }

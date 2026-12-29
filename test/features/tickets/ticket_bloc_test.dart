@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kosta_legal/core/error/exceptions.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket_partner.dart';
 import 'package:kosta_legal/features/tickets/domain/entities/ticket_write.dart';
@@ -192,7 +193,7 @@ void main() {
       final failed = bloc.stream.firstWhere(
         (s) => s is TicketsListReady && s.errorMessage != null,
       );
-      pending.completeError(StateError('offline'));
+      pending.completeError(ServerException('offline'));
       final state = await failed as TicketsListReady;
       expect(state.errorMessage, contains('offline'));
       expect(state.refreshing, isFalse);
@@ -210,12 +211,12 @@ void main() {
       final initial = bloc.stream.firstWhere((s) => s is TicketsListReady);
       bloc.add(const TicketsListStarted(meId: 7));
       await initial;
-      repo.creating = () async => throw StateError('write failed');
-      await expectLater(bloc.create(draft), throwsStateError);
+      repo.creating = () async => throw ServerException('write failed');
+      await expectLater(bloc.create(draft), throwsA(isA<ServerException>()));
       expect((bloc.state as TicketsListReady).creating, isFalse);
 
       repo.creating = null;
-      repo.listing = () async => throw StateError('refresh failed');
+      repo.listing = () async => throw ServerException('refresh failed');
       expect(await bloc.create(draft), 'created');
       final state = bloc.state as TicketsListReady;
       expect(state.tickets.map((ticket) => ticket.uuid), ['created', 'sample']);
@@ -248,10 +249,10 @@ void main() {
       expect(saved.comments.single.content, 'text');
       expect(saved.ticket.theme, 'New theme');
 
-      repo.updating = (_) async => throw StateError('offline');
+      repo.updating = (_) async => throw ServerException('offline');
       await expectLater(
         bloc.edit(const UpdateTicketInput(theme: 'Bad')),
-        throwsStateError,
+        throwsA(isA<ServerException>()),
       );
       expect((bloc.state as TicketDetailReady).saving, isFalse);
       repo.updating = null;

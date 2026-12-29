@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/app_controls.dart';
 import '../domain/invoice_registry.dart';
 
 class ToneColors {
@@ -85,35 +85,8 @@ class AccountingMessage extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppIcon(icon, size: 48, color: theme.colorScheme.outline),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-          if (text != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              text!,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      AppEmptyState(icon: icon, title: title, text: text, action: action);
 }
 
 InputDecoration accountingFieldDecoration(
@@ -121,33 +94,11 @@ InputDecoration accountingFieldDecoration(
   String? hint,
   Widget? prefixIcon,
   Widget? suffixIcon,
-}) {
-  final scheme = Theme.of(context).colorScheme;
-  final border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: BorderSide(color: scheme.outlineVariant),
-  );
-  return InputDecoration(
-    hintText: hint,
-    prefixIcon: prefixIcon,
-    suffixIcon: suffixIcon,
-    filled: true,
-    fillColor: scheme.surface,
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    border: border,
-    enabledBorder: border,
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: scheme.primary, width: 1.4),
-    ),
-    hintStyle: TextStyle(
-      color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-      fontWeight: FontWeight.w500,
-      fontSize: 14,
-    ),
-  );
-}
+}) => appInputDecoration(
+  context,
+  hint ?? '',
+  suffix: suffixIcon,
+).copyWith(prefixIcon: prefixIcon);
 
 class AccountingFieldLabel extends StatelessWidget {
   const AccountingFieldLabel(this.text, {super.key, this.trailing});

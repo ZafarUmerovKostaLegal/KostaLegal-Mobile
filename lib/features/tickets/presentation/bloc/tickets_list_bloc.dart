@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../domain/entities/ticket.dart';
 import '../../domain/entities/ticket_write.dart';
@@ -395,7 +396,8 @@ class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
         ),
       );
     } catch (e) {
-      if (revision == _listingRevision) emit(TicketsListFailure('$e'));
+      if (revision == _listingRevision)
+        emit(TicketsListFailure(userErrorText(e)));
     }
   }
 
@@ -421,7 +423,9 @@ class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
     } catch (e) {
       final latest = state;
       if (latest is TicketsListReady && revision == _listingRevision) {
-        emit(latest.copyWith(refreshing: false, errorMessage: '$e'));
+        emit(
+          latest.copyWith(refreshing: false, errorMessage: userErrorText(e)),
+        );
       }
     }
   }
@@ -510,7 +514,7 @@ class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
       try {
         listing = await _queries.listing();
       } catch (e) {
-        refreshError = '$e';
+        refreshError = userErrorText(e);
       }
       final latest = state;
       if (latest is TicketsListReady && revision == _listingRevision) {
@@ -534,7 +538,7 @@ class TicketsListBloc extends Bloc<TicketsListEvent, TicketsListState> {
     } catch (e) {
       final latest = state;
       if (latest is TicketsListReady && revision == _listingRevision) {
-        emit(latest.copyWith(creating: false, errorMessage: '$e'));
+        emit(latest.copyWith(creating: false, errorMessage: userErrorText(e)));
       }
       result?.completeError(e);
     }

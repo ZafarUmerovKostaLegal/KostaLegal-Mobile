@@ -12,8 +12,6 @@ import '../../../features/outlook_pair/domain/outlook_pair.dart';
 import '../../../features/postcard/data/postcard_seen_store.dart';
 import '../../../features/postcard/domain/firm_postcard.dart';
 import '../../../features/postcard/presentation/postcard_cubit.dart';
-import '../../../features/secret_santa/data/santa_repository_impl.dart';
-import '../../../features/secret_santa/domain/santa_models.dart';
 
 void registerGreetings(GetIt container) {
   container.registerLazySingleton<HubBadgesRepository>(
@@ -48,13 +46,5 @@ void registerGreetings(GetIt container) {
   );
   container.registerLazySingleton<OutlookPairRepository>(
     () => OutlookPairRepositoryImpl(container()),
-  );
-  container.registerLazySingleton<SantaRepository>(
-    () => SantaRepositoryImpl(
-      apiClient: container(),
-      contacts: container(),
-      timeTracking: container(),
-      prefs: container(),
-    ),
   );
 }

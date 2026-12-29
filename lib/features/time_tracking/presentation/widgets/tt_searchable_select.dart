@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../tt_palette.dart';
@@ -187,7 +188,7 @@ class _TtSearchableSelectState<T> extends State<TtSearchableSelect<T>> {
         ? widget.value!
         : null;
     final dense = widget.dense;
-    final radius = dense ? 12.0 : 14.0;
+    const radius = 12.0;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
       borderSide: BorderSide(
@@ -393,30 +394,11 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-                      child: TextField(
+                      child: AppSearchField(
                         controller: widget.queryController,
                         focusNode: _searchFocus,
-                        decoration: InputDecoration(
-                          hintText: 'Поиск…',
-                          isDense: true,
-                          prefixIcon: AppIcon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          filled: true,
-                          fillColor: scheme.surfaceContainerHighest.withValues(
-                            alpha: 0.45,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
+                        hint: 'Поиск…',
+                        onChanged: (_) {},
                       ),
                     ),
                     const Divider(height: 1),

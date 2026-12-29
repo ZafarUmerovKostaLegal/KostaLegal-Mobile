@@ -100,9 +100,11 @@ class _MonitoringPageState extends State<MonitoringPage> {
       autocorrect: false,
       enableSuggestions: false,
       onSubmitted: (_) => _unlock(),
-      decoration: InputDecoration(
-        labelText: 'Пароль мониторинга',
-        suffixIcon: IconButton(
+      decoration: appInputDecoration(
+        context,
+        'Пароль мониторинга',
+        icon: Icons.lock_outline_rounded,
+        suffix: IconButton(
           tooltip: _visible ? 'Скрыть пароль' : 'Показать пароль',
           onPressed: () => setState(() => _visible = !_visible),
           icon: AppIcon(

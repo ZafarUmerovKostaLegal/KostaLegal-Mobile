@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../../core/widgets/app_controls.dart';
+
 import '../../state/chats_cubit.dart';
 import '../../widgets/adaptive_panel.dart';
 import '../../widgets/avatar.dart';
@@ -60,10 +62,7 @@ class _NewChatPanelState extends State<NewChatPanel> {
       appBar: AppBar(
         leading: const CloseButton(),
         titleSpacing: 0,
-        title: Text(
-          widget.channel ? 'Новый канал' : 'Новая группа',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
+        title: Text(widget.channel ? 'Новый канал' : 'Новая группа'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -97,12 +96,14 @@ class _NewChatPanelState extends State<NewChatPanel> {
                   child: TextField(
                     controller: _title,
                     autofocus: true,
-                    style: const TextStyle(fontSize: 17),
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: widget.channel
-                          ? 'Название канала'
-                          : 'Название группы',
+                    decoration: appInputDecoration(
+                      context,
+                      widget.channel ? 'Название канала' : 'Название группы',
                     ),
                   ),
                 ),
@@ -119,7 +120,7 @@ class _NewChatPanelState extends State<NewChatPanel> {
                   value: _members.contains(user.id),
                   secondary: Avatar.user(user, size: 42),
                   title: Text(user.name),
-                  subtitle: Text(user.role),
+                  subtitle: user.role.isEmpty ? null : Text(user.role),
                   onChanged: (v) => setState(() {
                     if (v ?? false) {
                       _members.add(user.id);

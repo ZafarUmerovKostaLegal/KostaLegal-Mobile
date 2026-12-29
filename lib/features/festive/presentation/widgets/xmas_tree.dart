@@ -5,12 +5,9 @@ import 'package:flutter/material.dart';
 import 'garland.dart';
 
 class XmasTree extends StatefulWidget {
-  const XmasTree({super.key, required this.label, required this.onOpen});
+  const XmasTree({super.key});
 
   static const size = Size(82, 109);
-
-  final String label;
-  final VoidCallback onOpen;
 
   @override
   State<XmasTree> createState() => _XmasTreeState();
@@ -40,20 +37,12 @@ class _XmasTreeState extends State<XmasTree>
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: widget.label,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onOpen,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: XmasTree.size,
-          painter: _TreePainter(
-            _clock,
-            dark: Theme.of(context).brightness == Brightness.dark,
-          ),
-        ),
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: XmasTree.size,
+      painter: _TreePainter(
+        _clock,
+        dark: Theme.of(context).brightness == Brightness.dark,
       ),
     ),
   );

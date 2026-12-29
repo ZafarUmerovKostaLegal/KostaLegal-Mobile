@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../domain/chat_names.dart';
 import '../../domain/chat_timeline.dart';
 import '../../domain/entities/chat_entities.dart';
@@ -121,7 +122,8 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
         add(KostaDailyRoomOpened(openId));
       }
     } catch (error) {
-      if (!_closing && session == _session) emit(KostaDailyFailure('$error'));
+      if (!_closing && session == _session)
+        emit(KostaDailyFailure(userErrorText(error)));
     }
   }
 
@@ -183,7 +185,7 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
     } catch (error) {
       final latest = _ready(session);
       if (latest != null && refresh == _refresh) {
-        emit(latest.copyWith(errorMessage: '$error'));
+        emit(latest.copyWith(errorMessage: userErrorText(error)));
       }
     }
   }
@@ -240,7 +242,12 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
       final latest = _ready(session, thread: thread);
       if (latest == null) return;
       _pageUpdates.clear();
-      emit(latest.copyWith(loadingMessages: false, errorMessage: '$error'));
+      emit(
+        latest.copyWith(
+          loadingMessages: false,
+          errorMessage: userErrorText(error),
+        ),
+      );
     }
   }
 
@@ -306,7 +313,12 @@ class KostaDailyBloc extends Bloc<KostaDailyEvent, KostaDailyState> {
       final latest = _ready(session, thread: thread);
       if (latest == null) return;
       _pageUpdates.clear();
-      emit(latest.copyWith(loadingOlder: false, errorMessage: '$error'));
+      emit(
+        latest.copyWith(
+          loadingOlder: false,
+          errorMessage: userErrorText(error),
+        ),
+      );
     }
   }
 

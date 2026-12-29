@@ -112,10 +112,10 @@ class _Tab extends StatelessWidget {
     return Expanded(
       child: Material(
         color: selected ? scheme.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: padding,
             child: Text(

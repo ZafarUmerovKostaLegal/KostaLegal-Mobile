@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -57,25 +58,18 @@ class _JournalList extends StatelessWidget {
             ]),
           ),
         if (loaded && counts != null)
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final status in [null, ...GuardStatus.values])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(
-                        '${status?.filterLabel ?? 'Все'} · ${counts[status]}',
-                      ),
-                      selected: filter.status == status,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => cubit.apply(filter.withStatus(status)),
-                    ),
+          AppChipStrip(
+            padding: EdgeInsets.zero,
+            children: [
+              for (final status in [null, ...GuardStatus.values])
+                ChoiceChip(
+                  label: Text(
+                    '${status?.filterLabel ?? 'Все'} · ${counts[status]}',
                   ),
-              ],
-            ),
+                  selected: filter.status == status,
+                  onSelected: (_) => cubit.apply(filter.withStatus(status)),
+                ),
+            ],
           ),
         if (state.journal.length >= eventFeedLimit)
           const Padding(

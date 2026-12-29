@@ -71,7 +71,7 @@ class _ExpenseCashViewState extends State<ExpenseCashView> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: scheme.primary,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,7 +115,6 @@ class _ExpenseCashViewState extends State<ExpenseCashView> {
         ),
         const SizedBox(height: 14),
         AppSegmentedControl<_CashFilter>(
-          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: _CashFilter.all, label: Text('Все')),
             ButtonSegment(value: _CashFilter.expenses, label: Text('Расходы')),

@@ -120,7 +120,6 @@ class _StatisticsViewState extends State<_StatisticsView> {
             const SizedBox(height: 10),
             PageGutter(
               child: AppSegmentedControl<StatsKind>(
-                showSelectedIcon: false,
                 segments: [
                   for (final kind in StatsKind.values)
                     ButtonSegment(value: kind, label: Text(kind.plural)),

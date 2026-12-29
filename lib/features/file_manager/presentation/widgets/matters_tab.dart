@@ -180,7 +180,6 @@ class _MattersTabState extends State<MattersTab> {
             child: SizedBox(
               width: double.infinity,
               child: AppSegmentedControl<MattersScope>(
-                showSelectedIcon: false,
                 segments: const [
                   ButtonSegment(value: MattersScope.mine, label: Text('Мои')),
                   ButtonSegment(value: MattersScope.all, label: Text('Все')),

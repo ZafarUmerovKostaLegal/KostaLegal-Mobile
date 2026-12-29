@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -12,7 +13,6 @@ import '../../../expenses/domain/repositories/expenses_repository.dart';
 import '../../domain/entities/timesheet_project_option.dart';
 import '../../domain/tt_expense_journal.dart';
 import 'tt_searchable_select.dart';
-import '../tt_palette.dart';
 
 typedef PickedExpenseFile = ({String path, String name, int size});
 typedef ExpenseFilesPicker = Future<List<PickedExpenseFile>> Function();
@@ -252,33 +252,11 @@ class _ClientExpenseSheetState extends State<ClientExpenseSheet> {
     }
   }
 
-  InputDecoration _boxDecoration({String? hint, String? errorKey}) {
-    final scheme = Theme.of(context).colorScheme;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: scheme.ttBorder),
-    );
-    return InputDecoration(
-      hintText: hint,
-      errorText: errorKey == null ? null : _errors[errorKey],
-      errorMaxLines: 2,
-      filled: true,
-      fillColor: scheme.surface,
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      border: border,
-      enabledBorder: border,
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: scheme.primary, width: 1.4),
-      ),
-      hintStyle: TextStyle(
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-        fontWeight: FontWeight.w500,
-        fontSize: 13,
-      ),
-    );
-  }
+  InputDecoration _boxDecoration({String? hint, String? errorKey}) =>
+      appInputDecoration(
+        context,
+        hint ?? '',
+      ).copyWith(errorText: errorKey == null ? null : _errors[errorKey]);
 
   Widget _fieldLabel(String text) {
     final scheme = Theme.of(context).colorScheme;

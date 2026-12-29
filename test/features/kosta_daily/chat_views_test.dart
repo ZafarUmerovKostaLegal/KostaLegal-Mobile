@@ -197,6 +197,31 @@ void main() {
     expect(find.text('открыт 2'), findsOneWidget);
   });
 
+  testWidgets(
+    'кнопка рядом с поиском создаёт группу',
+    (tester) async {
+      bloc.set(_ready());
+      await tester.pumpWidget(app(Routes.chats, (_) => const SizedBox()));
+      await tester.pumpAndSettle();
+      final button = find.byTooltip('Новый чат');
+      expect(
+        tester.getTopLeft(button).dx,
+        greaterThan(tester.getTopRight(find.byType(TextField)).dx),
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text('Личное сообщение'), findsOneWidget);
+      await tester.tap(find.text('Создать группу'));
+      await tester.pumpAndSettle();
+      expect(find.text('Название группы'), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.windows,
+    }),
+  );
+
   testWidgets('вкладка «Сотрудники»: весь справочник и личный чат', (
     tester,
   ) async {

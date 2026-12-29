@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
@@ -323,22 +324,18 @@ class _UserProjectsTabState extends State<UserProjectsTab> {
 
   Widget _statuses(List<AdminProject> assigned, double gutter) => EdgeBleed(
     extent: gutter,
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    child: AppChipStrip(
       padding: EdgeInsets.symmetric(horizontal: gutter),
-      child: Row(
-        children: [
-          for (final status in ProjectStatus.values) ...[
-            _StatusChip(
-              label:
-                  '${status.label} ${projectsByStatus(assigned, status).length}',
-              selected: _status == status,
-              onTap: () => setState(() => _status = status),
+      children: [
+        for (final status in ProjectStatus.values)
+          ChoiceChip(
+            label: Text(
+              '${status.label} ${projectsByStatus(assigned, status).length}',
             ),
-            if (status != ProjectStatus.values.last) const SizedBox(width: 8),
-          ],
-        ],
-      ),
+            selected: _status == status,
+            onSelected: (_) => setState(() => _status = status),
+          ),
+      ],
     ),
   );
 
@@ -380,55 +377,6 @@ class _UserProjectsTabState extends State<UserProjectsTab> {
       icon: Icons.search_off_rounded,
       title: _query.trim().isEmpty ? 'Здесь пусто' : 'Ничего не нашли',
       text: 'Попробуйте другой фильтр или запрос.',
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        color: selected
-            ? scheme.primary.withValues(alpha: 0.12)
-            : scheme.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(
-            color: selected
-                ? scheme.primary.withValues(alpha: 0.4)
-                : scheme.outlineVariant,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

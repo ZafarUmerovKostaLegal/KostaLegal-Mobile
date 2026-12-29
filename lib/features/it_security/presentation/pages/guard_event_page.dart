@@ -231,7 +231,7 @@ class EventBadge extends StatelessWidget {
     height: 40,
     decoration: BoxDecoration(
       color: event.status.color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Center(
       child: AppIcon(

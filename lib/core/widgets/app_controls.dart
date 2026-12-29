@@ -43,6 +43,10 @@ InputDecoration appInputDecoration(
             ? BorderSide.none
             : BorderSide(color: color, width: width),
       );
+  OutlineInputBorder errorBorder(double width) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(cupertino ? 14 : 12),
+    borderSide: BorderSide(color: scheme.error, width: width),
+  );
   return InputDecoration(
     hintText: hint,
     isDense: true,
@@ -57,7 +61,11 @@ InputDecoration appInputDecoration(
     suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 40),
     border: border(scheme.outlineVariant),
     enabledBorder: border(scheme.outlineVariant),
+    disabledBorder: border(scheme.outlineVariant.withValues(alpha: 0.6)),
     focusedBorder: border(scheme.primary, 1.4),
+    errorBorder: errorBorder(1),
+    focusedErrorBorder: errorBorder(1.4),
+    errorMaxLines: 2,
     hintStyle: TextStyle(
       fontSize: cupertino ? 16 : 14,
       fontWeight: cupertino ? FontWeight.w400 : FontWeight.w500,
@@ -78,6 +86,7 @@ class AppTextField extends StatelessWidget {
     this.maxLength,
     this.onChanged,
     this.formatters = const [],
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -89,10 +98,13 @@ class AppTextField extends StatelessWidget {
   final int? maxLength;
   final ValueChanged<String>? onChanged;
   final List<TextInputFormatter> formatters;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
+    enabled: enabled,
+    textInputAction: lines == 1 ? null : TextInputAction.newline,
     minLines: lines,
     maxLines: lines == 1 ? 1 : 8,
     keyboardType: keyboard,
@@ -114,27 +126,53 @@ class AppTextField extends StatelessWidget {
   );
 }
 
-class AppSearchField extends StatelessWidget {
+class AppSearchField extends StatefulWidget {
   const AppSearchField({
     super.key,
-    required this.controller,
+    this.controller,
+    this.focusNode,
     required this.hint,
     required this.onChanged,
+    this.onClose,
     this.autofocus = false,
   });
 
-  final TextEditingController controller;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String hint;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onClose;
   final bool autofocus;
 
   @override
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
+
+class _AppSearchFieldState extends State<AppSearchField> {
+  TextEditingController? _own;
+
+  TextEditingController get _controller =>
+      widget.controller ?? (_own ??= TextEditingController());
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    _controller.clear();
+    widget.onChanged('');
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
+    listenable: _controller,
     builder: (context, _) => TextField(
-      controller: controller,
-      autofocus: autofocus,
-      onChanged: onChanged,
+      controller: _controller,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      onChanged: widget.onChanged,
       textInputAction: TextInputAction.search,
       autocorrect: false,
       style: TextStyle(
@@ -142,21 +180,24 @@ class AppSearchField extends StatelessWidget {
         fontWeight: AppPlatform.isCupertino ? FontWeight.w400 : FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurface,
       ),
-      decoration: appInputDecoration(
-        context,
-        hint,
-        icon: Icons.search_rounded,
-        suffix: controller.text.isEmpty
-            ? null
-            : IconButton(
-                onPressed: () {
-                  controller.clear();
-                  onChanged('');
-                },
-                tooltip: 'Очистить',
-                icon: const AppIcon(Icons.close_rounded, size: 18),
-              ),
-      ).copyWith(contentPadding: const EdgeInsets.symmetric(vertical: 11)),
+      decoration:
+          appInputDecoration(
+            context,
+            widget.hint,
+            icon: Icons.search_rounded,
+            suffix: widget.onClose == null && _controller.text.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: widget.onClose ?? _clear,
+                    tooltip: widget.onClose == null
+                        ? 'Очистить'
+                        : 'Закрыть поиск',
+                    icon: const AppIcon(Icons.close_rounded, size: 18),
+                  ),
+          ).copyWith(
+            constraints: const BoxConstraints(minHeight: 44),
+            contentPadding: const EdgeInsets.symmetric(vertical: 11),
+          ),
     ),
   );
 }
@@ -235,15 +276,17 @@ class AppPickerField extends StatelessWidget {
     this.leading,
     this.onClear,
     this.height = 46,
+    this.busy = false,
   });
 
   final String? value;
   final String placeholder;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData icon;
   final IconData? leading;
   final VoidCallback? onClear;
   final double height;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -251,56 +294,67 @@ class AppPickerField extends StatelessWidget {
     final empty = value == null;
     final clear = empty ? null : onClear;
     final cupertino = AppPlatform.isCupertino;
-    return Material(
-      color: cupertino
-          ? Theme.of(context).inputDecorationTheme.fillColor
-          : scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(cupertino ? 14 : 12),
-        side: cupertino
-            ? BorderSide.none
-            : BorderSide(color: scheme.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              if (leading != null) ...[
-                AppIcon(leading, size: 19, color: scheme.onSurfaceVariant),
-                const SizedBox(width: 10),
+    return Opacity(
+      opacity: onTap == null && !busy ? 0.5 : 1,
+      child: Material(
+        color: cupertino
+            ? Theme.of(context).inputDecorationTheme.fillColor
+            : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cupertino ? 14 : 12),
+          side: cupertino
+              ? BorderSide.none
+              : BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: busy ? null : onTap,
+          child: SizedBox(
+            height: height,
+            child: Row(
+              children: [
+                const SizedBox(width: 12),
+                if (leading != null) ...[
+                  AppIcon(leading, size: 19, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Text(
+                    value ?? placeholder,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: empty ? scheme.onSurfaceVariant : scheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 6, right: 12),
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: AppSpinner(strokeWidth: 2),
+                    ),
+                  )
+                else if (clear != null)
+                  IconButton(
+                    onPressed: clear,
+                    tooltip: 'Очистить',
+                    icon: const AppIcon(Icons.close_rounded, size: 18),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6, right: 12),
+                    child: AppIcon(
+                      icon,
+                      size: 19,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
-              Expanded(
-                child: Text(
-                  value ?? placeholder,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: empty ? scheme.onSurfaceVariant : scheme.onSurface,
-                  ),
-                ),
-              ),
-              if (clear != null)
-                IconButton(
-                  onPressed: clear,
-                  tooltip: 'Очистить',
-                  icon: const AppIcon(Icons.close_rounded, size: 18),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(left: 6, right: 12),
-                  child: AppIcon(
-                    icon,
-                    size: 19,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -473,6 +527,78 @@ class AppEmptyState extends StatelessWidget {
   );
 }
 
+class AppDropButton extends StatelessWidget {
+  const AppDropButton({
+    super.key,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+    this.badge = 0,
+  });
+
+  final String label;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Badge(
+        isLabelVisible: badge > 0,
+        label: Text(badge > 99 ? '99+' : '$badge'),
+        offset: const Offset(2, -4),
+        child: Material(
+          color: scheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              AppPlatform.isCupertino ? 14 : 12,
+            ),
+            side: AppPlatform.isCupertino
+                ? BorderSide.none
+                : BorderSide(color: scheme.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              height: 44,
+              constraints: const BoxConstraints(maxWidth: 148),
+              padding: const EdgeInsets.only(left: 12, right: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                  AppIcon(
+                    Icons.arrow_drop_down_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AppToolButton extends StatelessWidget {
   const AppToolButton({
     super.key,
@@ -487,7 +613,7 @@ class AppToolButton extends StatelessWidget {
 
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final int badge;
   final bool busy;
   final bool filled;
@@ -501,34 +627,37 @@ class AppToolButton extends StatelessWidget {
         : scheme.onSurfaceVariant.withValues(alpha: muted ? 0.45 : 1);
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: filled ? scheme.primary : scheme.surface,
-        shape: AppPlatform.isCupertino
-            ? const CircleBorder()
-            : RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: filled
-                    ? BorderSide.none
-                    : BorderSide(color: scheme.outlineVariant),
+      child: Opacity(
+        opacity: onPressed == null ? 0.4 : 1,
+        child: Material(
+          color: filled ? scheme.primary : scheme.surface,
+          shape: AppPlatform.isCupertino
+              ? const CircleBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: filled
+                      ? BorderSide.none
+                      : BorderSide(color: scheme.outlineVariant),
+                ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : onPressed,
+            child: SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: busy
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: AppSpinner(strokeWidth: 2, color: ink),
+                      )
+                    : Badge(
+                        isLabelVisible: badge > 0,
+                        label: Text('$badge'),
+                        backgroundColor: scheme.primary,
+                        textColor: scheme.onPrimary,
+                        child: AppIcon(icon, size: 21, color: ink),
+                      ),
               ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: busy ? null : onPressed,
-          child: SizedBox.square(
-            dimension: 44,
-            child: Center(
-              child: busy
-                  ? SizedBox.square(
-                      dimension: 18,
-                      child: AppSpinner(strokeWidth: 2, color: ink),
-                    )
-                  : Badge(
-                      isLabelVisible: badge > 0,
-                      label: Text('$badge'),
-                      backgroundColor: scheme.primary,
-                      textColor: scheme.onPrimary,
-                      child: AppIcon(icon, size: 21, color: ink),
-                    ),
             ),
           ),
         ),
