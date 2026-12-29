@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/files/file_device.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/router/section_page.dart';
 import '../../../../core/widgets/create_on_open.dart';
@@ -93,8 +96,62 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
     });
   }
 
-  void _onSection(ExpenseSection section) {
-    context.read<ExpensesBloc>().add(ExpensesSectionChanged(section));
+  Future<void> _pickSection(
+    List<ExpenseSection> sections,
+    ExpenseSection current,
+  ) async {
+    final bloc = context.read<ExpensesBloc>();
+    final next = await showAppActionSheet<ExpenseSection>(
+      context: context,
+      icon: Icons.receipt_long_outlined,
+      caption: 'Расходы',
+      title: 'Раздел',
+      actions: [
+        for (final section in sections)
+          AppSheetActionItem(
+            value: section,
+            icon: expenseSectionIcon(section),
+            label: section.label,
+            selected: section == current,
+          ),
+      ],
+    );
+    if (next != null && next != current) {
+      bloc.add(ExpensesSectionChanged(next));
+    }
+  }
+
+  AppToolbarRow _toolbar(ExpensesState state) {
+    final ready = state is ExpensesReady ? state : null;
+    final section = ready?.section ?? ExpenseSection.company;
+    final sections = ready?.sections ?? const [ExpenseSection.company];
+    return AppToolbarRow(
+      search: AppSearchField(
+        controller: _search,
+        hint: section == ExpenseSection.cash
+            ? 'Поиск по записям кассы'
+            : 'Описание, номер заявки или автор',
+        onChanged: _onSearch,
+      ),
+      actions: [
+        if (sections.length > 1)
+          AppDropButton(
+            label: section.label,
+            tooltip: 'Раздел расходов',
+            badge: section == ExpenseSection.approvals
+                ? 0
+                : ready?.approvalsCount ?? 0,
+            onTap: () => _pickSection(sections, section),
+          ),
+        if (section.isList)
+          AppToolButton(
+            icon: Icons.tune_rounded,
+            tooltip: 'Фильтры',
+            badge: ready?.filters.activeCount ?? 0,
+            onPressed: _openFilters,
+          ),
+      ],
+    );
   }
 
   Future<void> _openFilters() async {
@@ -238,8 +295,9 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
           if (canCreate && state is ExpensesReady && !state.busy) {
             openCreateOnce(_openCreate);
           }
-          return Scaffold(
+          return AppToolbarScaffold(
             backgroundColor: Colors.transparent,
+            toolbar: _toolbar(state),
             floatingActionButton: canCreate
                 ? AppFab(
                     onPressed: state is ExpensesReady && !state.busy
@@ -255,12 +313,8 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
               onFilterChanged: (status) =>
                   bloc.add(ExpensesStatusFilterChanged(status)),
               onOpen: _openDetail,
-              onSection: _onSection,
               onFiltersChanged: (filters) =>
                   bloc.add(ExpensesFiltersChanged(filters)),
-              onOpenFilters: _openFilters,
-              search: _search,
-              onSearchChanged: _onSearch,
               onOpenReport: _reportFor(state),
               onLoadMore: () => bloc.add(const ExpensesMoreRequested()),
             ),

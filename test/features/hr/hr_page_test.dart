@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kosta_legal/core/theme/app_theme.dart';
+import 'package:kosta_legal/core/widgets/app_toolbar_scaffold.dart';
 import 'package:kosta_legal/core/widgets/floating_nav_bar.dart';
 import 'package:kosta_legal/features/hr/domain/hr_logic.dart';
 import 'package:kosta_legal/features/hr/presentation/bloc/hr_people_cubit.dart';
@@ -111,6 +112,21 @@ void main() {
         await tap(tester, find.text('Сбросить'));
         expect(find.text('Семён Орлов'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      }, variant: variant);
+
+      testWidgets('search and tools sit at the bottom', (tester) async {
+        await open(tester);
+        final bar = tester.getRect(find.byType(AppBottomToolbar));
+        expect(bar.bottom, 780);
+        for (final tool in [
+          find.byType(TextField),
+          find.byTooltip('Фильтр и сортировка'),
+          find.byTooltip('График отпусков'),
+        ]) {
+          expect(tester.getRect(tool).top, greaterThan(bar.top));
+        }
+        await tap(tester, find.byTooltip('График отпусков'));
+        expect(schedules, 1);
       }, variant: variant);
 
       testWidgets('filter by position and sort', (tester) async {

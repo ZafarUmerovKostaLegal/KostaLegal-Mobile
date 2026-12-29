@@ -74,6 +74,16 @@ InputDecoration appInputDecoration(
   );
 }
 
+class GlassControls extends InheritedWidget {
+  const GlassControls({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassControls>() != null;
+
+  @override
+  bool updateShouldNotify(GlassControls oldWidget) => false;
+}
+
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -165,6 +175,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
     widget.onChanged('');
   }
 
+  InputBorder? _glassBorder(BuildContext context) =>
+      GlassControls.of(context) ? InputBorder.none : null;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller,
@@ -197,6 +210,10 @@ class _AppSearchFieldState extends State<AppSearchField> {
           ).copyWith(
             constraints: const BoxConstraints(minHeight: 44),
             contentPadding: const EdgeInsets.symmetric(vertical: 11),
+            filled: !GlassControls.of(context),
+            border: _glassBorder(context),
+            enabledBorder: _glassBorder(context),
+            focusedBorder: _glassBorder(context),
           ),
     ),
   );
@@ -544,6 +561,7 @@ class AppDropButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final glass = GlassControls.of(context);
     return Tooltip(
       message: tooltip,
       child: Badge(
@@ -551,12 +569,12 @@ class AppDropButton extends StatelessWidget {
         label: Text(badge > 99 ? '99+' : '$badge'),
         offset: const Offset(2, -4),
         child: Material(
-          color: scheme.surface,
+          color: glass ? Colors.transparent : scheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(
               AppPlatform.isCupertino ? 14 : 12,
             ),
-            side: AppPlatform.isCupertino
+            side: glass || AppPlatform.isCupertino
                 ? BorderSide.none
                 : BorderSide(color: scheme.outlineVariant),
           ),
@@ -622,6 +640,7 @@ class AppToolButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final glass = GlassControls.of(context);
     final ink = filled
         ? scheme.onPrimary
         : scheme.onSurfaceVariant.withValues(alpha: muted ? 0.45 : 1);
@@ -630,12 +649,16 @@ class AppToolButton extends StatelessWidget {
       child: Opacity(
         opacity: onPressed == null ? 0.4 : 1,
         child: Material(
-          color: filled ? scheme.primary : scheme.surface,
+          color: filled
+              ? scheme.primary
+              : glass
+              ? Colors.transparent
+              : scheme.surface,
           shape: AppPlatform.isCupertino
               ? const CircleBorder()
               : RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: filled
+                  side: filled || glass
                       ? BorderSide.none
                       : BorderSide(color: scheme.outlineVariant),
                 ),

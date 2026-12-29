@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
@@ -83,6 +84,7 @@ class _ContactsPageState extends State<ContactsPage> {
           return AppTabScaffold(
             selectedIndex: _clients ? 1 : 0,
             onSelected: _select,
+            toolbar: _toolbar(state),
             items: [
               const FloatingNavItem(
                 label: 'Коллеги',
@@ -101,7 +103,8 @@ class _ContactsPageState extends State<ContactsPage> {
               child: Builder(
                 builder: (context) => Column(
                   children: [
-                    PageGutter(child: _toolbar(state)),
+                    if (state.access.canSeeClients)
+                      PageGutter(child: _toolbar(state)),
                     SizedBox(
                       height: 10,
                       child: Align(
@@ -125,24 +128,20 @@ class _ContactsPageState extends State<ContactsPage> {
         },
       );
 
-  Widget _toolbar(ContactsState state) => Row(
-    children: [
-      Expanded(
-        child: AppSearchField(
-          controller: _search,
-          hint: _clients ? 'Имя, компания, телефон' : 'Имя, должность, почта',
-          onChanged: (query) => setState(() => _query = query),
-        ),
-      ),
-      if (_clients && state.access.canManageClients) ...[
-        const SizedBox(width: 8),
+  AppToolbarRow _toolbar(ContactsState state) => AppToolbarRow(
+    search: AppSearchField(
+      controller: _search,
+      hint: _clients ? 'Имя, компания, телефон' : 'Имя, должность, почта',
+      onChanged: (query) => setState(() => _query = query),
+    ),
+    actions: [
+      if (_clients && state.access.canManageClients)
         AppToolButton(
           icon: Icons.add_rounded,
           tooltip: 'Добавить контакт',
           filled: true,
           onPressed: _add,
         ),
-      ],
     ],
   );
 

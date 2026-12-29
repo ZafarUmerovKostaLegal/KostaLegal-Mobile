@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
-import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
-import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_sections.dart';
@@ -20,11 +18,7 @@ class ExpensesListBody extends StatelessWidget {
     required this.onRefresh,
     required this.onFilterChanged,
     required this.onOpen,
-    this.onSection,
     this.onFiltersChanged,
-    this.onOpenFilters,
-    this.search,
-    this.onSearchChanged,
     this.onOpenReport,
     this.onLoadMore,
   });
@@ -34,37 +28,10 @@ class ExpensesListBody extends StatelessWidget {
 
   final ValueChanged<String?> onFilterChanged;
   final ValueChanged<String> onOpen;
-  final ValueChanged<ExpenseSection>? onSection;
 
   final ValueChanged<ExpenseFilters>? onFiltersChanged;
-  final VoidCallback? onOpenFilters;
-  final TextEditingController? search;
-  final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onOpenReport;
   final VoidCallback? onLoadMore;
-
-  Future<void> _pickSection(
-    BuildContext context,
-    List<ExpenseSection> sections,
-    ExpenseSection current,
-  ) async {
-    final next = await showAppActionSheet<ExpenseSection>(
-      context: context,
-      icon: Icons.receipt_long_outlined,
-      caption: 'Расходы',
-      title: 'Раздел',
-      actions: [
-        for (final section in sections)
-          AppSheetActionItem(
-            value: section,
-            icon: expenseSectionIcon(section),
-            label: section.label,
-            selected: section == current,
-          ),
-      ],
-    );
-    if (next != null && next != current) onSection?.call(next);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,31 +41,8 @@ class ExpensesListBody extends StatelessWidget {
     final initialLoading = state is ExpensesInitial || state is ExpensesLoading;
     final refreshing = ready?.refreshing ?? false;
     final filters = ready?.filters ?? const ExpenseFilters();
-    final sections = ready?.sections ?? const [ExpenseSection.company];
 
     final children = <Widget>[
-      _SearchRow(
-        controller: search,
-        onChanged: onSearchChanged,
-        hint: section == ExpenseSection.cash
-            ? 'Поиск по записям кассы'
-            : 'Описание, номер заявки или автор',
-        activeFilters: section.isList ? filters.activeCount : null,
-        onOpenFilters: section.isList ? onOpenFilters : null,
-        sections: sections.length < 2
-            ? null
-            : AppDropButton(
-                label: section.label,
-                tooltip: 'Раздел расходов',
-                badge: section == ExpenseSection.approvals
-                    ? 0
-                    : ready?.approvalsCount ?? 0,
-                onTap: ready == null || onSection == null
-                    ? null
-                    : () => _pickSection(context, sections, section),
-              ),
-      ),
-      const SizedBox(height: 14),
       Row(
         children: [
           Expanded(
@@ -261,55 +205,6 @@ String _plural(int n, String one, String few, String many) {
       ? one
       : (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many);
   return '$n $word';
-}
-
-class _SearchRow extends StatelessWidget {
-  const _SearchRow({
-    required this.controller,
-    required this.onChanged,
-    required this.hint,
-    required this.activeFilters,
-    required this.onOpenFilters,
-    required this.sections,
-  });
-
-  final TextEditingController? controller;
-  final ValueChanged<String>? onChanged;
-  final String hint;
-  final int? activeFilters;
-  final VoidCallback? onOpenFilters;
-  final Widget? sections;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = this.controller;
-    return Row(
-      children: [
-        Expanded(
-          child: controller == null
-              ? const SizedBox(height: 44)
-              : AppSearchField(
-                  controller: controller,
-                  hint: hint,
-                  onChanged: (text) => onChanged?.call(text),
-                ),
-        ),
-        if (sections case final sections?) ...[
-          const SizedBox(width: 8),
-          sections,
-        ],
-        if (activeFilters case final count?) ...[
-          const SizedBox(width: 8),
-          AppToolButton(
-            icon: Icons.tune_rounded,
-            tooltip: 'Фильтры',
-            badge: count,
-            onPressed: () => onOpenFilters?.call(),
-          ),
-        ],
-      ],
-    );
-  }
 }
 
 class _ActiveFilters extends StatelessWidget {

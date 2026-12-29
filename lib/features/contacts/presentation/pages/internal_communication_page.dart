@@ -6,6 +6,7 @@ import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/contacts_logic.dart';
 import '../../domain/contacts_models.dart';
@@ -106,14 +107,13 @@ class _InternalCommunicationPageState extends State<InternalCommunicationPage> {
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<InternalExtensionsCubit, InternalExtensionsState>(
-        builder: (context, state) => Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        builder: (context, state) => AppToolbarScaffold(
+          toolbar: _toolbar(state),
           body: ResponsivePageBody(
             edgeToEdge: true,
             child: Builder(
               builder: (context) => Column(
                 children: [
-                  PageGutter(child: _toolbar(state)),
                   SizedBox(
                     height: 10,
                     child: Align(
@@ -136,24 +136,20 @@ class _InternalCommunicationPageState extends State<InternalCommunicationPage> {
         ),
       );
 
-  Widget _toolbar(InternalExtensionsState state) => Row(
-    children: [
-      Expanded(
-        child: AppSearchField(
-          controller: _search,
-          hint: 'ФИО или номер',
-          onChanged: (query) => setState(() => _query = query),
-        ),
-      ),
-      if (state.canManage) ...[
-        const SizedBox(width: 8),
+  AppToolbarRow _toolbar(InternalExtensionsState state) => AppToolbarRow(
+    search: AppSearchField(
+      controller: _search,
+      hint: 'ФИО или номер',
+      onChanged: (query) => setState(() => _query = query),
+    ),
+    actions: [
+      if (state.canManage)
         AppToolButton(
           icon: Icons.add_rounded,
           tooltip: 'Добавить контакт',
           filled: true,
           onPressed: _edit,
         ),
-      ],
     ],
   );
 

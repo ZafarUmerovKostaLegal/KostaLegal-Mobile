@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
@@ -162,43 +161,6 @@ class _Kpi extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class TicketSearchRow extends StatelessWidget {
-  const TicketSearchRow({
-    super.key,
-    required this.controller,
-    required this.onChanged,
-    required this.onFilters,
-    required this.activeFilters,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onFilters;
-  final int activeFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: AppSearchField(
-            controller: controller,
-            hint: 'Поиск по теме или описанию',
-            onChanged: onChanged,
-          ),
-        ),
-        const SizedBox(width: 8),
-        AppToolButton(
-          icon: Icons.tune_rounded,
-          tooltip: 'Фильтры',
-          badge: activeFilters,
-          onPressed: onFilters,
-        ),
-      ],
     );
   }
 }

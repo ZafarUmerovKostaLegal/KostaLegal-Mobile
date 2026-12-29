@@ -7,6 +7,7 @@ import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/corporate_card.dart';
 import '../bloc/corporate_card_cubit.dart';
 import '../expense_ui.dart';
@@ -60,56 +61,56 @@ class _CorporateCardPageState extends State<CorporateCardPage> {
       BlocBuilder<CorporateCardCubit, CorporateCardState>(
         builder: (context, state) {
           final rows = state.visible;
-          return ResponsivePageBody(
-            edgeToEdge: true,
-            top: 8,
-            child: RefreshIndicator.adaptive(
-              onRefresh: _cubit.load,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverToBoxAdapter(child: _toolbar(context, state)),
-                  SliverPadding(
-                    padding: PageInsets.list(context, top: 4),
-                    sliver: _content(state, rows.length),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-
-  Widget _toolbar(BuildContext context, CorporateCardState state) {
-    final theme = Theme.of(context);
-    final filters = state.filters;
-    final error = state.error;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: withPageGutter([
-        Row(
-          children: [
-            Expanded(
-              child: AppSearchField(
+          return AppToolbarScaffold(
+            toolbar: AppToolbarRow(
+              search: AppSearchField(
                 controller: _search,
                 hint: 'Описание, владелец, комментарий',
                 onChanged: (text) => _cubit.setFilters(
                   _cubit.state.filters.copyWith(search: text),
                 ),
               ),
+              actions: [
+                AppToolButton(
+                  icon: Icons.tune_rounded,
+                  tooltip: 'Фильтры',
+                  badge: state.filters.activeCount,
+                  onPressed: _openFilters,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            AppToolButton(
-              icon: Icons.tune_rounded,
-              tooltip: 'Фильтры',
-              badge: filters.activeCount,
-              onPressed: _openFilters,
+            body: ResponsivePageBody(
+              edgeToEdge: true,
+              top: 8,
+              child: RefreshIndicator.adaptive(
+                onRefresh: _cubit.load,
+                child: Builder(
+                  builder: (context) => CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverToBoxAdapter(child: _header(context, state)),
+                      SliverPadding(
+                        padding: PageInsets.list(context, top: 4),
+                        sliver: _content(state, rows.length),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
+          );
+        },
+      );
+
+  Widget _header(BuildContext context, CorporateCardState state) {
+    final theme = Theme.of(context);
+    final filters = state.filters;
+    final error = state.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: withPageGutter([
         PageBleed(
           child: AppChipStrip(
             key: const Key('corporate-cards'),

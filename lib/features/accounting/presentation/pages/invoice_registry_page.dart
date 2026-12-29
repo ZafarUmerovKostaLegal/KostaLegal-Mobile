@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../domain/invoice_registry.dart';
@@ -59,91 +60,107 @@ class _InvoiceRegistryPageState extends State<InvoiceRegistryPage> {
       builder: (context, state) {
         final cubit = context.read<InvoiceRegistryCubit>();
         final visible = state.visible;
-        return ResponsivePageBody(
+        final search = AppSearchField(
+          controller: _search,
+          hint: 'Поиск по реестру',
+          onChanged: cubit.search,
+        );
+        final sections = widget.sections;
+        final body = ResponsivePageBody(
           edgeToEdge: true,
           top: 8,
           child: RefreshIndicator.adaptive(
             onRefresh: cubit.refresh,
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _Toolbar(
-                    state: state,
-                    search: _search,
-                    sections: widget.sections,
-                    onAddRow: state.year == registryManualYear
-                        ? widget.onAddRow
-                        : null,
+            child: Builder(
+              builder: (context) => CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _Toolbar(
+                      state: state,
+                      top: sections == null
+                          ? null
+                          : AppToolbarRow(search: search, actions: [sections]),
+                      onAddRow: state.year == registryManualYear
+                          ? widget.onAddRow
+                          : null,
+                    ),
                   ),
-                ),
-                SliverPadding(
-                  padding: PageInsets.list(context),
-                  sliver: SliverMainAxisGroup(
-                    slivers: [
-                      if (state.load == RegistryLoad.loading)
-                        const SliverToBoxAdapter(child: _Skeleton())
-                      else if (state.load == RegistryLoad.failure)
-                        SliverToBoxAdapter(
-                          child: AccountingMessage(
-                            icon: Icons.cloud_off_rounded,
-                            title: 'Реестр не загрузился',
-                            text: state.error,
-                            action: FilledButton.tonal(
-                              onPressed: () => cubit.selectYear(state.year),
-                              child: const Text('Повторить'),
+                  SliverPadding(
+                    padding: PageInsets.list(context),
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
+                        if (state.load == RegistryLoad.loading)
+                          const SliverToBoxAdapter(child: _Skeleton())
+                        else if (state.load == RegistryLoad.failure)
+                          SliverToBoxAdapter(
+                            child: AccountingMessage(
+                              icon: Icons.cloud_off_rounded,
+                              title: 'Реестр не загрузился',
+                              text: state.error,
+                              action: FilledButton.tonal(
+                                onPressed: () => cubit.selectYear(state.year),
+                                child: const Text('Повторить'),
+                              ),
+                            ),
+                          )
+                        else if (visible.isEmpty)
+                          SliverToBoxAdapter(
+                            child: AccountingMessage(
+                              icon: Icons.manage_search_rounded,
+                              title: state.rows.isEmpty
+                                  ? 'На этом листе пока нет строк'
+                                  : 'Ничего не найдено',
+                              text: state.rows.isEmpty
+                                  ? null
+                                  : 'Измените поиск или сбросьте фильтры',
+                              action: state.rows.isEmpty
+                                  ? null
+                                  : OutlinedButton(
+                                      onPressed: () {
+                                        _search.clear();
+                                        cubit.setFilter(const RegistryFilter());
+                                      },
+                                      child: const Text('Сбросить всё'),
+                                    ),
+                            ),
+                          )
+                        else
+                          SliverList.separated(
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, i) => RegistryRowCard(
+                              year: state.year,
+                              row: visible[i],
+                              onTap: () {
+                                final row = visible[i];
+                                if (widget.onRowTap case final open?) {
+                                  open(state.year, row, state.columns);
+                                  return;
+                                }
+                                showRegistryRowSheet<void>(
+                                  context,
+                                  year: state.year,
+                                  row: row,
+                                  columns: state.columns,
+                                );
+                              },
                             ),
                           ),
-                        )
-                      else if (visible.isEmpty)
-                        SliverToBoxAdapter(
-                          child: AccountingMessage(
-                            icon: Icons.manage_search_rounded,
-                            title: state.rows.isEmpty
-                                ? 'На этом листе пока нет строк'
-                                : 'Ничего не найдено',
-                            text: state.rows.isEmpty
-                                ? null
-                                : 'Измените поиск или сбросьте фильтры',
-                            action: state.rows.isEmpty
-                                ? null
-                                : OutlinedButton(
-                                    onPressed: () {
-                                      _search.clear();
-                                      cubit.setFilter(const RegistryFilter());
-                                    },
-                                    child: const Text('Сбросить всё'),
-                                  ),
-                          ),
-                        )
-                      else
-                        SliverList.separated(
-                          itemCount: visible.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, i) => RegistryRowCard(
-                            year: state.year,
-                            row: visible[i],
-                            onTap: () {
-                              final row = visible[i];
-                              if (widget.onRowTap case final open?) {
-                                open(state.year, row, state.columns);
-                                return;
-                              }
-                              showRegistryRowSheet<void>(
-                                context,
-                                year: state.year,
-                                row: row,
-                                columns: state.columns,
-                              );
-                            },
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
+        return sections == null
+            ? AppToolbarScaffold(
+                toolbar: AppToolbarRow(search: search),
+                body: body,
+              )
+            : body;
       },
     );
   }
@@ -152,14 +169,12 @@ class _InvoiceRegistryPageState extends State<InvoiceRegistryPage> {
 class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.state,
-    required this.search,
-    required this.sections,
+    required this.top,
     required this.onAddRow,
   });
 
   final InvoiceRegistryState state;
-  final TextEditingController search;
-  final Widget? sections;
+  final Widget? top;
   final VoidCallback? onAddRow;
 
   @override
@@ -205,22 +220,7 @@ class _Toolbar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: withPageGutter([
-        Row(
-          children: [
-            Expanded(
-              child: AppSearchField(
-                controller: search,
-                hint: 'Поиск по реестру',
-                onChanged: cubit.search,
-              ),
-            ),
-            if (sections case final sections?) ...[
-              const SizedBox(width: 8),
-              sections,
-            ],
-          ],
-        ),
-        const SizedBox(height: 12),
+        if (top case final top?) ...[top, const SizedBox(height: 12)],
         PageBleed(
           child: AppChipStrip(
             key: const Key('registry-years'),

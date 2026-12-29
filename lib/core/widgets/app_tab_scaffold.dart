@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_icon.dart';
+import 'app_toolbar_scaffold.dart';
 import 'floating_nav_bar.dart';
 
 class AppTabScaffold extends StatelessWidget {
@@ -10,17 +11,22 @@ class AppTabScaffold extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.body,
+    this.toolbar,
   });
 
   final List<FloatingNavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final Widget body;
+  final AppToolbarRow? toolbar;
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final tabbed = items.length > 1;
+    if (toolbar case final toolbar? when !tabbed) {
+      return AppToolbarScaffold(toolbar: toolbar, body: body);
+    }
     final useRail = tabbed && (size.width >= 600 || size.width > size.height);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final content = Padding(

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../admin/domain/admin_models.dart';
 import '../../../admin/presentation/admin_ui.dart';
@@ -60,46 +61,35 @@ class _HrPageState extends State<HrPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: ResponsivePageBody(
-      edgeToEdge: true,
-      child: BlocBuilder<HrPeopleCubit, HrPeopleState>(
-        builder: (context, state) => Column(
-          children: [
-            const SizedBox(height: 10),
-            PageGutter(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppSearchField(
-                      controller: _search,
-                      hint: 'Имя, почта или должность',
-                      onChanged: _cubit.search,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AppToolButton(
-                    icon: Icons.tune_rounded,
-                    tooltip: 'Фильтр и сортировка',
-                    badge: state.filter.count,
-                    onPressed: () => _filter(state),
-                  ),
-                  const SizedBox(width: 8),
-                  AppToolButton(
-                    icon: Icons.calendar_month_outlined,
-                    tooltip: 'График отпусков',
-                    onPressed: widget.onOpenSchedule,
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context) =>
+      BlocBuilder<HrPeopleCubit, HrPeopleState>(
+        builder: (context, state) => AppToolbarScaffold(
+          toolbar: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Имя, почта или должность',
+              onChanged: _cubit.search,
             ),
-            const SizedBox(height: 10),
-            Expanded(child: _list(context, state)),
-          ],
+            actions: [
+              AppToolButton(
+                icon: Icons.tune_rounded,
+                tooltip: 'Фильтр и сортировка',
+                badge: state.filter.count,
+                onPressed: () => _filter(state),
+              ),
+              AppToolButton(
+                icon: Icons.calendar_month_outlined,
+                tooltip: 'График отпусков',
+                onPressed: widget.onOpenSchedule,
+              ),
+            ],
+          ),
+          body: ResponsivePageBody(
+            edgeToEdge: true,
+            child: Builder(builder: (context) => _list(context, state)),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget _list(BuildContext context, HrPeopleState state) {
     final people = state.visible;

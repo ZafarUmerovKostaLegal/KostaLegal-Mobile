@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
 import '../bloc/files_load_cubit.dart';
@@ -42,10 +43,18 @@ class _DeletedFilesPageState extends State<DeletedFilesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => AppToolbarScaffold(
+    toolbar: AppToolbarRow(
+      search: AppSearchField(
+        controller: _search,
+        hint: 'Имя, папка или кто удалил',
+        onChanged: (_) => setState(() {}),
+      ),
+    ),
     appBar: AppBar(title: const Text('Удалённые файлы')),
     body: SafeArea(
       top: false,
+      bottom: false,
       child: ResponsivePageBody(
         edgeToEdge: true,
         child:
@@ -71,12 +80,6 @@ class _DeletedFilesPageState extends State<DeletedFilesPage> {
                   onRefresh: _cubit.load,
                   count: files.length,
                   header: [
-                    AppSearchField(
-                      controller: _search,
-                      hint: 'Имя, папка или кто удалил',
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 8),
                     const AppHint(
                       'Всё, что удалили с Диска и из задач Legal Hub. Файл '
                       'Диска можно вернуть в его папку.',

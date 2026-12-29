@@ -3,7 +3,7 @@ import UIKit
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // Kosta Daily push straight through APNs (no Firebase). Dart side:
   // lib/features/kosta_daily/presentation/chat_push_messaging.dart
   private var apnsChannel: FlutterMethodChannel?
@@ -16,20 +16,19 @@ import UserNotifications
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
     UNUserNotificationCenter.current().delegate = self
-    if let remote = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
-      pendingRoomId = Self.roomId(from: remote)
-    }
-    if let registrar = registrar(forPlugin: "KostaDailyApns") {
-      let channel = FlutterMethodChannel(
-        name: "kosta_daily/apns", binaryMessenger: registrar.messenger())
-      channel.setMethodCallHandler { [weak self] call, result in
-        self?.handleApns(call, result: result)
-      }
-      apnsChannel = channel
-    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let channel = FlutterMethodChannel(
+      name: "kosta_daily/apns",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    channel.setMethodCallHandler { [weak self] call, result in
+      self?.handleApns(call, result: result)
+    }
+    apnsChannel = channel
   }
 
   private func handleApns(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

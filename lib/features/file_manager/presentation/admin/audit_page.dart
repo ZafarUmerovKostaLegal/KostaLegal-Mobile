@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_admin_logic.dart';
 import '../../domain/file_admin_models.dart';
@@ -212,13 +212,39 @@ class _AuditLogPageState extends State<AuditLogPage> {
     bloc: _cubit,
     builder: (context, state) => FilesScaffold(
       title: 'Журнал аудита',
+      toolbar: _toolbar(state),
       child: Builder(builder: (context) => _body(context, state)),
     ),
   );
 
+  AppToolbarRow _toolbar(AuditState state) => AppToolbarRow(
+    search: AppSearchField(
+      controller: _search,
+      hint: 'Документ, сотрудник или дело…',
+      onChanged: (_) {
+        _typing?.cancel();
+        _typing = Timer(const Duration(milliseconds: 350), _apply);
+      },
+    ),
+    actions: [
+      AppToolButton(
+        icon: Icons.tune_rounded,
+        tooltip: 'Фильтры',
+        badge: [_action, _person, _matter].nonNulls.length,
+        onPressed: _filters,
+      ),
+      AppToolButton(
+        icon: Icons.download_rounded,
+        tooltip: 'Экспорт CSV',
+        onPressed: () {
+          if (state.items.isNotEmpty) _export();
+        },
+      ),
+    ],
+  );
+
   Widget _body(BuildContext context, AuditState state) {
     final now = DateTime.now();
-    final filters = [_action, _person, _matter].nonNulls.length;
     final rows = <Object>[
       for (final day in auditDays(state.items)) ...[
         day,
@@ -228,39 +254,6 @@ class _AuditLogPageState extends State<AuditLogPage> {
     ];
     return Column(
       children: [
-        const SizedBox(height: 10),
-        PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Документ, сотрудник или дело…',
-                  onChanged: (_) {
-                    _typing?.cancel();
-                    _typing = Timer(const Duration(milliseconds: 350), _apply);
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              AppToolButton(
-                icon: Icons.tune_rounded,
-                tooltip: 'Фильтры',
-                badge: filters,
-                onPressed: _filters,
-              ),
-              const SizedBox(width: 8),
-              AppToolButton(
-                icon: Icons.download_rounded,
-                tooltip: 'Экспорт CSV',
-                onPressed: () {
-                  if (state.items.isNotEmpty) _export();
-                },
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
         ChoiceStrip(
           gutter: true,
           values: AuditGroup.values,

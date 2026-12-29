@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../vacation/presentation/vacation_policy.dart';
 import '../../model/faq_content.dart';
@@ -36,44 +37,48 @@ class _FaqPageState extends State<FaqPage> {
     final content = faqContent(Localizations.localeOf(context));
     final searching = _query.trim().isNotEmpty;
     final items = matchingFaq(content.items, _query);
-    return ResponsivePageBody(
-      edgeToEdge: true,
-      child: Builder(
-        builder: (context) => ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: PageInsets.list(context),
-          children: [
-            AppSearchField(
-              controller: _search,
-              hint: content.search,
-              onChanged: (query) => setState(() => _query = query),
-            ),
-            const SizedBox(height: 12),
-            if (!searching) ...[
-              InfoHero(
-                icon: Icons.quiz_outlined,
-                title: content.heroTitle,
-                text: content.heroText,
-              ),
-              const SizedBox(height: 18),
-              _category(context, content),
-              const SizedBox(height: 14),
+    return AppToolbarScaffold(
+      toolbar: AppToolbarRow(
+        search: AppSearchField(
+          controller: _search,
+          hint: content.search,
+          onChanged: (query) => setState(() => _query = query),
+        ),
+      ),
+      body: ResponsivePageBody(
+        edgeToEdge: true,
+        child: Builder(
+          builder: (context) => ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: PageInsets.list(context),
+            children: [
+              if (!searching) ...[
+                InfoHero(
+                  icon: Icons.quiz_outlined,
+                  title: content.heroTitle,
+                  text: content.heroText,
+                ),
+                const SizedBox(height: 18),
+                _category(context, content),
+                const SizedBox(height: 14),
+              ],
+              if (items.isEmpty)
+                AppEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: content.empty,
+                ),
+              for (final item in items)
+                _FaqTile(
+                  key: ValueKey(item.question),
+                  item: item,
+                  open:
+                      searching || _open.contains(content.items.indexOf(item)),
+                  onTap: searching
+                      ? null
+                      : () => _toggle(content.items.indexOf(item)),
+                ),
             ],
-            if (items.isEmpty)
-              AppEmptyState(
-                icon: Icons.search_off_rounded,
-                title: content.empty,
-              ),
-            for (final item in items)
-              _FaqTile(
-                key: ValueKey(item.question),
-                item: item,
-                open: searching || _open.contains(content.items.indexOf(item)),
-                onTap: searching
-                    ? null
-                    : () => _toggle(content.items.indexOf(item)),
-              ),
-          ],
+          ),
         ),
       ),
     );

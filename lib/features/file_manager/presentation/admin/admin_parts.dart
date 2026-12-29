@@ -5,6 +5,7 @@ import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../domain/file_admin_models.dart';
@@ -84,20 +85,27 @@ class FilesScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions = const [],
+    this.toolbar,
   });
 
   final String title;
   final List<Widget> actions;
   final Widget child;
+  final AppToolbarRow? toolbar;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: actions),
-    body: SafeArea(
+  Widget build(BuildContext context) {
+    final appBar = AppBar(title: Text(title), actions: actions);
+    final toolbar = this.toolbar;
+    final body = SafeArea(
       top: false,
+      bottom: toolbar == null,
       child: ResponsivePageBody(edgeToEdge: true, child: child),
-    ),
-  );
+    );
+    return toolbar == null
+        ? Scaffold(appBar: appBar, body: body)
+        : AppToolbarScaffold(appBar: appBar, toolbar: toolbar, body: body);
+  }
 }
 
 class ChoiceStrip<T> extends StatelessWidget {

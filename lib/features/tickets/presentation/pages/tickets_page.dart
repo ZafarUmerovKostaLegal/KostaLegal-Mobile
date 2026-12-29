@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/adaptive_controls.dart';
+import '../../../../core/widgets/app_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/auth/org_roles.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/router/app_routes.dart';
@@ -147,8 +149,23 @@ class _TicketsPageState extends State<TicketsPage> with CreateOnOpen {
             (ready.statusFilter != null ? 1 : 0) +
             (ready.priorityFilter != null ? 1 : 0);
 
-        return Scaffold(
+        return AppToolbarScaffold(
           backgroundColor: Colors.transparent,
+          toolbar: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Поиск по теме или описанию',
+              onChanged: (value) => bloc.add(TicketsListSearchChanged(value)),
+            ),
+            actions: [
+              AppToolButton(
+                icon: Icons.tune_rounded,
+                tooltip: 'Фильтры',
+                badge: activeFilters,
+                onPressed: () => _openFilters(ready),
+              ),
+            ],
+          ),
           floatingActionButton: ready.canCreate
               ? AppFab(
                   onPressed: ready.creating ? null : () => _openCreate(ready),
@@ -205,14 +222,6 @@ class _TicketsPageState extends State<TicketsPage> with CreateOnOpen {
                                   onSelect: (value) => bloc.add(
                                     TicketsListStatusFilterChanged(value),
                                   ),
-                                ),
-                                const SizedBox(height: 14),
-                                TicketSearchRow(
-                                  controller: _search,
-                                  activeFilters: activeFilters,
-                                  onChanged: (value) =>
-                                      bloc.add(TicketsListSearchChanged(value)),
-                                  onFilters: () => _openFilters(ready),
                                 ),
                                 TicketActiveFilters(
                                   ready: ready,

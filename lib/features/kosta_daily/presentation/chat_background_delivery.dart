@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_background_service/flutter_background_service.dart';
+import 'package:flutter_background_service_platform_interface/flutter_background_service_platform_interface.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,7 +33,8 @@ class AndroidChatBackgroundDelivery
 
   final void Function(ServiceInstance service) onStart;
 
-  final _service = FlutterBackgroundService();
+  FlutterBackgroundServicePlatform get _service =>
+      FlutterBackgroundServicePlatform.instance;
   StreamSubscription<Map<String, dynamic>?>? _hello;
   bool _observing = false;
 
@@ -83,7 +84,7 @@ class AndroidChatBackgroundDelivery
           .on(ChatBackgroundProtocol.hello)
           .listen((_) => _sendForeground());
     }
-    if (!await _service.isRunning()) await _service.startService();
+    if (!await _service.isServiceRunning()) await _service.start();
     _sendForeground();
     return true;
   }
@@ -94,7 +95,7 @@ class AndroidChatBackgroundDelivery
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(ChatBackgroundProtocol.userIdKey);
     try {
-      if (await _service.isRunning()) {
+      if (await _service.isServiceRunning()) {
         _service.invoke(ChatBackgroundProtocol.stop);
       }
     } on MissingPluginException catch (_) {}
