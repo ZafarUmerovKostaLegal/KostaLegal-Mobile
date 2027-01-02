@@ -46,6 +46,7 @@ class NativeMicrosoftAuthorization implements MicrosoftAuthorization {
             tokenEndpoint: ApiConfig.azureTokenEndpoint,
           ),
           scopes: ApiConfig.azureScopes,
+          promptValues: const [Prompt.selectAccount],
         ),
       );
 

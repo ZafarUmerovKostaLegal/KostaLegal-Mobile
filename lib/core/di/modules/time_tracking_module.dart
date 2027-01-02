@@ -37,6 +37,8 @@ import '../../../features/time_tracking/presentation/tt_global_timer_controller.
 import '../../../features/time_tracking/presentation/tt_outlook_calendar_controller.dart';
 import '../../../features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import '../../../features/time_tracking/presentation/tt_timer_pip_service.dart';
+import '../../../features/time_tracking/presentation/tt_timer_reminder_platform.dart';
+import '../../../features/time_tracking/presentation/tt_timer_reminder_service.dart';
 import '../../../features/time_tracking/presentation/tt_timer_live_activity_service.dart';
 
 void registerTimeTracking(GetIt container) {
@@ -137,6 +139,13 @@ void registerTimeTracking(GetIt container) {
   );
   container.registerLazySingleton(
     () => TtTimerLiveActivityService(container()),
+    dispose: (service) => service.dispose(),
+  );
+  container.registerLazySingleton<TtTimerReminderPlatform>(
+    FlutterTtTimerReminderPlatform.new,
+  );
+  container.registerLazySingleton(
+    () => TtTimerReminderService(container(), container()),
     dispose: (service) => service.dispose(),
   );
 

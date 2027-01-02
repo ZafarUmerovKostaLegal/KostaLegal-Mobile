@@ -151,6 +151,11 @@ class _TimesheetPageState extends State<TimesheetPage>
   ) async {
     final today = TimesheetDates.ymd(DateTime.now());
     if (entry.workDate == today) {
+      final notes = TimesheetDescription.parse(entry.description).notes;
+      if (!TimesheetDescription.notesAreValid(notes)) {
+        await _openEditor(context, state, cloneFrom: entry);
+        return;
+      }
       context.read<TimesheetBloc>().add(
         TimesheetTimerStarted(
           description: entry.description,
@@ -205,7 +210,7 @@ class _TimesheetPageState extends State<TimesheetPage>
       workDate: ymd,
       durationSeconds: 0,
       isBillable: true,
-      description: notes,
+      description: '\n$notes',
     );
     await _openEditor(
       context,

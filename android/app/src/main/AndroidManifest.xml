@@ -72,6 +72,9 @@
             android:name="id.flutter.flutter_background_service.WatchdogReceiver"
             android:exported="false"
             tools:replace="android:exported" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
     </application>
     <queries>
         <intent>

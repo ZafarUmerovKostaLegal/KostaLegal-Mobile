@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_live_activity_service.dart';
+import 'package:kosta_legal/features/time_tracking/presentation/tt_timer_reminder_platform.dart';
 
 void main() {
   String read(String path) =>
@@ -68,6 +69,24 @@ void main() {
     expect(sourcesOf('TimerActivity'), contains('TimerActivityShared.swift'));
     expect(sourcesOf('TimerActivity'), contains('TimerLiveActivity.swift'));
     expect(sourcesOf('RunnerTests'), contains('TimerActivityTests.swift'));
+  });
+
+  test('Swift cancels the same reminder that Dart schedules', () {
+    expect(
+      read('ios/TimerActivity/TimerActivityShared.swift'),
+      contains(
+        'identifier = "${FlutterTtTimerReminderPlatform.notificationId}"',
+      ),
+    );
+  });
+
+  test('Android can deliver the scheduled reminder', () {
+    expect(
+      read('android/app/src/main/AndroidManifest.xml'),
+      contains(
+        'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver',
+      ),
+    );
   });
 
   test('Swift and Dart agree on the channel and its messages', () {

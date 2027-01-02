@@ -101,6 +101,7 @@ void main() {
       await tester.enterText(duration, '0:00');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
+      await _enterNotes(tester, 'Подготовка договора');
       await _tapSave(tester);
       expect(find.text('Минимум 1 минута'), findsOneWidget);
       expect(draft, isNull);
@@ -115,6 +116,86 @@ void main() {
       expect(draft?.taskId, 'task-a');
     },
   );
+
+  for (final (name, timer, duration) in [
+    ('time', true, '1:15'),
+    ('the timer', false, '0:00'),
+  ]) {
+    testWidgets('editor requires a five character note to add $name', (
+      tester,
+    ) async {
+      await _tallSurface(tester);
+      TimesheetEntryDraft? draft;
+      await tester.pumpWidget(
+        _editorHost(
+          onDraft: (result) => draft = result,
+          timerAlreadyRunning: timer,
+          loader: ({required clientId, required projectId}) async =>
+              const Right([
+                TtTask(
+                  id: 'task-a',
+                  projectId: 'one',
+                  name: 'Задача А',
+                  billableByDefault: true,
+                  billingMode: 'hourly',
+                ),
+              ]),
+        ),
+      );
+      await _open(tester);
+      await _chooseProject(tester, _first.name);
+      await _chooseTask(tester, 'Задача А');
+      await tester.enterText(
+        find.byKey(const Key('timesheet_duration_field')),
+        duration,
+      );
+      await tester.pumpAndSettle();
+      for (final notes in ['', '    ', 'абвг', '  абвг  ']) {
+        await _enterNotes(tester, notes);
+        await _tapSave(tester);
+        expect(
+          find.text('Заполните примечание — минимум 5 символов'),
+          findsOneWidget,
+        );
+        expect(draft, isNull);
+      }
+      await _enterNotes(tester, 'абвгд');
+      await _tapSave(tester);
+      expect(draft?.notes, 'абвгд');
+      expect(draft?.startTimer, !timer);
+    });
+  }
+
+  testWidgets('editor requires a note when editing an entry without one', (
+    tester,
+  ) async {
+    await _tallSurface(tester);
+    TimesheetEntryDraft? draft;
+    await tester.pumpWidget(
+      _editorHost(
+        initial: const TimeEntry(
+          id: 'entry',
+          authUserId: 7,
+          workDate: '2024-02-29',
+          durationSeconds: 3600,
+          isBillable: true,
+          projectId: 'one',
+          taskId: 'task-a',
+          description: 'Задача А',
+        ),
+        onDraft: (result) => draft = result,
+        loader: ({required clientId, required projectId}) async =>
+            const Left(NetworkFailure('offline')),
+      ),
+    );
+    await _open(tester);
+    await _tapSave(tester);
+    expect(
+      find.text('Заполните примечание — минимум 5 символов'),
+      findsOneWidget,
+    );
+    expect(draft, isNull);
+  });
 
   testWidgets('editor ignores a stale task response after switching projects', (
     tester,
@@ -148,6 +229,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Не удалось загрузить задачи'), findsNothing);
     await _chooseTask(tester, 'Новая задача');
+    await _enterNotes(tester, 'Подготовка договора');
     await _tapSave(tester);
     expect(draft?.projectId, _second.id);
     expect(draft?.taskId, 'new');
@@ -170,7 +252,7 @@ void main() {
             isBillable: true,
             projectId: 'one',
             taskId: 'archived-task',
-            description: 'Archived task name',
+            description: 'Archived task name\nПодготовка договора',
           ),
           onDraft: (result) => draft = result,
           loader: ({required clientId, required projectId}) async =>
@@ -190,6 +272,11 @@ void main() {
       expect(draft?.durationSeconds, 61);
     },
   );
+}
+
+Future<void> _enterNotes(WidgetTester tester, String text) async {
+  await tester.enterText(find.byKey(const Key('timesheet_notes_field')), text);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _tallSurface(WidgetTester tester) async {

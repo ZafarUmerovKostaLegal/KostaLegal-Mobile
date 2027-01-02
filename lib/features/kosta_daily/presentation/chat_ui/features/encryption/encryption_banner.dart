@@ -22,6 +22,15 @@ class EncryptionBanner extends StatelessWidget {
       BlocBuilder<EncryptionCubit, ChatEncryptionStatus?>(
         builder: (context, status) {
           final (text, action) = switch (status) {
+            ChatEncryptionStatus(
+              phase: ChatEncryptionPhase.locked,
+              autoKeys: true,
+            ) =>
+              (
+                'Чтобы открыть переписку здесь, один раз зайдите в Kosta Daily '
+                    'на прежнем устройстве',
+                'Подробнее',
+              ),
             ChatEncryptionStatus(phase: ChatEncryptionPhase.locked) => (
               'Подтвердите это устройство, чтобы читать зашифрованные чаты',
               'Подтвердить',

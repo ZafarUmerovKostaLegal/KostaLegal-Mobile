@@ -7,6 +7,7 @@ import '../../../../core/error/exceptions.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
 import '../../domain/todo_repository.dart';
+import '../../domain/todo_view_memory.dart';
 import 'todo_state.dart';
 
 export 'todo_state.dart';
@@ -14,12 +15,16 @@ export 'todo_state.dart';
 typedef _Change = TodoBoard Function(TodoBoard board);
 
 class TodoCubit extends Cubit<TodoState> {
-  TodoCubit({required TodoRepository repository, DateTime Function()? clock})
-    : _repo = repository,
-      now = clock ?? DateTime.now,
-      super(const TodoState());
+  TodoCubit({
+    required TodoRepository repository,
+    this.memory,
+    DateTime Function()? clock,
+  }) : _repo = repository,
+       now = clock ?? DateTime.now,
+       super(const TodoState());
 
   final TodoRepository _repo;
+  final TodoViewMemory? memory;
   final DateTime Function() now;
 
   TodoBoard? _server;
@@ -70,7 +75,7 @@ class TodoCubit extends Cubit<TodoState> {
       final boards = await _repo.boards();
       if (request != _opening) return;
       _emit(state.copyWith(boards: boards));
-      final id = preferredTodoBoard(boards);
+      final id = preferredTodoBoard(boards, remembered: memory?.boardId);
       final board = id == null
           ? await _repo.currentBoard()
           : await _repo.board(id);
@@ -87,6 +92,7 @@ class TodoCubit extends Cubit<TodoState> {
     final switched = _server?.id != board.id;
     _server = board;
     if (switched) {
+      memory?.rememberBoard(board.id);
       _pending.clear();
       _emit(
         state.copyWith(

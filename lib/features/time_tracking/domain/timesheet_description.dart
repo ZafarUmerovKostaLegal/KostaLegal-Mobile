@@ -1,4 +1,9 @@
 abstract final class TimesheetDescription {
+  static const minNotesLength = 5;
+
+  static bool notesAreValid(String notes) =>
+      notes.trim().length >= minNotesLength;
+
   static ({String task, String notes}) parse(String? raw) {
     if (raw == null || raw.trim().isEmpty) {
       return (task: '', notes: '');

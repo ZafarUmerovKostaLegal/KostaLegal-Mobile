@@ -47,9 +47,10 @@ class TodoAccess {
 bool canRenameTodoBoard(String? role) =>
     normalizeTodoRole(role) == null || TodoAccess(role).canEditStructure;
 
-int? preferredTodoBoard(TodoBoardsList list) {
+int? preferredTodoBoard(TodoBoardsList list, {int? remembered}) {
   if (list.items.isEmpty) return null;
   final ids = {for (final b in list.items) b.id};
+  if (ids.contains(remembered)) return remembered;
   if (ids.contains(list.lastSelectedId)) return list.lastSelectedId;
   if (ids.contains(list.currentId)) return list.currentId;
   return list.items.first.id;

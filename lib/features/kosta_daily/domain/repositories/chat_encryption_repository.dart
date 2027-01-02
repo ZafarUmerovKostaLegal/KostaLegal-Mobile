@@ -13,8 +13,14 @@ abstract interface class ChatEncryptionRepository {
   Future<void> confirmCompanyKey(CompanyKeyDraft draft, String fileText);
   Future<List<int>> usersWithKeys();
   Future<String> reissueCode(int userId, String companyFile);
+  Future<List<int>> usersWithoutServerKey();
+  Future<List<int>> keepKeysWithCompanyFile(
+    List<int> userIds,
+    String companyFile,
+  );
 
   Future<void> createIdentity();
+  Future<void> checkServerKey();
   Future<RecoveryCodeDraft> draftRecoveryCode();
   Future<void> unlockWithCode(String code);
   Future<void> forgetThisDevice();

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/theme/system_ui.dart';
 import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/todo_models.dart';
 import '../bloc/todo_cubit.dart';
 import '../todo_files.dart';
@@ -19,6 +21,8 @@ import '../widgets/todo_boards_sheet.dart';
 import '../widgets/todo_people_sheets.dart';
 import '../widgets/todo_photo_theme.dart';
 import '../widgets/todo_planner_sheet.dart';
+
+const double _minBoardHeight = 160;
 
 class TodoPage extends StatelessWidget {
   const TodoPage({
@@ -57,7 +61,6 @@ class _TodoViewState extends State<_TodoView> {
   late final TodoCubit _cubit = context.todo;
   late final AppLifecycleListener _lifecycle;
   final _search = TextEditingController();
-  bool _searching = false;
 
   @override
   void initState() {
@@ -221,10 +224,9 @@ class _TodoViewState extends State<_TodoView> {
     }
   }
 
-  void _closeSearch() {
+  void _clearSearch() {
     _search.clear();
     _cubit.setSearch('');
-    setState(() => _searching = false);
   }
 
   static String _title(TodoBoard board) =>
@@ -234,7 +236,7 @@ class _TodoViewState extends State<_TodoView> {
   Widget build(BuildContext context) {
     return BlocConsumer<TodoCubit, TodoState>(
       listener: (context, state) {
-        if (state.search.isEmpty && _search.text.isNotEmpty) _closeSearch();
+        if (state.search.isEmpty && _search.text.isNotEmpty) _search.clear();
       },
       builder: (context, state) {
         final board = state.board;
@@ -242,9 +244,9 @@ class _TodoViewState extends State<_TodoView> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: AppSystemUi.overlayFor(context.todoScheme.brightness),
           child: PopScope(
-            canPop: !_searching,
+            canPop: state.search.isEmpty,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _closeSearch();
+              if (!didPop) _clearSearch();
             },
             child: Stack(
               fit: StackFit.expand,
@@ -275,7 +277,7 @@ class _TodoViewState extends State<_TodoView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        PageGutter(child: _toolbar(state)),
+                        PageGutter(child: _header(state)),
                         if (state.invites.isNotEmpty)
                           PageGutter(
                             child: _Banner(
@@ -311,10 +313,25 @@ class _TodoViewState extends State<_TodoView> {
                             ),
                         ],
                         const SizedBox(height: 4),
-                        Expanded(child: _body(state)),
-                        SizedBox(
-                          height: MediaQuery.viewPaddingOf(context).bottom,
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final height = math.max(
+                                constraints.maxHeight,
+                                _minBoardHeight,
+                              );
+                              return ClipRect(
+                                child: OverflowBox(
+                                  alignment: Alignment.topCenter,
+                                  minHeight: height,
+                                  maxHeight: height,
+                                  child: _body(state),
+                                ),
+                              );
+                            },
+                          ),
                         ),
+                        AppBottomToolbar(fade: false, child: _toolbar(state)),
                       ],
                     ),
                   ),
@@ -363,7 +380,28 @@ class _TodoViewState extends State<_TodoView> {
     );
   }
 
-  Widget _toolbar(TodoState state) {
+  Widget _toolbar(TodoState state) => AppToolbarRow(
+    search: AppSearchField(
+      controller: _search,
+      hint: 'Поиск задач',
+      onChanged: _cubit.setSearch,
+    ),
+    actions: [
+      AppToolButton(
+        icon: Icons.calendar_month_outlined,
+        tooltip: 'Планировщик',
+        onPressed: () => showTodoPlanner(context),
+      ),
+      AppToolButton(
+        icon: Icons.more_horiz_rounded,
+        tooltip: 'Дополнительно',
+        badge: state.invites.length,
+        onPressed: () => _menu(state),
+      ),
+    ],
+  );
+
+  Widget _header(TodoState state) {
     final scheme = context.todoScheme;
     Widget panel(Widget child) => Material(
       color: scheme.surface,
@@ -374,94 +412,59 @@ class _TodoViewState extends State<_TodoView> {
       ),
       child: SizedBox(height: 42, child: child),
     );
-    if (_searching) {
-      return AppSearchField(
-        controller: _search,
-        autofocus: true,
-        dense: true,
-        hint: 'Поиск задач',
-        onChanged: _cubit.setSearch,
-        onClose: _closeSearch,
-      );
-    }
-    final actions = panel(_actions(state, scheme));
-    if (widget.onBack == null) return actions;
-    return Row(
-      children: [
-        panel(
-          _ToolButton(
-            icon: Icons.arrow_back_rounded,
-            tooltip: 'Назад',
-            onTap: widget.onBack,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(child: actions),
-      ],
-    );
-  }
-
-  Widget _actions(TodoState state, ColorScheme scheme) {
     final board = state.board;
     return Row(
       children: [
+        if (widget.onBack != null) ...[
+          panel(
+            SizedBox(
+              width: 42,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                tooltip: 'Назад',
+                onPressed: widget.onBack,
+                color: scheme.onSurfaceVariant,
+                icon: const AppIcon(Icons.arrow_back_rounded, size: 20),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
         Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Tooltip(
+          child: panel(
+            Tooltip(
               message: 'Выбрать другую доску',
               child: InkWell(
                 onTap: () => showTodoBoards(context),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: SizedBox(
-                    height: 40,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            board == null ? 'Доски' : _title(board),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                            ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          board == null ? 'Доски' : _title(board),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        AppIcon(
-                          Icons.expand_more_rounded,
-                          size: 20,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 4),
+                      AppIcon(
+                        Icons.expand_more_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
         ),
-        _ToolButton(
-          icon: Icons.search_rounded,
-          tooltip: 'Поиск задач',
-          onTap: board == null ? null : () => setState(() => _searching = true),
-        ),
-        _ToolButton(
-          icon: Icons.calendar_month_outlined,
-          tooltip: 'Планировщик',
-          onTap: () => showTodoPlanner(context),
-        ),
-        _ToolButton(
-          icon: Icons.more_horiz_rounded,
-          tooltip: 'Дополнительно',
-          badge: state.invites.length,
-          onTap: () => _menu(state),
-        ),
-        const SizedBox(width: 2),
       ],
     );
   }
@@ -496,39 +499,6 @@ class _StatusBarShade extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ToolButton extends StatelessWidget {
-  const _ToolButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.badge = 0,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 42,
-      height: 40,
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        tooltip: tooltip,
-        onPressed: onTap,
-        color: context.todoScheme.onSurfaceVariant,
-        icon: Badge.count(
-          count: badge,
-          isLabelVisible: badge > 0,
-          child: AppIcon(icon, size: 20),
         ),
       ),
     );
@@ -627,13 +597,15 @@ class _Skeleton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: scheme.outlineVariant),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              block(20),
-              for (var n = 0; n < 3 - i; n++) block(n.isEven ? 64 : 48),
-            ],
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                block(20),
+                for (var n = 0; n < 3 - i; n++) block(n.isEven ? 64 : 48),
+              ],
+            ),
           ),
         ),
       ),

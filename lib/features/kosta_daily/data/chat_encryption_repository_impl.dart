@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../../core/error/exceptions.dart';
 import '../domain/entities/chat_encryption.dart';
@@ -84,6 +85,8 @@ class ChatEncryptionRepositoryImpl implements ChatEncryptionRepository {
       phase: current.phase,
       canManage: current.canManage,
       hasRecoveryCode: current.backup != null,
+      hasCompanyKey: current.companyKey != null,
+      autoKeys: current.autoKeys,
     );
   }
 
@@ -146,24 +149,29 @@ class ChatEncryptionRepositoryImpl implements ChatEncryptionRepository {
       });
 
   @override
-  Future<List<int>> usersWithKeys() async {
-    final ids = (await _api.get('/users'))['userIds'];
+  Future<List<int>> usersWithKeys() => _users('userIds');
+
+  @override
+  Future<List<int>> usersWithoutServerKey() => _users('withoutServerKey');
+
+  Future<List<int>> _users(String field) async {
+    final ids = (await _api.get('/users'))[field];
     return [
       if (ids is List)
         for (final id in ids) e2eInt(id),
     ];
   }
 
-  @override
-  Future<String> reissueCode(
-    int userId,
-    String companyFile,
-  ) => _readable(() async {
+  Future<E2eIdentity> _openCompanyFile(String companyFile) async {
     final current = await session.current();
     final company = await _run(readCompanyKeyFile, companyFile);
     if (company.publicKey != current.companyKey) {
       throw const EncryptionProblem('Этот файл не от текущего ключа компании');
     }
+    return company;
+  }
+
+  Future<Uint8List> _openEscrow(E2eIdentity company, int userId) async {
     final raw = await _api.get('/users/$userId/escrow');
     final escrow = e2eText(raw['escrow']) ?? '';
     final secret = await _run(
@@ -175,15 +183,48 @@ class ChatEncryptionRepositoryImpl implements ChatEncryptionRepository {
         'Ключ сотрудника не совпадает с сохранённой копией',
       );
     }
-    final code = newRecoveryCode();
-    await _api.post('/users/$userId/backup', {
-      'backup': sealWithCode(secret, code, userId),
-    });
-    return code;
+    return secret;
+  }
+
+  @override
+  Future<List<int>> keepKeysWithCompanyFile(
+    List<int> userIds,
+    String companyFile,
+  ) => _readable(() async {
+    final company = await _openCompanyFile(companyFile);
+    final failed = <int>[];
+    for (final userId in userIds) {
+      try {
+        final secret = await _openEscrow(company, userId);
+        await _api.post('/users/$userId/server-key', {
+          'secret': base64Encode(secret),
+        });
+      } catch (_) {
+        failed.add(userId);
+      }
+    }
+    return failed;
   });
 
   @override
+  Future<String> reissueCode(int userId, String companyFile) =>
+      _readable(() async {
+        final secret = await _openEscrow(
+          await _openCompanyFile(companyFile),
+          userId,
+        );
+        final code = newRecoveryCode();
+        await _api.post('/users/$userId/backup', {
+          'backup': sealWithCode(secret, code, userId),
+        });
+        return code;
+      });
+
+  @override
   Future<void> createIdentity() => _readable(session.createIdentity);
+
+  @override
+  Future<void> checkServerKey() => _readable(session.handleUpdate);
 
   E2eIdentity _identityOf(E2eSessionState current) =>
       current.identity ??

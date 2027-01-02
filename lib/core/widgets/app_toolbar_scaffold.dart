@@ -62,9 +62,10 @@ class AppToolbarScaffold extends StatelessWidget {
 }
 
 class AppBottomToolbar extends StatelessWidget {
-  const AppBottomToolbar({super.key, required this.child});
+  const AppBottomToolbar({super.key, required this.child, this.fade = true});
 
   final Widget child;
+  final bool fade;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +77,7 @@ class AppBottomToolbar extends StatelessWidget {
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        const Positioned.fill(child: BottomFade()),
+        if (fade) const Positioned.fill(child: BottomFade()),
         Padding(
           padding: EdgeInsets.fromLTRB(12, _kMargin, 12, _kMargin + bottom),
           child: ConstrainedBox(

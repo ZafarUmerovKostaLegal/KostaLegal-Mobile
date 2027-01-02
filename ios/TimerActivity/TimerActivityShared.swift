@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import Foundation
+import UserNotifications
 
 @available(iOS 16.2, *)
 struct TimerActivityAttributes: ActivityAttributes {
@@ -47,6 +48,16 @@ extension TimerActivityAttributes.ContentState {
     return hours > 0
       ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
       : String(format: "%d:%02d", minutes, seconds)
+  }
+}
+
+enum TimerReminder {
+  static let identifier = "7302"
+
+  static func cancel() {
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: [identifier])
+    center.removeDeliveredNotifications(withIdentifiers: [identifier])
   }
 }
 
@@ -113,6 +124,7 @@ enum TimerActivityControl {
     guard let activity = find(timerId), activity.content.state.paused != pause else { return }
     let now = Date()
     TimerActivityActions.append(pause ? .pause : .resume, timerId: timerId, at: now)
+    if pause { TimerReminder.cancel() }
     await show(activity, paused: pause, at: now)
     notify()
   }

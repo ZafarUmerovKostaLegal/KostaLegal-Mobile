@@ -42,29 +42,23 @@ void main() {
 
   testWidgets('search filters cards and can be cleared', (tester) async {
     await pumpTodo(tester, FakeTodoRepository());
-    expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.byTooltip('Поиск задач'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'банк');
     await tester.pumpAndSettle();
     expect(find.text('Позвонить в банк'), findsOneWidget);
     expect(find.text('Подготовить договор аренды'), findsNothing);
-    await tester.tap(find.byTooltip('Закрыть поиск'));
+    await tester.tap(find.byTooltip('Очистить'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNothing);
     expect(find.text('Проекты по клиентам'), findsOneWidget);
     expect(find.text('Подготовить договор аренды'), findsOneWidget);
   });
 
-  testWidgets('system back closes the search first', (tester) async {
+  testWidgets('system back clears the search first', (tester) async {
     await pumpTodo(tester, FakeTodoRepository());
-    await tester.tap(find.byTooltip('Поиск задач'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'банк');
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNothing);
+    expect(find.text('банк'), findsNothing);
     expect(find.text('Подготовить договор аренды'), findsOneWidget);
   });
 
@@ -72,10 +66,83 @@ void main() {
     await pumpTodo(tester, FakeTodoRepository());
     final board = tester.getTopLeft(find.byKey(const ValueKey('todo-board')));
     expect(board.dy, lessThanOrEqualTo(56));
-    expect(
-      tester.getCenter(find.byTooltip('Планировщик')).dy,
-      tester.getCenter(find.text('Проекты по клиентам')).dy,
+  });
+
+  testWidgets('typing a search in landscape does not overflow', (tester) async {
+    await pumpTodo(tester, FakeTodoRepository(), size: const Size(844, 390));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 420);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'банк');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('search and options sit below the board', (tester) async {
+    for (final keyboard in [0.0, 300.0]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpTodo(tester, FakeTodoRepository());
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 2);
+      await tester.pumpAndSettle();
+      final board = tester.getRect(find.byKey(const ValueKey('todo-board')));
+      for (final item in [
+        find.byType(TextField),
+        find.byTooltip('Планировщик'),
+        find.byTooltip('Дополнительно'),
+      ]) {
+        final rect = tester.getRect(item);
+        expect(rect.top, greaterThanOrEqualTo(board.bottom));
+        expect(rect.bottom, lessThanOrEqualTo(844 - keyboard));
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('the board and its columns reopen where they were left', (
+    tester,
+  ) async {
+    final memory = FakeTodoViewMemory();
+    TodoBoard board() => TodoBoard(
+      id: 1,
+      title: 'Большая',
+      role: 'owner',
+      columns: [
+        for (var c = 11; c <= 16; c++)
+          TodoColumn(
+            id: c,
+            title: 'Колонка $c',
+            cards: [
+              for (var i = 0; i < 40; i++)
+                TodoCard(id: '$c$i', title: 'Карточка $c-$i'),
+            ],
+          ),
+      ],
     );
+    await pumpTodo(tester, FakeTodoRepository(board: board()), memory: memory);
+    await tester.drag(find.text('Карточка 11-2'), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    final list = memory.scrolls[1]!.columns[11]!;
+    expect(list, greaterThan(0));
+    await tester.drag(
+      find.byKey(const ValueKey('todo-board')),
+      const Offset(-700, 0),
+    );
+    await tester.pumpAndSettle();
+    final offset = memory.scrolls[1]!.board;
+    expect(offset, greaterThan(0));
+    expect(memory.scrolls[1]!.columns[11], list);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpTodo(tester, FakeTodoRepository(board: board()), memory: memory);
+    ScrollPosition position(Finder of) => tester
+        .state<ScrollableState>(
+          find.descendant(of: of, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+    final view = find.byKey(const ValueKey('todo-board'));
+    expect(position(view).pixels, offset);
+    position(view).jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(position(find.byKey(const ValueKey(11))).pixels, list);
   });
 
   testWidgets('the back button sits in the board row and leaves the page', (
@@ -90,9 +157,6 @@ void main() {
     );
     await tester.tap(back);
     expect(backs, 1);
-    await tester.tap(find.byTooltip('Поиск задач'));
-    await tester.pumpAndSettle();
-    expect(back, findsNothing);
   });
 
   testWidgets('the progress line runs along the top edge while saving', (
@@ -478,7 +542,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Добавить событие'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Звонок');
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(TextField),
+          )
+          .first,
+      'Звонок',
+    );
     await tester.pump();
     await tester.tap(find.text('Создать событие'));
     await tester.pumpAndSettle();

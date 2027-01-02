@@ -25,6 +25,7 @@ import 'features/time_tracking/presentation/tt_global_timer_controller.dart';
 import 'features/time_tracking/presentation/tt_timer_live_activity_service.dart';
 import 'features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import 'features/time_tracking/presentation/tt_timer_pip_service.dart';
+import 'features/time_tracking/presentation/tt_timer_reminder_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +72,10 @@ Future<Widget> _prepare() async {
   await guardStartupStep(
     'starting the timer live activity',
     () async => sl<TtTimerLiveActivityService>().start(),
+  );
+  await guardStartupStep(
+    'starting the timer reminder',
+    () async => sl<TtTimerReminderService>().start(),
   );
   return KostaLegalApp(
     authBloc: authBloc,

@@ -9,7 +9,7 @@ import 'e2e_session.dart';
 
 const _damaged = 'Сообщение повреждено';
 const _problemText = {
-  ReadProblem.locked: 'Подтвердите это устройство, чтобы прочитать',
+  ReadProblem.locked: 'На этом устройстве ещё нет вашего ключа',
   ReadProblem.missing:
       'Ключ ещё не получен. Он придёт, когда кто-то из участников откроет чат',
 };

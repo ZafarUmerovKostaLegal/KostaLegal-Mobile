@@ -130,12 +130,10 @@ void main() {
     await anna.chat.sendMessage(e2eRoom, body: 'история');
     final phone = E2eClient(server, 1);
     expect((await phone.encryption.status()).phase, ChatEncryptionPhase.locked);
-    expect(await phone.bodies(), [
-      'Подтвердите это устройство, чтобы прочитать',
-    ]);
+    expect(await phone.bodies(), ['На этом устройстве ещё нет вашего ключа']);
     await expectLater(
       phone.chat.sendMessage(e2eRoom, body: 'x'),
-      _problem('Подтвердите это устройство'),
+      _problem('ещё нет вашего ключа'),
     );
     await expectLater(
       phone.encryption.unlockWithCode(newRecoveryCode()),
@@ -321,6 +319,146 @@ void main() {
     );
     await _until(() => events.any((event) => event.message != null));
     expect(events.last.message!.body, 'живое');
+  });
+
+  group('Когда ключи хранит сервер', () {
+    Future<ChatEncryptionPhase> phaseOf(E2eClient client) async =>
+        (await client.encryption.status()).phase;
+
+    test('История открывается сразу после входа, без ключа компании', () async {
+      server
+        ..companyKey = null
+        ..serverKeys = {};
+      final anna = E2eClient(server, 1);
+      await anna.session.handleUpdate();
+      final boris = E2eClient(server, 2);
+      await boris.session.handleUpdate();
+      expect(server.users[1], isNot(contains('escrow')));
+      expect(server.serverKeys!.keys, [1, 2]);
+      await boris.chat.sendMessage(e2eRoom, body: 'история');
+      expect(server.messages.single['cipher'], isNotNull);
+      final phone = E2eClient(server, 1);
+      final status = await phone.encryption.status();
+      expect(status.phase, ChatEncryptionPhase.ready);
+      expect(status.autoKeys, isTrue);
+      expect(status.hasCompanyKey, isFalse);
+      expect(await phone.bodies(), ['история']);
+      await phone.chat.sendMessage(e2eRoom, body: 'ответ');
+      expect(await boris.bodies(), ['история', 'ответ']);
+      server.serverKeys!.clear();
+      expect(
+        await phaseOf(E2eClient(server, 1, store: phone.store)),
+        ChatEncryptionPhase.ready,
+      );
+    });
+
+    test('При наличии ключа компании копия для неё создаётся', () async {
+      server.serverKeys = {};
+      final anna = E2eClient(server, 1);
+      await anna.session.handleUpdate();
+      expect(server.users[1]!['escrow'], isNotEmpty);
+      expect((await anna.encryption.status()).hasCompanyKey, isTrue);
+    });
+
+    test('Прежнее устройство отдаёт ключ, ожидающее открывается', () async {
+      final (:anna, :boris, annaCode: _, borisCode: _) = await pair();
+      await boris.chat.sendMessage(e2eRoom, body: 'история');
+      server.serverKeys = {};
+      final phone = E2eClient(server, 1);
+      final waiting = await phone.encryption.status();
+      expect(waiting.phase, ChatEncryptionPhase.locked);
+      expect(waiting.autoKeys, isTrue);
+      await phone.encryption.checkServerKey();
+      expect(await phaseOf(phone), ChatEncryptionPhase.locked);
+      expect(
+        await phaseOf(E2eClient(server, 1, store: anna.store)),
+        ChatEncryptionPhase.ready,
+      );
+      phone.encryption.listen();
+      addTearDown(phone.encryption.stop);
+      final opened = phone.encryption.changes.first;
+      phone.socket.controller.add(const ChatWsKeysEvent());
+      await opened;
+      expect(await phaseOf(phone), ChatEncryptionPhase.ready);
+      expect(await phone.bodies(), ['история']);
+    });
+
+    test('Ключ отдаётся один раз', () async {
+      server.serverKeys = {};
+      final asked = <String>[];
+      server.intercept = (_, path, answer) {
+        asked.add(path);
+        return answer;
+      };
+      final anna = E2eClient(server, 1);
+      await anna.session.handleUpdate();
+      await anna.session.restart();
+      expect(asked.where((path) => path == '/e2e/me/server-key'), hasLength(1));
+      expect(asked, isNot(contains('/e2e/me/server-key/open')));
+    });
+
+    test('Сбой отправки ключа не мешает, следующий запуск повторяет', () async {
+      final (:anna, boris: _, annaCode: _, borisCode: _) = await pair();
+      server.serverKeys = {};
+      server.intercept = (_, path, answer) {
+        if (path != '/e2e/me/server-key') return answer;
+        server.serverKeys!.clear();
+        throw const SocketException('нет сети');
+      };
+      expect(await phaseOf(anna), ChatEncryptionPhase.ready);
+      expect(server.serverKeys, isEmpty);
+      server.intercept = null;
+      await anna.session.restart();
+      expect(server.serverKeys!.keys, [1]);
+    });
+
+    test('Сервер без этого режима ключ не получает', () async {
+      final asked = <String>[];
+      server.intercept = (_, path, answer) {
+        asked.add(path);
+        return answer;
+      };
+      await pair();
+      expect(await phaseOf(E2eClient(server, 1)), ChatEncryptionPhase.locked);
+      expect(asked.where((path) => path.contains('server-key')), isEmpty);
+    });
+
+    test('Чужой или повреждённый ключ не принимается', () async {
+      await pair();
+      for (final secret in [
+        'NQ==',
+        'не base64',
+        '',
+        base64Encode(generateIdentity().secret),
+      ]) {
+        server.serverKeys = {1: secret};
+        final phone = E2eClient(server, 1);
+        expect(await phaseOf(phone), ChatEncryptionPhase.locked);
+        expect(phone.store.values.keys, isNot(contains('identity:1')));
+      }
+    });
+
+    test('Администратор подключает остальных файлом ключа', () async {
+      await pair();
+      server.serverKeys = {};
+      final boss = E2eClient(server, 1);
+      final waiting = await boss.encryption.usersWithoutServerKey();
+      expect(waiting, [1, 2]);
+      await expectLater(
+        boss.encryption.keepKeysWithCompanyFile(
+          waiting,
+          companyKeyFile(generateIdentity().secret),
+        ),
+        _problem('не от текущего ключа'),
+      );
+      server.users[1]!['escrow'] = '';
+      expect(
+        await boss.encryption.keepKeysWithCompanyFile(waiting, companyFile),
+        [1],
+      );
+      expect(await boss.encryption.usersWithoutServerKey(), [1]);
+      expect(await phaseOf(E2eClient(server, 2)), ChatEncryptionPhase.ready);
+    });
   });
 
   group('Подтверждение нового устройства', () {

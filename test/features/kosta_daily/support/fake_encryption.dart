@@ -17,6 +17,8 @@ class FakeEncryption implements ChatEncryptionRepository {
     ],
   );
   Object? failure;
+  List<int> withoutServerKey = [];
+  List<int> notKept = [];
   ChatDeviceRequest? request;
   Completer<DeviceNumberCheck> acceptance = Completer();
   Completer<void> handover = Completer();
@@ -73,7 +75,22 @@ class FakeEncryption implements ChatEncryptionRepository {
   }
 
   @override
+  Future<List<int>> usersWithoutServerKey() async => withoutServerKey;
+
+  @override
+  Future<List<int>> keepKeysWithCompanyFile(
+    List<int> userIds,
+    String companyFile,
+  ) async {
+    await _call('keep:${userIds.join(',')}:$companyFile');
+    return withoutServerKey = notKept;
+  }
+
+  @override
   Future<void> createIdentity() => _call('identity');
+
+  @override
+  Future<void> checkServerKey() => _call('check');
 
   @override
   Future<RecoveryCodeDraft> draftRecoveryCode() async => RecoveryCodeDraft(

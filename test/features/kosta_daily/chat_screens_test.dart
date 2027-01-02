@@ -451,12 +451,16 @@ void main() {
       bool canManage = false,
       bool hasCode = false,
       bool withChat = false,
+      bool autoKeys = false,
+      bool hasCompanyKey = true,
     }) async {
       repository.set(
         ChatEncryptionStatus(
           phase: phase,
           canManage: canManage,
           hasRecoveryCode: hasCode,
+          autoKeys: autoKeys,
+          hasCompanyKey: hasCompanyKey,
         ),
       );
       show();
@@ -557,6 +561,91 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Зашифрован')), findsOneWidget);
       await tapText(tester, 'Подтвердить');
       expect(find.text('Подтвердить с другого устройства'), findsOneWidget);
+    }, variant: _platforms);
+
+    testWidgets('Ключи на сервере: плашка ведёт к объяснению', (tester) async {
+      repository.set(
+        const ChatEncryptionStatus(
+          phase: ChatEncryptionPhase.locked,
+          autoKeys: true,
+        ),
+      );
+      show(room: _room(encrypted: true));
+      await tester.pump();
+      await pump(tester, const ChatListPage());
+      expect(find.textContaining('на прежнем устройстве'), findsOneWidget);
+      await tapText(tester, 'Подробнее');
+      expect(find.text('Шифрование'), findsOneWidget);
+      expect(find.text('Проверить ещё раз'), findsOneWidget);
+    }, variant: _platforms);
+
+    testWidgets('Ключи на сервере: ожидание ключа и код', (tester) async {
+      await panel(tester, ChatEncryptionPhase.locked, autoKeys: true);
+      expect(repository.calls, isEmpty);
+      expect(find.byType(TextField), findsNothing);
+      await tapText(tester, 'Проверить ещё раз');
+      expect(repository.calls, ['check']);
+      await tapText(tester, 'У меня есть код восстановления');
+      await tester.enterText(
+        find.byType(TextField),
+        '11111-22222-33333-44444-55555',
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Открыть чаты');
+      expect(repository.calls.last, 'unlock:11111-22222-33333-44444-55555');
+    }, variant: _platforms);
+
+    testWidgets('Ключи на сервере: коды и устройства не нужны', (tester) async {
+      await panel(
+        tester,
+        ChatEncryptionPhase.ready,
+        withChat: true,
+        autoKeys: true,
+      );
+      expect(find.text('Ваши устройства'), findsOneWidget);
+      expect(find.textContaining('Ждём: Анна Петрова'), findsOneWidget);
+      expect(find.text('Проверить ключи'), findsNothing);
+      expect(find.text('Код восстановления'), findsNothing);
+      expect(find.text('Это устройство'), findsNothing);
+      expect(find.text('Ещё не подключены'), findsNothing);
+    }, variant: _platforms);
+
+    testWidgets('Ключи на сервере: администратор подключает файлом', (
+      tester,
+    ) async {
+      repository
+        ..withoutServerKey = [1, 2]
+        ..notKept = [2];
+      await panel(
+        tester,
+        ChatEncryptionPhase.ready,
+        canManage: true,
+        autoKeys: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Новый код для сотрудника'), findsNothing);
+      await tapText(tester, 'Подключить всех файлом ключа');
+      expect(repository.calls, ['keep:1,2:KEY:p']);
+      expect(find.text('Не получилось для: Анна Петрова'), findsOneWidget);
+      repository.notKept = [];
+      await tapText(tester, 'Подключить всех файлом ключа');
+      expect(repository.calls.last, 'keep:2:KEY:p');
+      expect(find.text('Ещё не подключены'), findsNothing);
+    }, variant: _platforms);
+
+    testWidgets('Ключи на сервере: без ключа компании подключать нечем', (
+      tester,
+    ) async {
+      repository.withoutServerKey = [2];
+      await panel(
+        tester,
+        ChatEncryptionPhase.ready,
+        canManage: true,
+        autoKeys: true,
+        hasCompanyKey: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ещё не подключены'), findsNothing);
     }, variant: _platforms);
   });
 

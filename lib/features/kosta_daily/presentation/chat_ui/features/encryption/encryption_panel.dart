@@ -81,13 +81,18 @@ class EncryptionPanel extends StatelessWidget {
   final FileDevice device;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: const CloseButton(),
-      title: const Text('Сквозное шифрование', style: TextStyle(fontSize: 17)),
-    ),
-    body: BlocBuilder<EncryptionCubit, ChatEncryptionStatus?>(
-      builder: (context, status) => ListView(
+  Widget build(
+    BuildContext context,
+  ) => BlocBuilder<EncryptionCubit, ChatEncryptionStatus?>(
+    builder: (context, status) => Scaffold(
+      appBar: AppBar(
+        leading: const CloseButton(),
+        title: Text(
+          (status ?? const ChatEncryptionStatus()).title,
+          style: const TextStyle(fontSize: 17),
+        ),
+      ),
+      body: ListView(
         primary: false,
         padding: EdgeInsets.only(
           bottom: 24 + MediaQuery.paddingOf(context).bottom,
@@ -108,13 +113,31 @@ class EncryptionPanel extends StatelessWidget {
             ),
           ],
           ChatEncryptionPhase.setup => const [_IdentitySetup()],
+          ChatEncryptionPhase.locked when status!.autoKeys => const [
+            _WaitingForKey(),
+            _SavedCode(),
+          ],
           ChatEncryptionPhase.locked => const [_FromDevice(), _FromCode()],
           ChatEncryptionPhase.ready => [
             if (chat case final chat? when chat.room?.canBeEncrypted ?? false)
-              _RoomSection(chat: chat),
-            if (status!.canManage) _ReissueSection(device: device),
-            _RecoveryCode(exists: status.hasRecoveryCode, device: device),
-            _ThisDevice(hasCode: status.hasRecoveryCode),
+              _RoomSection(chat: chat, autoKeys: status!.autoKeys),
+            if (status!.autoKeys) ...[
+              const _Section(
+                title: 'Ваши устройства',
+                children: [
+                  _Text(
+                    'Чаты открываются на любом устройстве сразу после входа в '
+                    'аккаунт. Ключи хранит сервер компании.',
+                  ),
+                ],
+              ),
+              if (status.canManage && status.hasCompanyKey)
+                _KeepKeys(device: device),
+            ] else ...[
+              if (status.canManage) _ReissueSection(device: device),
+              _RecoveryCode(exists: status.hasRecoveryCode, device: device),
+              _ThisDevice(hasCode: status.hasRecoveryCode),
+            ],
           ],
         },
       ),
@@ -331,6 +354,112 @@ class _IdentitySetupState extends State<_IdentitySetup> with _Working {
   );
 }
 
+class _WaitingForKey extends StatefulWidget {
+  const _WaitingForKey();
+
+  @override
+  State<_WaitingForKey> createState() => _WaitingForKeyState();
+}
+
+class _WaitingForKeyState extends State<_WaitingForKey> with _Working {
+  @override
+  Widget build(BuildContext context) => _Section(
+    children: [
+      const _Text(
+        'Откройте Kosta Daily один раз там, где вы уже читаете чаты: на другом '
+        'компьютере, в браузере или телефоне. Чаты здесь откроются сами. Потом '
+        'для любого нового устройства хватит входа в аккаунт.',
+      ),
+      const _Text(
+        'Если такого устройства нет, обратитесь к администратору. Переписка '
+        'сохранится.',
+      ),
+      FilledButton(
+        onPressed: busy ? null : () => run(repository.checkServerKey),
+        child: const Text('Проверить ещё раз'),
+      ),
+      problem,
+    ],
+  );
+}
+
+class _SavedCode extends StatelessWidget {
+  const _SavedCode();
+
+  @override
+  Widget build(BuildContext context) => const ExpansionTile(
+    tilePadding: EdgeInsets.symmetric(horizontal: 20),
+    shape: Border(),
+    title: Text(
+      'У меня есть код восстановления',
+      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+    ),
+    children: [_FromCode(title: null, hint: null)],
+  );
+}
+
+class _KeepKeys extends StatefulWidget {
+  const _KeepKeys({required this.device});
+
+  final FileDevice device;
+
+  @override
+  State<_KeepKeys> createState() => _KeepKeysState();
+}
+
+class _KeepKeysState extends State<_KeepKeys> with _Working {
+  List<int> _waiting = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      run(() async {
+        final waiting = await repository.usersWithoutServerKey();
+        if (mounted) setState(() => _waiting = waiting);
+      });
+    });
+  }
+
+  String get _names => _waiting.map((id) => _nameOf(context, id)).join(', ');
+
+  Future<void> _connect() => run(() async {
+    final text = await widget.device.pickText();
+    if (text == null) return;
+    final failed = await repository.keepKeysWithCompanyFile(_waiting, text);
+    if (!mounted) return;
+    setState(() => _waiting = failed);
+    if (failed.isNotEmpty) {
+      throw EncryptionProblem('Не получилось для: $_names');
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (_waiting.isEmpty) {
+      return error == null
+          ? const SizedBox.shrink()
+          : _Section(children: [problem]);
+    }
+    return _Section(
+      title: 'Ещё не подключены',
+      children: [
+        _Text(
+          '$_names. Они подключатся сами, когда откроют приложение на своём '
+          'прежнем устройстве. Если его больше нет, один раз выберите файл '
+          'ключа компании. Сам файл на сервер не отправляется.',
+        ),
+        OutlinedButton(
+          onPressed: busy ? null : _connect,
+          child: const Text('Подключить всех файлом ключа'),
+        ),
+        problem,
+      ],
+    );
+  }
+}
+
 class _FromDevice extends StatefulWidget {
   const _FromDevice();
 
@@ -411,7 +540,15 @@ class _FromDeviceState extends State<_FromDevice> {
 }
 
 class _FromCode extends StatefulWidget {
-  const _FromCode();
+  const _FromCode({
+    this.title = 'Другого устройства нет',
+    this.hint =
+        'Если кода нет, попросите администратора выдать его. Переписка '
+        'сохранится.',
+  });
+
+  final String? title;
+  final String? hint;
 
   @override
   State<_FromCode> createState() => _FromCodeState();
@@ -428,7 +565,7 @@ class _FromCodeState extends State<_FromCode> with _Working {
 
   @override
   Widget build(BuildContext context) => _Section(
-    title: 'Другого устройства нет',
+    title: widget.title,
     children: [
       AppLabeledField(
         label: 'Код восстановления',
@@ -440,10 +577,7 @@ class _FromCodeState extends State<_FromCode> with _Working {
         ),
       ),
       const SizedBox(height: 10),
-      const _Text(
-        'Если кода нет, попросите администратора выдать его. Переписка '
-        'сохранится.',
-      ),
+      if (widget.hint case final hint?) _Text(hint),
       FilledButton(
         onPressed: busy || !isRecoveryCode(_code.text)
             ? null
@@ -456,9 +590,10 @@ class _FromCodeState extends State<_FromCode> with _Working {
 }
 
 class _RoomSection extends StatefulWidget {
-  const _RoomSection({required this.chat});
+  const _RoomSection({required this.chat, required this.autoKeys});
 
   final Chat chat;
+  final bool autoKeys;
 
   @override
   State<_RoomSection> createState() => _RoomSectionState();
@@ -541,7 +676,7 @@ class _RoomSectionState extends State<_RoomSection> with _Working {
             child: const Text('Включить сейчас'),
           ),
         ],
-        if ((room?.supported ?? false) && keys.isNotEmpty)
+        if (!widget.autoKeys && (room?.supported ?? false) && keys.isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             shape: const Border(),

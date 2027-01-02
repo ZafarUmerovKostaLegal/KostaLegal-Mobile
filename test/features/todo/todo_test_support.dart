@@ -8,6 +8,7 @@ import 'package:kosta_legal/core/theme/app_theme.dart';
 import 'package:kosta_legal/features/todo/domain/todo_logic.dart';
 import 'package:kosta_legal/features/todo/domain/todo_models.dart';
 import 'package:kosta_legal/features/todo/domain/todo_repository.dart';
+import 'package:kosta_legal/features/todo/domain/todo_view_memory.dart';
 import 'package:kosta_legal/features/todo/presentation/bloc/todo_cubit.dart';
 import 'package:kosta_legal/features/todo/presentation/pages/todo_page.dart';
 import 'package:kosta_legal/features/todo/presentation/todo_files.dart';
@@ -63,6 +64,22 @@ TodoBoard sampleBoard({String role = 'owner', String? background}) => TodoBoard(
     const TodoColumn(id: 13, title: 'Старый список', archived: true),
   ],
 );
+
+class FakeTodoViewMemory implements TodoViewMemory {
+  @override
+  int? boardId;
+  final scrolls = <int, TodoScroll>{};
+
+  @override
+  void rememberBoard(int boardId) => this.boardId = boardId;
+
+  @override
+  TodoScroll scroll(int boardId) => scrolls[boardId] ?? const TodoScroll();
+
+  @override
+  void rememberScroll(int boardId, TodoScroll scroll) =>
+      scrolls[boardId] = scroll;
+}
 
 class FakeTodoRepository implements TodoRepository {
   FakeTodoRepository({TodoBoard? board}) {
@@ -522,12 +539,17 @@ Future<TodoCubit> pumpTodo(
   Widget Function(Widget page)? wrap,
   bool openInvites = false,
   VoidCallback? onBack,
+  TodoViewMemory? memory,
 }) async {
   tester.view
     ..physicalSize = size * 2
     ..devicePixelRatio = 2;
   addTearDown(tester.view.reset);
-  final cubit = TodoCubit(repository: repository, clock: () => todoNow);
+  final cubit = TodoCubit(
+    repository: repository,
+    memory: memory,
+    clock: () => todoNow,
+  );
   addTearDown(cubit.close);
   final page = Scaffold(
     body: TodoPage(

@@ -362,9 +362,11 @@ class _TimesheetEntryEditorSheetState
       setState(() => _validationError = 'Выберите задачу');
       return null;
     }
-    final notes = _notesCtrl.text.trim();
-    if (notes.isNotEmpty && notes.length < 5) {
-      setState(() => _validationError = 'Примечание — минимум 5 символов');
+    if (!TimesheetDescription.notesAreValid(_notesCtrl.text)) {
+      setState(
+        () => _validationError = 'Заполните примечание — минимум 5 символов',
+      );
+      _focusNotes();
       return null;
     }
     var seconds = _parseDurationSeconds();
@@ -593,6 +595,7 @@ class _TimesheetEntryEditorSheetState
             ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('timesheet_notes_field'),
             controller: _notesCtrl,
             focusNode: _notesFocus,
             maxLines: 3,

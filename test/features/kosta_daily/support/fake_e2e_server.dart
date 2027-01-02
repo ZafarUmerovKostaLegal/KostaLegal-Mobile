@@ -10,6 +10,7 @@ import 'package:kosta_legal/features/kosta_daily/data/chat_remote_data_source.da
 import 'package:kosta_legal/features/kosta_daily/data/chat_repository_impl.dart';
 import 'package:kosta_legal/features/kosta_daily/data/chat_socket.dart';
 import 'package:kosta_legal/features/kosta_daily/data/e2e/e2e_api.dart';
+import 'package:kosta_legal/features/kosta_daily/data/e2e/e2e_crypto.dart';
 import 'package:kosta_legal/features/kosta_daily/data/e2e/e2e_key_store.dart';
 import 'package:kosta_legal/features/kosta_daily/data/e2e/e2e_session.dart';
 import 'package:kosta_legal/features/kosta_daily/domain/entities/chat_entities.dart';
@@ -27,6 +28,7 @@ class FakeE2eServer {
   final messages = <Json>[];
   final files = <int, Uint8List>{};
   final devices = <Json>[];
+  Map<int, String>? serverKeys;
   Json Function(int me, String path, Json answer)? intercept;
 
   Json get _state => {
@@ -63,19 +65,37 @@ class FakeE2eServer {
           'companyKey': companyKey,
           'publicKey': mine?['publicKey'],
           'backup': mine?['backup'],
+          if (serverKeys case final kept?) ...{
+            'autoKeys': true,
+            'serverKey': kept.containsKey(me),
+          },
         };
       case '/e2e/company-key':
         companyKey = body['publicKey'] as String;
         return {};
       case '/e2e/me':
         if (mine != null) _fail(409);
+        if (companyKey != null && body['escrow'] == null) _fail(400);
         users[me] = {...body};
         return {};
       case '/e2e/me/backup':
         mine!['backup'] = body['backup'];
         return {};
       case '/e2e/users':
-        return {'userIds': users.keys.toList()};
+        return {
+          'userIds': users.keys.toList(),
+          'withoutServerKey': [
+            if (serverKeys case final kept?)
+              for (final id in users.keys)
+                if (!kept.containsKey(id)) id,
+          ],
+        };
+      case '/e2e/me/server-key':
+        return _keep(me, body);
+      case '/e2e/me/server-key/open':
+        final secret = serverKeys?[me];
+        if (secret == null) _fail(404);
+        return {'secret': secret};
       case '/e2e/devices':
         devices.add({'id': devices.length + 1, ...body, 'declined': false});
         return {'id': devices.length};
@@ -178,6 +198,8 @@ class FakeE2eServer {
           ],
         };
     }
+    final kept = RegExp(r'^/e2e/users/(\d+)/server-key$').firstMatch(path);
+    if (kept != null) return _keep(int.parse(kept[1]!), body);
     final user = RegExp(r'^/e2e/users/(\d+)/(escrow|backup)$').firstMatch(path);
     if (user != null) {
       final target = users[int.parse(user[1]!)]!;
@@ -187,6 +209,18 @@ class FakeE2eServer {
     final device = RegExp(r'^/e2e/devices/(\d+)/?(\w*)$').firstMatch(path);
     if (device != null) return _device(int.parse(device[1]!), device[2]!, body);
     _fail(404);
+  }
+
+  Json _keep(int userId, Json body) {
+    final kept = serverKeys;
+    if (kept == null) _fail(409);
+    final secret = body['secret'] as String;
+    if (importIdentity(base64Decode(secret)).publicKey !=
+        users[userId]?['publicKey']) {
+      _fail(400);
+    }
+    kept[userId] = secret;
+    return {'ok': true};
   }
 
   Json _device(int id, String action, Json body) {

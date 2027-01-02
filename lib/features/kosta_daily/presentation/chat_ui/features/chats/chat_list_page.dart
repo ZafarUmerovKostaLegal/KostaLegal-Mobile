@@ -150,7 +150,24 @@ class _ChatListPageState extends State<ChatListPage> {
           ),
         );
 
-    return Scaffold(
+    return AppToolbarScaffold(
+      toolbar: AppToolbarRow(
+        search: AppSearchField(
+          controller: _search,
+          hint: 'Поиск',
+          onChanged: (v) => setState(() => _query = v.trim()),
+        ),
+        actions: [
+          Builder(
+            builder: (buttonContext) => AppToolButton(
+              icon: Icons.add_rounded,
+              tooltip: 'Новый чат',
+              filled: true,
+              onPressed: () => _create(buttonContext),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -174,22 +191,15 @@ class _ChatListPageState extends State<ChatListPage> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: AppToolbarRow(
-                      search: AppSearchField(
-                        controller: _search,
-                        hint: 'Поиск',
-                        onChanged: (v) => setState(() => _query = v.trim()),
+                    child: Text(
+                      'Kosta Daily',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
                       ),
-                      actions: [
-                        Builder(
-                          builder: (buttonContext) => AppToolButton(
-                            icon: Icons.add_rounded,
-                            tooltip: 'Новый чат',
-                            filled: true,
-                            onPressed: () => _create(buttonContext),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
@@ -223,7 +233,9 @@ class _ChatListPageState extends State<ChatListPage> {
                       child: ListView.builder(
                         key: PageStorageKey('folder-${folder.name}'),
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.only(
+                          bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         itemCount: chats.length,
                         itemBuilder: (context, i) {
                           final chat = chats[i];
@@ -260,7 +272,9 @@ class _ChatListPageState extends State<ChatListPage> {
                     }
                     return ListView.builder(
                       key: const PageStorageKey('colleagues'),
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: EdgeInsets.only(
+                        bottom: 12 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       itemCount: colleagues.length,
                       itemBuilder: (context, i) => _ColleagueTile(
                         key: ValueKey('colleague-${colleagues[i].id}'),
@@ -391,9 +405,12 @@ class _ListMessage extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      child: AppEmptyState(icon: icon, title: title),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Center(
+      child: SingleChildScrollView(
+        child: AppEmptyState(icon: icon, title: title),
+      ),
     ),
   );
 }

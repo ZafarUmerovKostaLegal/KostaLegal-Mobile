@@ -14,6 +14,7 @@ class E2eSessionState {
     required this.phase,
     required this.userId,
     required this.canManage,
+    this.autoKeys = false,
     this.companyKey,
     this.publicKey,
     this.backup,
@@ -23,6 +24,7 @@ class E2eSessionState {
   final ChatEncryptionPhase phase;
   final int userId;
   final bool canManage;
+  final bool autoKeys;
   final String? companyKey;
   final String? publicKey;
   final String? backup;
@@ -67,7 +69,7 @@ const _phaseErrors = {
   ChatEncryptionPhase.setup:
       'Чат зашифрован, а ваш ключ ещё создаётся. Попробуйте через минуту',
   ChatEncryptionPhase.locked:
-      'Чат зашифрован. Подтвердите это устройство, чтобы писать в него',
+      'Чат зашифрован, а на этом устройстве ещё нет вашего ключа',
 };
 
 class E2eSession {
@@ -134,10 +136,12 @@ class E2eSession {
 
   Future<E2eIdentity?> _loadIdentity(int userId) async {
     final stored = await _store.read(_identityKey(userId));
-    if (stored == null) return null;
+    return stored == null ? null : _parseIdentity(stored);
+  }
+
+  Future<E2eIdentity?> _parseIdentity(String secret) async {
     try {
-      final secret = base64Decode(stored);
-      return await _run(importIdentity, secret);
+      return await _run(importIdentity, base64Decode(secret));
     } on FormatException {
       return null;
     } on DecryptException {
@@ -147,6 +151,30 @@ class E2eSession {
 
   Future<void> _saveIdentity(int userId, E2eIdentity identity) =>
       _store.write(_identityKey(userId), base64Encode(identity.secret));
+
+  Future<E2eIdentity?> _identityFromServer(int userId, String publicKey) async {
+    final Map<String, dynamic> raw;
+    try {
+      raw = await _api.post('/me/server-key/open');
+    } on ServerException catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+    final received = await _parseIdentity(e2eText(raw['secret']) ?? '');
+    if (received?.publicKey != publicKey) return null;
+    await _saveIdentity(userId, received!);
+    return received;
+  }
+
+  Future<void> _keepOnServer(E2eIdentity identity) async {
+    try {
+      await _api.post('/me/server-key', {
+        'secret': base64Encode(identity.secret),
+      });
+    } catch (_) {
+      return;
+    }
+  }
 
   Future<E2eSessionState> _fetch() async {
     Map<String, dynamic> raw;
@@ -159,28 +187,33 @@ class E2eSession {
     final userId = e2eInt(raw['userId']);
     final companyKey = e2eText(raw['companyKey']);
     final publicKey = e2eText(raw['publicKey']);
+    final autoKeys = raw['autoKeys'] == true;
 
     E2eSessionState state(ChatEncryptionPhase phase, [E2eIdentity? identity]) =>
         E2eSessionState(
           phase: phase,
           userId: userId,
           canManage: raw['canManage'] == true,
+          autoKeys: autoKeys,
           companyKey: companyKey,
           publicKey: publicKey,
           backup: e2eText(raw['backup']),
           identity: identity,
         );
 
-    if (userId == 0 || companyKey == null) {
+    if (userId == 0 || (companyKey == null && !autoKeys)) {
       return state(ChatEncryptionPhase.off);
     }
-    await checkPin(userId, 'company', companyKey);
+    if (companyKey != null) await checkPin(userId, 'company', companyKey);
     if (publicKey == null) return state(ChatEncryptionPhase.setup);
     await checkPin(userId, '$userId', publicKey);
-    final identity = await _loadIdentity(userId);
-    return identity?.publicKey == publicKey
-        ? state(ChatEncryptionPhase.ready, identity)
-        : state(ChatEncryptionPhase.locked);
+    var identity = await _loadIdentity(userId);
+    if (identity?.publicKey != publicKey) {
+      identity = autoKeys ? await _identityFromServer(userId, publicKey) : null;
+    }
+    if (identity == null) return state(ChatEncryptionPhase.locked);
+    if (autoKeys && raw['serverKey'] != true) await _keepOnServer(identity);
+    return state(ChatEncryptionPhase.ready, identity);
   }
 
   Future<E2eSessionState> current() {
@@ -500,9 +533,7 @@ class E2eSession {
   Future<void> _createIdentity() async {
     final session = await restart();
     final companyKey = session.companyKey;
-    if (session.phase != ChatEncryptionPhase.setup || companyKey == null) {
-      return;
-    }
+    if (session.phase != ChatEncryptionPhase.setup) return;
     final userId = session.userId;
     final own =
         await _loadIdentity(userId) ??
@@ -511,10 +542,11 @@ class E2eSession {
     try {
       await _api.post('/me', {
         'publicKey': own.publicKey,
-        'escrow': await _run(
-          (box) => sealForCompany(box.secret, box.company, box.userId),
-          (secret: own.secret, company: companyKey, userId: userId),
-        ),
+        if (companyKey != null)
+          'escrow': await _run(
+            (box) => sealForCompany(box.secret, box.company, box.userId),
+            (secret: own.secret, company: companyKey, userId: userId),
+          ),
       });
     } on ServerException catch (error) {
       if (error.statusCode != 409) rethrow;

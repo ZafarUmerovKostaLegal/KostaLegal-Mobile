@@ -197,6 +197,36 @@ void main() {
     expect(cubit.state.board!.id, created);
   });
 
+  test('the last opened board is restored on this device', () async {
+    final repository = FakeTodoRepository();
+    repository.store[2] = TodoBoard(id: 2, title: 'Вторая', role: 'owner');
+    final memory = FakeTodoViewMemory();
+    TodoCubit create() {
+      final cubit = TodoCubit(
+        repository: repository,
+        memory: memory,
+        clock: () => todoNow,
+      );
+      addTearDown(cubit.close);
+      return cubit;
+    }
+
+    final first = create();
+    await first.load();
+    expect(first.state.board!.id, 1);
+    await first.openBoard(2);
+    expect(memory.boardId, 2);
+
+    final second = create();
+    await second.load();
+    expect(second.state.board!.id, 2);
+
+    repository.store.remove(2);
+    final third = create();
+    await third.load();
+    expect(third.state.board!.id, 1);
+  });
+
   test('import accepts only json files', () async {
     final cubit = await _ready(FakeTodoRepository());
     const image = TodoLocalFile(path: 'a', name: 'a.png', size: 1);

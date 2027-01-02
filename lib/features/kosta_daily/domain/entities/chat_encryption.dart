@@ -28,14 +28,26 @@ class ChatEncryptionStatus extends Equatable {
     this.phase = ChatEncryptionPhase.off,
     this.canManage = false,
     this.hasRecoveryCode = false,
+    this.hasCompanyKey = false,
+    this.autoKeys = false,
   });
 
   final ChatEncryptionPhase phase;
   final bool canManage;
   final bool hasRecoveryCode;
+  final bool hasCompanyKey;
+  final bool autoKeys;
+
+  String get title => autoKeys ? 'Шифрование' : 'Сквозное шифрование';
 
   @override
-  List<Object?> get props => [phase, canManage, hasRecoveryCode];
+  List<Object?> get props => [
+    phase,
+    canManage,
+    hasRecoveryCode,
+    hasCompanyKey,
+    autoKeys,
+  ];
 }
 
 class ChatKeyHolder extends Equatable {

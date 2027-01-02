@@ -222,6 +222,22 @@ void main() {
     }),
   );
 
+  testWidgets('поиск чатов стоит внизу и не закрывает последний чат', (
+    tester,
+  ) async {
+    bloc.set(_ready());
+    await tester.pumpWidget(app(Routes.chats, (_) => const SizedBox()));
+    await tester.pumpAndSettle();
+    final screen = tester.getSize(find.byType(ChatListPage)).height;
+    final search = tester.getRect(find.byType(TextField));
+    expect(search.top, greaterThan(screen - 100));
+    final list = tester.widget<ListView>(find.byType(ListView).first);
+    expect(
+      list.padding!.resolve(TextDirection.ltr).bottom,
+      greaterThan(screen - search.top),
+    );
+  });
+
   testWidgets('вкладка «Сотрудники»: весь справочник и личный чат', (
     tester,
   ) async {

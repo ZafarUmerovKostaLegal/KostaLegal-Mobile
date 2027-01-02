@@ -8,6 +8,7 @@ import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/todo_logic.dart';
 import '../../domain/todo_models.dart';
+import '../../domain/todo_view_memory.dart';
 import '../bloc/todo_cubit.dart';
 import '../todo_files.dart';
 import '../todo_ui.dart';
@@ -45,8 +46,25 @@ class TodoBoardView extends StatefulWidget {
   State<TodoBoardView> createState() => _TodoBoardViewState();
 }
 
+class _SavedScrollController extends ScrollController {
+  _SavedScrollController(this._read) : super(keepScrollOffset: false);
+
+  final double Function() _read;
+
+  @override
+  double get initialScrollOffset => _read();
+}
+
 class _TodoBoardViewState extends State<TodoBoardView> {
-  final _board = ScrollController();
+  late final _memory = context.todo.memory;
+  late final int _boardId = widget.state.board!.id;
+  late final TodoScroll _saved =
+      _memory?.scroll(_boardId) ?? const TodoScroll();
+  late double _boardOffset = _saved.board;
+  late final _listOffsets = {..._saved.columns};
+  late final ScrollController _board = _SavedScrollController(
+    () => _boardOffset,
+  );
   final _lists = <int, ScrollController>{};
   final _slot = ValueNotifier<(int, int)?>(null);
   Timer? _scroller;
@@ -61,6 +79,26 @@ class _TodoBoardViewState extends State<TodoBoardView> {
     }
     _slot.dispose();
     super.dispose();
+  }
+
+  ScrollController _listOf(int columnId) => _lists.putIfAbsent(
+    columnId,
+    () => _SavedScrollController(() => _listOffsets[columnId] ?? 0),
+  );
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification is! ScrollEndNotification || widget.state.search != '') {
+      return false;
+    }
+    if (_board.positions.length == 1) _boardOffset = _board.offset;
+    for (final MapEntry(:key, :value) in _lists.entries) {
+      if (value.positions.length == 1) _listOffsets[key] = value.offset;
+    }
+    _memory?.rememberScroll(
+      _boardId,
+      TodoScroll(board: _boardOffset, columns: {..._listOffsets}),
+    );
+    return false;
   }
 
   void _dragUpdate(Offset pointer) {
@@ -120,34 +158,34 @@ class _TodoBoardViewState extends State<TodoBoardView> {
     final state = widget.state;
     final columns = state.columns(context.todo.now());
     final gutter = PageInsets.gutterOf(context);
-    return ListView.separated(
-      key: const ValueKey('todo-board'),
-      controller: _board,
-      scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
-      itemCount: columns.length + (state.access.canEditStructure ? 1 : 0),
-      separatorBuilder: (_, _) => const SizedBox(width: 12),
-      itemBuilder: (context, i) => i == columns.length
-          ? Align(
-              alignment: Alignment.topCenter,
-              child: _AddColumn(onTap: () => addTodoColumn(context)),
-            )
-          : Align(
-              key: ValueKey(columns[i].column.id),
-              alignment: Alignment.topCenter,
-              child: _Column(
-                view: columns[i],
-                state: state,
-                files: widget.files,
-                slot: _slot,
-                controller: _lists.putIfAbsent(
-                  columns[i].column.id,
-                  ScrollController.new,
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: ListView.separated(
+        key: const ValueKey('todo-board'),
+        controller: _board,
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
+        itemCount: columns.length + (state.access.canEditStructure ? 1 : 0),
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, i) => i == columns.length
+            ? Align(
+                alignment: Alignment.topCenter,
+                child: _AddColumn(onTap: () => addTodoColumn(context)),
+              )
+            : Align(
+                key: ValueKey(columns[i].column.id),
+                alignment: Alignment.topCenter,
+                child: _Column(
+                  view: columns[i],
+                  state: state,
+                  files: widget.files,
+                  slot: _slot,
+                  controller: _listOf(columns[i].column.id),
+                  onDragUpdate: _dragUpdate,
+                  onDragEnd: _dragEnd,
                 ),
-                onDragUpdate: _dragUpdate,
-                onDragEnd: _dragEnd,
               ),
-            ),
+      ),
     );
   }
 }

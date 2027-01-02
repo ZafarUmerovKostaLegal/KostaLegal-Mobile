@@ -14,6 +14,7 @@ import '../../../../../../core/widgets/app_controls.dart';
 import '../../../../domain/chat_ui_helpers.dart';
 import '../../../../domain/entities/chat_entities.dart';
 import '../../../../domain/repositories/chat_repository.dart';
+import '../../../encryption/encryption_cubit.dart';
 import '../../core/adaptive.dart';
 import '../../core/files/file_service.dart';
 import '../../core/format.dart';
@@ -250,9 +251,9 @@ class _ChatPageState extends State<ChatPage> {
       actions: [
         const MenuAction('search', 'Поиск по чату', Icons.search),
         if (canShowEncryption(context, chat))
-          const MenuAction(
+          MenuAction(
             'encryption',
-            'Сквозное шифрование',
+            context.read<EncryptionCubit>().state!.title,
             Icons.lock_outline_rounded,
           ),
         const MenuAction('info', 'Сведения', Icons.info_outline_rounded),

@@ -79,6 +79,7 @@ import '../../features/time_tracking/presentation/pages/tt_invoice_create_page.d
 import '../../features/time_tracking/presentation/pages/tt_invoice_detail_page.dart';
 import '../../features/time_tracking/presentation/pages/tt_project_form_page.dart';
 import '../../features/time_tracking/time_tracking_composition.dart';
+import '../../features/todo/data/todo_view_memory_impl.dart';
 import '../../features/todo/presentation/bloc/todo_cubit.dart';
 import '../../features/todo/presentation/pages/todo_page.dart';
 import '../../features/vacation/domain/entities/vacation_models.dart';
@@ -363,7 +364,15 @@ GoRoute todoRoute(GetIt container) => GoRoute(
   pageBuilder: (context, state) => sectionPage(
     state,
     BlocProvider(
-      create: (_) => TodoCubit(repository: container()),
+      create: (context) {
+        final auth = context.read<AuthBloc>().state;
+        return TodoCubit(
+          repository: container(),
+          memory: auth is AuthAuthenticated
+              ? TodoViewMemoryImpl(container(), userId: auth.user.id)
+              : null,
+        );
+      },
       child: TodoPage(
         openInvites: state.uri.queryParameters['invites'] == '1',
         onBack: () =>

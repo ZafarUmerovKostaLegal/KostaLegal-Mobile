@@ -28,6 +28,7 @@ AZURE_TENANT_ID=sample-tenant
     final oauth = _OAuth((request) async {
       expect(request.clientId, 'sample-client');
       expect(request.redirectUrl, 'example://login');
+      expect(request.promptValues, ['select_account']);
       expect(request.scopes, containsAll(['openid', 'profile']));
       expect(
         request.serviceConfiguration?.authorizationEndpoint,
