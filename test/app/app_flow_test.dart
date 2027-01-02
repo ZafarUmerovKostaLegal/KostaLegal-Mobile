@@ -443,6 +443,21 @@ void main() {
     expect(header, findsNothing);
     expect(chatInset(), 30);
 
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await _pumpFor(tester, const Duration(milliseconds: 300));
+    for (final surface in [
+      find.byType(KostaDailyScope),
+      find.descendant(
+        of: find.byType(KostaDailyScope),
+        matching: find.byType(Scaffold),
+      ),
+    ]) {
+      expect(tester.getBottomLeft(surface.first).dy, screen.height);
+    }
+    tester.view.resetViewInsets();
+    await _pumpFor(tester, const Duration(milliseconds: 300));
+
     router.go(AppRoutes.home);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

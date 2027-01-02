@@ -121,6 +121,7 @@ GoRoute timeTrackingRoute(GetIt container) => GoRoute(
           ),
         ),
       ),
+      keyboardSpace: false,
     );
   },
   routes: [

@@ -44,6 +44,7 @@ class _HomeShellState extends State<HomeShell> {
     final wide = Adaptive.isWide(context);
     return Scaffold(
       key: _scaffold,
+      resizeToAvoidBottomInset: false,
       drawer: const AppDrawer(),
       drawerEnableOpenDragGesture:
           !Adaptive.isDesktop && (wide || widget.uri.path == Routes.chats),

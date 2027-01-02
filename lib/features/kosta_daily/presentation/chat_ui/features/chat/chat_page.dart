@@ -477,7 +477,9 @@ class _ChatPageState extends State<ChatPage> {
                 );
 
           return Scaffold(
-            backgroundColor: colors.background,
+            backgroundColor: glass
+                ? colors.background
+                : Theme.of(context).colorScheme.surface,
             resizeToAvoidBottomInset: !glass,
             extendBody: glass,
             bottomNavigationBar: glass
@@ -503,44 +505,47 @@ class _ChatPageState extends State<ChatPage> {
                   onOpen: (id) => _openMessage(id.toString()),
                 ),
                 Expanded(
-                  child: Stack(
-                    children: [
-                      if (loading)
-                        const Center(child: AppSpinner())
-                      else
-                        _buildMessages(
-                          state,
-                          chat,
-                          maxWidth: maxWidth,
-                          textScale: textScale,
-                          animations: animations,
-                        ),
-                      Builder(
-                        builder: (context) => Positioned(
-                          right: 14,
-                          bottom: glass
-                              ? 14 + MediaQuery.paddingOf(context).bottom
-                              : 14,
-                          child: ValueListenableBuilder<bool>(
-                            valueListenable: _showJumpDown,
-                            builder: (context, show, child) => AnimatedScale(
-                              scale: show ? 1 : 0,
-                              duration: Motion.medium,
-                              curve: show ? Curves.easeOutBack : Motion.exit,
-                              child: child,
-                            ),
-                            child: AppFab.small(
-                              heroTag: null,
-                              tooltip: 'К последним сообщениям',
-                              onPressed: _jumpDown,
-                              child: const AppIcon(
-                                Icons.keyboard_arrow_down_rounded,
+                  child: Material(
+                    color: colors.background,
+                    child: Stack(
+                      children: [
+                        if (loading)
+                          const Center(child: AppSpinner())
+                        else
+                          _buildMessages(
+                            state,
+                            chat,
+                            maxWidth: maxWidth,
+                            textScale: textScale,
+                            animations: animations,
+                          ),
+                        Builder(
+                          builder: (context) => Positioned(
+                            right: 14,
+                            bottom: glass
+                                ? 14 + MediaQuery.paddingOf(context).bottom
+                                : 14,
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _showJumpDown,
+                              builder: (context, show, child) => AnimatedScale(
+                                scale: show ? 1 : 0,
+                                duration: Motion.medium,
+                                curve: show ? Curves.easeOutBack : Motion.exit,
+                                child: child,
+                              ),
+                              child: AppFab.small(
+                                heroTag: null,
+                                tooltip: 'К последним сообщениям',
+                                onPressed: _jumpDown,
+                                child: const AppIcon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 if (!glass) footer,

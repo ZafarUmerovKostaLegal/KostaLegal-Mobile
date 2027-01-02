@@ -9,6 +9,7 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../i18n/app_strings.dart';
 import '../router/app_routes.dart';
 import 'app_nav_config.dart';
+import 'keyboard_space.dart';
 import 'shell_header_inset.dart';
 import 'shell_modal_scrim.dart';
 import 'widgets/app_header_bar.dart';
@@ -93,8 +94,7 @@ class _AppShellState extends State<AppShell> {
             if (didPop) return;
             _onSystemBack(context, isHome: isHome);
           },
-          child: Scaffold(
-            resizeToAvoidBottomInset: !isTimeTrackingRoot,
+          child: KeyboardUnderlayScaffold(
             body: Builder(
               builder: (context) {
                 final media = MediaQuery.of(context);

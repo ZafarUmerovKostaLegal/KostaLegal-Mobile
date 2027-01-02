@@ -2,24 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../platform/app_platform.dart';
+import '../shell/keyboard_space.dart';
 import '../shell/shell_header_inset.dart';
 
 MaterialPage<void> sectionPage(
   GoRouterState state,
   Widget child, {
   bool fullScreen = false,
-}) => MaterialPage<void>(
-  key: state.pageKey,
-  name: state.name ?? state.path,
-  child: fullScreen
-      ? Builder(
-          builder: (context) => ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: FullScreenSurface(child: child),
-          ),
-        )
-      : PageSurface(child: child),
-);
+  bool keyboardSpace = true,
+}) {
+  final content = keyboardSpace ? KeyboardSpace(child: child) : child;
+  return MaterialPage<void>(
+    key: state.pageKey,
+    name: state.name ?? state.path,
+    child: fullScreen
+        ? Builder(
+            builder: (context) => ColoredBox(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: FullScreenSurface(child: content),
+            ),
+          )
+        : PageSurface(child: content),
+  );
+}
 
 class PageSurface extends StatelessWidget {
   const PageSurface({super.key, required this.child, this.underHeader = false});
@@ -91,7 +96,7 @@ class _HomeRoute extends PageRoute<void>
   @override
   Widget buildContent(BuildContext context) => PageSurface(
     underHeader: true,
-    child: (settings as HomeTransitionPage).child,
+    child: KeyboardSpace(child: (settings as HomeTransitionPage).child),
   );
 
   @override
