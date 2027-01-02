@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../../core/widgets/app_controls.dart';
+import '../../../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../../../core/widgets/app_icon.dart';
 import '../../core/adaptive.dart';
 import '../../core/format.dart';
@@ -173,19 +174,22 @@ class _ChatListPageState extends State<ChatListPage> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: AppSearchField(
-                      controller: _search,
-                      hint: 'Поиск',
-                      onChanged: (v) => setState(() => _query = v.trim()),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Builder(
-                    builder: (buttonContext) => AppToolButton(
-                      icon: Icons.add_rounded,
-                      tooltip: 'Новый чат',
-                      filled: true,
-                      onPressed: () => _create(buttonContext),
+                    child: AppToolbarRow(
+                      search: AppSearchField(
+                        controller: _search,
+                        hint: 'Поиск',
+                        onChanged: (v) => setState(() => _query = v.trim()),
+                      ),
+                      actions: [
+                        Builder(
+                          builder: (buttonContext) => AppToolButton(
+                            icon: Icons.add_rounded,
+                            tooltip: 'Новый чат',
+                            filled: true,
+                            onPressed: () => _create(buttonContext),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

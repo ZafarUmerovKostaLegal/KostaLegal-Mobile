@@ -84,6 +84,52 @@ class GlassControls extends InheritedWidget {
   bool updateShouldNotify(GlassControls oldWidget) => false;
 }
 
+class AppSearchSurface extends StatelessWidget {
+  const AppSearchSurface({super.key, required this.child, this.dense = false});
+
+  final Widget child;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final cupertino = AppPlatform.isCupertino;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return TextFieldTapRegion(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: switch ((cupertino, dark)) {
+            (true, true) => const Color(0xFF2C2C2E),
+            (true, false) => Colors.white,
+            (false, true) => scheme.surfaceContainerHighest,
+            (false, false) => scheme.surface,
+          },
+          borderRadius: BorderRadius.circular(cupertino ? 999 : 18),
+          border: Border.all(
+            color: dark
+                ? Colors.white.withValues(alpha: 0.12)
+                : Colors.black.withValues(alpha: 0.06),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? 0.32 : 0.1),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: EdgeInsets.all(dense ? 0 : 6),
+            child: GlassControls(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -144,7 +190,10 @@ class AppSearchField extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     this.onClose,
+    this.onSubmitted,
+    this.clearTooltip = 'Очистить',
     this.autofocus = false,
+    this.dense = false,
   });
 
   final TextEditingController? controller;
@@ -152,7 +201,10 @@ class AppSearchField extends StatefulWidget {
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback? onClose;
+  final ValueChanged<String>? onSubmitted;
+  final String clearTooltip;
   final bool autofocus;
+  final bool dense;
 
   @override
   State<AppSearchField> createState() => _AppSearchFieldState();
@@ -175,17 +227,19 @@ class _AppSearchFieldState extends State<AppSearchField> {
     widget.onChanged('');
   }
 
-  InputBorder? _glassBorder(BuildContext context) =>
-      GlassControls.of(context) ? InputBorder.none : null;
-
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => GlassControls.of(context)
+      ? _field()
+      : AppSearchSurface(dense: widget.dense, child: _field());
+
+  Widget _field() => ListenableBuilder(
     listenable: _controller,
     builder: (context, _) => TextField(
       controller: _controller,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
       textInputAction: TextInputAction.search,
       autocorrect: false,
       style: TextStyle(
@@ -203,17 +257,20 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 : IconButton(
                     onPressed: widget.onClose ?? _clear,
                     tooltip: widget.onClose == null
-                        ? 'Очистить'
+                        ? widget.clearTooltip
                         : 'Закрыть поиск',
                     icon: const AppIcon(Icons.close_rounded, size: 18),
                   ),
           ).copyWith(
             constraints: const BoxConstraints(minHeight: 44),
-            contentPadding: const EdgeInsets.symmetric(vertical: 11),
-            filled: !GlassControls.of(context),
-            border: _glassBorder(context),
-            enabledBorder: _glassBorder(context),
-            focusedBorder: _glassBorder(context),
+            contentPadding: EdgeInsets.symmetric(
+              vertical: AppPlatform.isCupertino ? 10 : 11,
+            ),
+            filled: false,
+            hintMaxLines: 1,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
           ),
     ),
   );

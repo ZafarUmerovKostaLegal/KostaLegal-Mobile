@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/vacation_schedule_models.dart';
@@ -140,21 +141,37 @@ class _VacationStaffPageState extends State<VacationStaffPage> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Сотрудники графика')),
-    body: BlocConsumer<VacationStaffCubit, VacationStaffState>(
-      listenWhen: (before, after) =>
-          after.message != null && before.message != after.message,
-      listener: (context, state) => context.showAppMessage(state.message!.text),
-      builder: (context, state) {
-        final cubit = context.read<VacationStaffCubit>();
-        final groups = groupStaff(state.visible, state.teams, query: _query);
-        final hidden = groupStaff(
-          state.hiddenPeople,
-          const [],
-          query: _query,
-        ).expand((group) => group.people).toList();
-        return ResponsivePageBody(
+  Widget build(
+    BuildContext context,
+  ) => BlocConsumer<VacationStaffCubit, VacationStaffState>(
+    listenWhen: (before, after) =>
+        after.message != null && before.message != after.message,
+    listener: (context, state) => context.showAppMessage(state.message!.text),
+    builder: (context, state) {
+      final cubit = context.read<VacationStaffCubit>();
+      final groups = groupStaff(state.visible, state.teams, query: _query);
+      final hidden = groupStaff(
+        state.hiddenPeople,
+        const [],
+        query: _query,
+      ).expand((group) => group.people).toList();
+      return AppToolbarScaffold(
+        appBar: AppBar(title: const Text('Сотрудники графика')),
+        toolbar: AppToolbarRow(
+          search: AppSearchField(
+            controller: _search,
+            hint: 'Имя или почта',
+            onChanged: (query) => setState(() => _query = query),
+          ),
+          actions: [
+            AppDropButton(
+              label: '${state.year}',
+              tooltip: 'Год графика',
+              onTap: () => _pickYear(cubit, state.year),
+            ),
+          ],
+        ),
+        body: ResponsivePageBody(
           edgeToEdge: true,
           child: Builder(
             builder: (context) => RefreshIndicator.adaptive(
@@ -170,25 +187,6 @@ class _VacationStaffPageState extends State<VacationStaffPage> {
                       slivers: [
                         SliverList.list(
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: AppSearchField(
-                                    controller: _search,
-                                    hint: 'Имя или почта',
-                                    onChanged: (query) =>
-                                        setState(() => _query = query),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                AppDropButton(
-                                  label: '${state.year}',
-                                  tooltip: 'Год графика',
-                                  onTap: () => _pickYear(cubit, state.year),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
                             const AppHint(
                               'Новые учётные записи попадают в график сами, '
                               'когда открывается этот список.',
@@ -250,8 +248,8 @@ class _VacationStaffPageState extends State<VacationStaffPage> {
               ),
             ),
           ),
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }

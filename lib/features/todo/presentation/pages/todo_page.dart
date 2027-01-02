@@ -378,6 +378,7 @@ class _TodoViewState extends State<_TodoView> {
       return AppSearchField(
         controller: _search,
         autofocus: true,
+        dense: true,
         hint: 'Поиск задач',
         onChanged: _cubit.setSearch,
         onClose: _closeSearch,

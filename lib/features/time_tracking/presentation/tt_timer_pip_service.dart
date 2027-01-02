@@ -82,6 +82,7 @@ class TtTimerPipService extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(_refreshPipFlag());
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
+        if (!isSupported) return;
         _setBackgrounded(true);
         unawaited(_refreshPipFlag());
       case AppLifecycleState.resumed:

@@ -7,6 +7,7 @@ import UserNotifications
   // Kosta Daily push straight through APNs (no Firebase). Dart side:
   // lib/features/kosta_daily/presentation/chat_push_messaging.dart
   private var apnsChannel: FlutterMethodChannel?
+  private var timerActivityChannel: TimerActivityChannel?
   private var apnsToken: String?
   private var tokenWaiters: [FlutterResult] = []
   private var pendingRoomId: Int?
@@ -29,6 +30,8 @@ import UserNotifications
       self?.handleApns(call, result: result)
     }
     apnsChannel = channel
+    timerActivityChannel = TimerActivityChannel(
+      messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func handleApns(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

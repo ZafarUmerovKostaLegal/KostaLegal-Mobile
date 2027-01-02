@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 
@@ -144,15 +145,12 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
               'партнёрам.',
             ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: AppSearchField(
-                hint: 'Команда или сотрудник',
-                onChanged: (query) => setState(() => _query = query),
-              ),
-            ),
-            const SizedBox(width: 8),
+        AppToolbarRow(
+          search: AppSearchField(
+            hint: 'Команда или сотрудник',
+            onChanged: (query) => setState(() => _query = query),
+          ),
+          actions: [
             AppToolButton(
               icon: Icons.archive_outlined,
               tooltip: _includeArchived
@@ -162,7 +160,6 @@ class _TtTeamsPanelState extends State<TtTeamsPanel> {
               onPressed: _toggleArchived,
             ),
             if (widget.canManage) ...[
-              const SizedBox(width: 8),
               AppToolButton(
                 icon: Icons.add_rounded,
                 tooltip: 'Новая команда',

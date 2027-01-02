@@ -114,11 +114,12 @@ class TtGlobalTimerController extends ChangeNotifier {
     return true;
   }
 
-  Future<void> pause() async {
+  Future<void> pause({DateTime? at}) async {
     final userId = _userId;
     final current = _timer;
     if (userId == null || current == null || current.isPaused) return;
-    final now = _now();
+    if (_busy) return;
+    final now = _actionTime(current, at);
     final paused = current.copyWith(
       isPaused: true,
       baseDurationSeconds: current.elapsedSeconds(now),
@@ -138,11 +139,12 @@ class TtGlobalTimerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> resume() async {
+  Future<void> resume({DateTime? at}) async {
     final userId = _userId;
     final current = _timer;
     if (userId == null || current == null || !current.isPaused) return;
-    final now = _now();
+    if (_busy) return;
+    final now = _actionTime(current, at);
     final resumed = current.copyWith(isPaused: false, startedAt: now);
     try {
       await _repository.saveRunningTimer(userId, resumed);
@@ -152,7 +154,7 @@ class TtGlobalTimerController extends ChangeNotifier {
       return;
     }
     _timer = resumed;
-    _elapsedSeconds = resumed.elapsedSeconds(now);
+    _elapsedSeconds = resumed.elapsedSeconds(_now());
     _lastError = null;
     _syncTicker();
     notifyListeners();
@@ -199,6 +201,12 @@ class TtGlobalTimerController extends ChangeNotifier {
       _busy = false;
       notifyListeners();
     }
+  }
+
+  DateTime _actionTime(RunningTimer current, DateTime? at) {
+    final now = _now();
+    if (at == null || at.isAfter(now)) return now;
+    return at.isBefore(current.startedAt) ? current.startedAt : at;
   }
 
   void clearError() {

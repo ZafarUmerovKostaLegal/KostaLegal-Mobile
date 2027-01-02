@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/entities/vacation_models.dart';
 import '../../domain/utils/leave_filters.dart';
 import '../../domain/utils/vacation_access.dart';
@@ -103,18 +104,15 @@ class _VacationRequestsTabState extends State<VacationRequestsTab> {
     return Column(
       children: [
         PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: widget.inbox
-                      ? 'Сотрудник, партнёр или #номер'
-                      : 'Вид отсутствия или #номер',
-                  onChanged: (query) => setState(() => _query = query),
-                ),
-              ),
-              const SizedBox(width: 8),
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: widget.inbox
+                  ? 'Сотрудник, партнёр или #номер'
+                  : 'Вид отсутствия или #номер',
+              onChanged: (query) => setState(() => _query = query),
+            ),
+            actions: [
               if (widget.inbox)
                 AppToolButton(
                   icon: Icons.tune_rounded,

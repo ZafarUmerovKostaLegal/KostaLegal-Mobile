@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../admin/presentation/admin_ui.dart';
 import '../../../file_manager/presentation/files_ui.dart';
@@ -86,17 +87,14 @@ class _ClientsViewState extends State<_ClientsView> {
           children: [
             const SizedBox(height: 10),
             PageGutter(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppSearchField(
-                      controller: _search,
-                      hint: 'Название, адрес или контакт',
-                      onChanged: (query) => setState(() => _query = query),
-                    ),
-                  ),
+              child: AppToolbarRow(
+                search: AppSearchField(
+                  controller: _search,
+                  hint: 'Название, адрес или контакт',
+                  onChanged: (query) => setState(() => _query = query),
+                ),
+                actions: [
                   if (widget.canManage) ...[
-                    const SizedBox(width: 8),
                     AppToolButton(
                       icon: Icons.add_rounded,
                       tooltip: 'Новый клиент',

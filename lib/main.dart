@@ -22,6 +22,7 @@ import 'features/postcard/presentation/postcard_cubit.dart';
 import 'features/time_tracking/presentation/bloc/calendar_reminder_cubit.dart';
 import 'features/time_tracking/presentation/outlook_time_request.dart';
 import 'features/time_tracking/presentation/tt_global_timer_controller.dart';
+import 'features/time_tracking/presentation/tt_timer_live_activity_service.dart';
 import 'features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import 'features/time_tracking/presentation/tt_timer_pip_service.dart';
 
@@ -67,6 +68,10 @@ Future<Widget> _prepare() async {
   final globalTimer = sl<TtGlobalTimerController>();
   final pipService = sl<TtTimerPipService>();
   await guardStartupStep('starting the timer overlay', pipService.start);
+  await guardStartupStep(
+    'starting the timer live activity',
+    () async => sl<TtTimerLiveActivityService>().start(),
+  );
   return KostaLegalApp(
     authBloc: authBloc,
     router: router,

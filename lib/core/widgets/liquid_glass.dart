@@ -55,50 +55,73 @@ class LiquidGlass extends StatelessWidget {
     }
     final base = dark ? const Color(0xFF1F1F22) : Colors.white;
     if (MediaQuery.highContrastOf(context)) return base;
-    return base.withValues(
-      alpha: switch (style) {
-        LiquidGlassStyle.regular => dark ? 0.52 : 0.58,
-        LiquidGlassStyle.thick => dark ? 0.92 : 0.9,
-      },
-    );
+    return base.withValues(alpha: dark ? 0.52 : 0.58);
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tint = _tint(context);
+    final content = SizedBox(
+      width: width,
+      height: height,
+      child: Material(type: MaterialType.transparency, child: child),
+    );
     return CustomPaint(
       painter: shadow ? _GlassShadowPainter(radius: radius, dark: dark) : null,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: ValueListenableBuilder(
-          valueListenable: LiquidGlassShader.program,
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Material(type: MaterialType.transparency, child: child),
-          ),
-          builder: (context, program, child) => program == null
-              ? _FrostedGlass(
-                  radius: radius,
-                  tint: tint,
-                  dark: dark,
-                  child: child!,
-                )
-              : _RefractiveGlass(
-                  program: program,
-                  settings: LiquidGlassSettings(
-                    radius: radius,
-                    tint: tint,
-                    blur: style == LiquidGlassStyle.thick ? 18 : 5,
-                    rim: dark ? 0.34 : 0.55,
-                  ),
-                  child: child,
-                ),
-        ),
+        child: style == LiquidGlassStyle.thick
+            ? _SolidGlass(radius: radius, dark: dark, child: content)
+            : ValueListenableBuilder(
+                valueListenable: LiquidGlassShader.program,
+                child: content,
+                builder: (context, program, child) => program == null
+                    ? _FrostedGlass(
+                        radius: radius,
+                        tint: tint,
+                        dark: dark,
+                        child: child!,
+                      )
+                    : _RefractiveGlass(
+                        program: program,
+                        settings: LiquidGlassSettings(
+                          radius: radius,
+                          tint: tint,
+                          blur: 5,
+                          rim: dark ? 0.34 : 0.55,
+                        ),
+                        child: child,
+                      ),
+              ),
       ),
     );
   }
+}
+
+class _SolidGlass extends StatelessWidget {
+  const _SolidGlass({
+    required this.radius,
+    required this.dark,
+    required this.child,
+  });
+
+  final double radius;
+  final bool dark;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: dark ? const Color(0xFF1F1F22) : Colors.white,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        width: 0.8,
+        color: Colors.white.withValues(alpha: dark ? 0.16 : 0.7),
+      ),
+    ),
+    child: child,
+  );
 }
 
 class _FrostedGlass extends StatelessWidget {

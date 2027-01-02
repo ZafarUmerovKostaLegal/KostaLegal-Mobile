@@ -76,6 +76,7 @@ class _TimesheetToolbarState extends State<TimesheetToolbar> {
                         key: const ValueKey('search'),
                         controller: widget.searchController,
                         focusNode: _focus,
+                        dense: true,
                         hint: 'Поиск по записям',
                         onChanged: (_) {},
                         onClose: _closeSearch,

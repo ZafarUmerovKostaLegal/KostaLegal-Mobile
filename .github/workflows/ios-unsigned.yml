@@ -1,0 +1,46 @@
+# Неподписанный IPA для установки на свой iPhone через Sideloadly.
+# Запускается только вручную: Actions -> iOS unsigned IPA -> Run workflow.
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create .env
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+        run: |
+          if [ -z "$AZURE_TENANT_ID" ] || [ -z "$AZURE_CLIENT_ID" ]; then
+            echo "::error::Добавьте секреты AZURE_TENANT_ID и AZURE_CLIENT_ID в Settings -> Secrets and variables -> Actions"
+            exit 1
+          fi
+          {
+            echo "GATEWAY_BASE_URL=https://ticketsback.kostalegal.com"
+            echo "AZURE_TENANT_ID=$AZURE_TENANT_ID"
+            echo "AZURE_CLIENT_ID=$AZURE_CLIENT_ID"
+            echo "AUTH_REDIRECT_URI_IOS=msauth.com.kostalegal.tickets://auth/callback"
+          } > .env
+
+      - name: Build IPA
+        run: bash scripts/build_ios_unsigned.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kosta_legal_unsigned
+          path: kosta_legal_unsigned.ipa
+          if-no-files-found: error
+          retention-days: 3

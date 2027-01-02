@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/file_access_logic.dart';
 import '../../domain/file_admin_models.dart';
 import '../../domain/file_models.dart';
@@ -65,6 +65,13 @@ class _SecurityPageState extends State<SecurityPage> {
         bloc: _cubit,
         builder: (context, state) => FilesScaffold(
           title: 'Безопасность',
+          toolbar: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Клиент, код или название…',
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
           child: Builder(builder: (context) => _body(context, state)),
         ),
       );
@@ -90,14 +97,6 @@ class _SecurityPageState extends State<SecurityPage> {
     return Column(
       children: [
         const SizedBox(height: 10),
-        PageGutter(
-          child: AppSearchField(
-            controller: _search,
-            hint: 'Клиент, код или название…',
-            onChanged: (_) => setState(() {}),
-          ),
-        ),
-        const SizedBox(height: 8),
         ChoiceStrip(
           gutter: true,
           values: RiskFilter.values,

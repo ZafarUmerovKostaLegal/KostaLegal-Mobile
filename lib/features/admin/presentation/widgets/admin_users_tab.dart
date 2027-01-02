@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../domain/admin_models.dart';
 import '../admin_ui.dart';
 import '../bloc/admin_users_cubit.dart';
@@ -62,16 +63,13 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         builder: (context, state) => Column(
           children: [
             PageGutter(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppSearchField(
-                      controller: _search,
-                      hint: 'Имя, почта или роль',
-                      onChanged: _cubit.search,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+              child: AppToolbarRow(
+                search: AppSearchField(
+                  controller: _search,
+                  hint: 'Имя, почта или роль',
+                  onChanged: _cubit.search,
+                ),
+                actions: [
                   AppToolButton(
                     icon: Icons.tune_rounded,
                     tooltip: 'Фильтр',

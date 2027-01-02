@@ -238,9 +238,18 @@ void main() {
     await open(tester);
     await section(tester, 'Kosta File');
     expect(find.text('актуальная 1.10.0'), findsOneWidget);
-    await tap(tester, find.text('Проблемы со входом · 1'));
+    final failures = find.text('Проблемы со входом · 1');
+    final page = find
+        .byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        )
+        .last;
+    await tester.scrollUntilVisible(failures, 200, scrollable: page);
+    await tap(tester, failures);
     expect(find.byKey(const ValueKey('addin-5')), findsNothing);
-    await tap(tester, find.byKey(const ValueKey('addin-6')));
+    final client = find.byKey(const ValueKey('addin-6'));
+    await tester.scrollUntilVisible(client, 200, scrollable: page);
+    await tap(tester, client);
     expect(find.textContaining('единый вход: ошибка'), findsOneWidget);
   }, variant: both);
 

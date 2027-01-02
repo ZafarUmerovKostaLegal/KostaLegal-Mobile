@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_partner_confirmation.dart';
@@ -263,18 +264,13 @@ class _TtReportConfirmationsViewState extends State<TtReportConfirmationsView> {
             ttReportGutter,
             8,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Проект, клиент, период',
-                  onChanged: _cubit.search,
-                ),
-              ),
-              const SizedBox(width: 8),
-              widget.sections,
-            ],
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Проект, клиент, период',
+              onChanged: _cubit.search,
+            ),
+            actions: [widget.sections],
           ),
         ),
         Expanded(child: _content(_cubit.state)),

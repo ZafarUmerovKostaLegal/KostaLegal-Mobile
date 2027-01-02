@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
@@ -148,27 +149,23 @@ class _ItSecurityPageState extends State<ItSecurityPage> {
               children: [
                 const SizedBox(height: 10),
                 PageGutter(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AppSearchField(
-                          controller: _search,
-                          hint: switch (_tab) {
-                            _Tab.people => 'Логин или компьютер',
-                            _Tab.storage => 'Файл или пользователь',
-                            _ => 'Файл, программа, папка',
-                          },
-                          onChanged: _cubit.search,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
+                  child: AppToolbarRow(
+                    search: AppSearchField(
+                      controller: _search,
+                      hint: switch (_tab) {
+                        _Tab.people => 'Логин или компьютер',
+                        _Tab.storage => 'Файл или пользователь',
+                        _ => 'Файл, программа, папка',
+                      },
+                      onChanged: _cubit.search,
+                    ),
+                    actions: [
                       AppToolButton(
                         icon: Icons.tune_rounded,
                         tooltip: 'Фильтр',
                         badge: state.filter.count,
                         onPressed: _filter,
                       ),
-                      const SizedBox(width: 8),
                       AppToolButton(
                         icon: Icons.more_vert_rounded,
                         tooltip: 'Ещё',

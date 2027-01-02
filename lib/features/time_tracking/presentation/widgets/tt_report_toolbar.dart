@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/entities/tt_report_models.dart';
 import '../bloc/tt_report_builder_cubit.dart';
@@ -92,18 +93,13 @@ class _TtReportToolbarState extends State<TtReportToolbar> {
           ttReportGutter,
           8,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: AppSearchField(
-                controller: _search,
-                hint: 'Поиск по отчёту',
-                onChanged: _cubit.search,
-              ),
-            ),
-            const SizedBox(width: 8),
-            widget.sections,
-          ],
+        child: AppToolbarRow(
+          search: AppSearchField(
+            controller: _search,
+            hint: 'Поиск по отчёту',
+            onChanged: _cubit.search,
+          ),
+          actions: [widget.sections],
         ),
       ),
       BlocSelector<TtReportBuilderCubit, TtReportBuilderState, TtReportType>(

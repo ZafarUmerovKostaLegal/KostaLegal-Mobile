@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_access_logic.dart';
@@ -251,16 +252,13 @@ class _MatterSecurityPageState extends State<MatterSecurityPage> {
     return Column(
       children: [
         PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Поиск по списку…',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 8),
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Поиск по списку…',
+              onChanged: (_) => setState(() {}),
+            ),
+            actions: [
               AppToolButton(
                 icon: Icons.person_add_alt_1_outlined,
                 tooltip: 'Выдать доступ',

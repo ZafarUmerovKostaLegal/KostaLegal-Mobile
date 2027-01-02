@@ -655,6 +655,7 @@ class _ChatPageState extends State<ChatPage> {
       title: AppSearchField(
         controller: _searchField,
         hint: 'Поиск по сообщениям',
+        dense: true,
         autofocus: true,
         onChanged: _search,
       ),

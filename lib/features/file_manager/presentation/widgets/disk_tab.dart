@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_logic.dart';
 import '../../domain/file_models.dart';
@@ -430,23 +431,19 @@ class _DiskTabState extends State<DiskTab> {
     return Column(
       children: [
         PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Поиск в «${state.view.title}»',
-                  onChanged: _cubit.search,
-                ),
-              ),
-              const SizedBox(width: 8),
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Поиск в «${state.view.title}»',
+              onChanged: _cubit.search,
+            ),
+            actions: [
               AppToolButton(
                 icon: Icons.more_horiz_rounded,
                 tooltip: 'Действия с папкой',
                 onPressed: () => _more(state),
               ),
               if (edit) ...[
-                const SizedBox(width: 8),
                 AppToolButton(
                   icon: Icons.add_rounded,
                   tooltip: 'Добавить',

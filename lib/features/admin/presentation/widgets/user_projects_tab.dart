@@ -6,6 +6,7 @@ import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/admin_logic.dart';
@@ -220,23 +221,19 @@ class _UserProjectsTabState extends State<UserProjectsTab> {
             children: [
               const SizedBox(height: 10),
               PageGutter(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AppSearchField(
-                        controller: _search,
-                        hint: 'Проект или клиент',
-                        onChanged: (query) => setState(() => _query = query),
-                      ),
-                    ),
+                child: AppToolbarRow(
+                  search: AppSearchField(
+                    controller: _search,
+                    hint: 'Проект или клиент',
+                    onChanged: (query) => setState(() => _query = query),
+                  ),
+                  actions: [
                     if (editable) ...[
-                      const SizedBox(width: 8),
                       AppToolButton(
                         icon: Icons.more_horiz_rounded,
                         tooltip: 'Ещё',
                         onPressed: _more,
                       ),
-                      const SizedBox(width: 8),
                       AppToolButton(
                         icon: Icons.add_rounded,
                         tooltip: 'Подключить к проекту',

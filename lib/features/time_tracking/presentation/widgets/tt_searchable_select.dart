@@ -397,6 +397,7 @@ class _DropdownOverlayState<T> extends State<_DropdownOverlay<T>> {
                       child: AppSearchField(
                         controller: widget.queryController,
                         focusNode: _searchFocus,
+                        dense: true,
                         hint: 'Поиск…',
                         onChanged: (_) {},
                       ),

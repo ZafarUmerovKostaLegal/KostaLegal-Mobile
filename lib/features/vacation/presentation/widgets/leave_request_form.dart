@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/exceptions.dart';
-import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_controls.dart';
@@ -16,6 +15,7 @@ import '../../domain/utils/vacation_logic.dart';
 import '../../domain/utils/vacation_staff.dart';
 import '../bloc/vacation_cubit.dart';
 import '../vacation_ui.dart';
+import 'partner_picker_sheet.dart';
 
 Future<bool?> showLeaveRequestForm(
   BuildContext context, {
@@ -220,10 +220,10 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
   }
 
   Future<void> _pickPartner() async {
-    final picked = await showAppSheet<VacationPartner>(
-      context: context,
-      expand: true,
-      builder: (_) => _PartnerPicker(partners: _partners, selected: _partner),
+    final picked = await showPartnerPicker(
+      context,
+      partners: _partners,
+      selected: _partner,
     );
     if (picked != null && mounted) setState(() => _partner = picked);
   }
@@ -779,81 +779,6 @@ class _Overlap extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PartnerPicker extends StatefulWidget {
-  const _PartnerPicker({required this.partners, this.selected});
-
-  final List<VacationPartner> partners;
-  final VacationPartner? selected;
-
-  @override
-  State<_PartnerPicker> createState() => _PartnerPickerState();
-}
-
-class _PartnerPickerState extends State<_PartnerPicker> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final variants = searchVariants(_query);
-    final list = [
-      for (final p in widget.partners)
-        if (matchesSearch('${p.name} ${p.email ?? ''}', variants)) p,
-    ];
-    return AppSheetLayout(
-      header: AppSheetHeader(
-        icon: Icons.supervisor_account_outlined,
-        caption: 'Согласование',
-        title: 'Курирующий партнёр',
-        subtitle: widget.selected?.name ?? 'Выберите партнёра',
-      ),
-      scrollable: false,
-      bodyPadding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-      footer: const AppSheetCancelButton(),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-            child: AppSearchField(
-              hint: 'Поиск партнёра',
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          ),
-          Expanded(
-            child: list.isEmpty
-                ? const VacationMessage(
-                    icon: Icons.person_search_outlined,
-                    title: 'Никого не нашли',
-                  )
-                : ListView.builder(
-                    itemCount: list.length,
-                    itemBuilder: (_, i) {
-                      final p = list[i];
-                      final managing = isVacationManagingPartner(p.email);
-                      return ListTile(
-                        leading: VacationAvatar(name: p.name),
-                        title: Text(p.name),
-                        subtitle: Text(
-                          managing
-                              ? 'Управляющий партнёр'
-                              : p.position ?? p.email ?? 'Партнёр',
-                        ),
-                        trailing: p.userId == widget.selected?.userId
-                            ? AppIcon(
-                                Icons.check_rounded,
-                                color: Theme.of(context).colorScheme.primary,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(context).pop(p),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }

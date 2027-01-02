@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_admin_logic.dart';
@@ -361,7 +362,8 @@ class _MatterPageState extends State<MatterPage> {
               onPopInvokedWithResult: (didPop, _) {
                 if (!didPop) _cubit.up();
               },
-              child: Scaffold(
+              child: AppToolbarScaffold(
+                toolbar: _toolbar(state),
                 appBar: AppBar(
                   title: Text(matter?.name ?? 'Дело'),
                   leading: BackButton(onPressed: () => Navigator.pop(context)),
@@ -393,6 +395,7 @@ class _MatterPageState extends State<MatterPage> {
                 ),
                 body: SafeArea(
                   top: false,
+                  bottom: false,
                   child: ResponsivePageBody(
                     edgeToEdge: true,
                     child: Builder(builder: (context) => _body(context, state)),
@@ -404,6 +407,40 @@ class _MatterPageState extends State<MatterPage> {
         ),
       );
 
+  AppToolbarRow _toolbar(MatterState state) {
+    final view = state.view;
+    final edit = view?.matter.level.canEdit ?? false;
+    return AppToolbarRow(
+      search: AppSearchField(
+        controller: _search,
+        hint: 'Найти в папке',
+        onChanged: _cubit.search,
+      ),
+      actions: [
+        AppToolButton(
+          icon: Icons.filter_list_rounded,
+          tooltip: 'Фильтры',
+          badge: state.filter.count,
+          onPressed: () => _filter(state),
+        ),
+        AppToolButton(
+          icon: Icons.sort_rounded,
+          tooltip: 'Сортировка',
+          onPressed: () => _sort(state),
+        ),
+        if (edit) ...[
+          AppToolButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Добавить',
+            filled: true,
+            busy: state.busy,
+            onPressed: () => _add(view!),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _body(BuildContext context, MatterState state) {
     final view = state.view;
     final folders = state.folders;
@@ -412,43 +449,6 @@ class _MatterPageState extends State<MatterPage> {
     return Column(
       children: [
         const SizedBox(height: 10),
-        PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Найти в папке',
-                  onChanged: _cubit.search,
-                ),
-              ),
-              const SizedBox(width: 8),
-              AppToolButton(
-                icon: Icons.filter_list_rounded,
-                tooltip: 'Фильтры',
-                badge: state.filter.count,
-                onPressed: () => _filter(state),
-              ),
-              const SizedBox(width: 8),
-              AppToolButton(
-                icon: Icons.sort_rounded,
-                tooltip: 'Сортировка',
-                onPressed: () => _sort(state),
-              ),
-              if (edit) ...[
-                const SizedBox(width: 8),
-                AppToolButton(
-                  icon: Icons.add_rounded,
-                  tooltip: 'Добавить',
-                  filled: true,
-                  busy: state.busy,
-                  onPressed: () => _add(view!),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
         CrumbBar(
           root: 'Корень дела',
           path: view?.path ?? const [],

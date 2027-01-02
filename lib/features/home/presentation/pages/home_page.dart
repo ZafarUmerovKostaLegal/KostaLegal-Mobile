@@ -176,9 +176,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final festive = context.select<FestiveController?, bool>(
       (c) => c?.visible ?? false,
     );
-    final barSpace = searchable
-        ? kHomeSearchBarHeight + kHomeSearchBarMargin
-        : 0.0;
+    final barSpace = searchable ? kHomeSearchBarHeight : 0.0;
 
     return Stack(
       children: [
@@ -222,7 +220,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               filterActive: _section != null,
               onChanged: _onQuery,
               onSubmitted: (_) => _onSubmitted(tiles),
-              onClear: _clearQuery,
               onFilter: () => _openFilter(tiles),
               onCreate: createActions.isEmpty
                   ? null

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_access_logic.dart';
@@ -245,6 +246,13 @@ class _FolderAccessPageState extends State<FolderAccessPage> {
             member,
       ];
       return FilesScaffold(
+        toolbar: AppToolbarRow(
+          search: AppSearchField(
+            controller: _search,
+            hint: 'Найти сотрудника…',
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
         title: widget.title,
         actions: [
           IconButton(
@@ -290,12 +298,6 @@ class _FolderAccessPageState extends State<FolderAccessPage> {
                           'Доступ обновлён',
                         ),
                 ),
-            const SizedBox(height: 8),
-            AppSearchField(
-              controller: _search,
-              hint: 'Найти сотрудника…',
-              onChanged: (_) => setState(() {}),
-            ),
           ],
           empty: const AppEmptyState(
             icon: Icons.person_search_outlined,

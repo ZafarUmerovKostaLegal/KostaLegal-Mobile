@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../admin/domain/admin_logic.dart';
@@ -92,17 +93,14 @@ class _ProjectsViewState extends State<_ProjectsView> {
           children: [
             const SizedBox(height: 10),
             PageGutter(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppSearchField(
-                      controller: _search,
-                      hint: 'Проект, код или клиент',
-                      onChanged: (query) =>
-                          setState(() => _filter = _filter.withQuery(query)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+              child: AppToolbarRow(
+                search: AppSearchField(
+                  controller: _search,
+                  hint: 'Проект, код или клиент',
+                  onChanged: (query) =>
+                      setState(() => _filter = _filter.withQuery(query)),
+                ),
+                actions: [
                   AppToolButton(
                     icon: Icons.tune_rounded,
                     tooltip: 'Фильтр',
@@ -110,7 +108,6 @@ class _ProjectsViewState extends State<_ProjectsView> {
                     onPressed: () => _openFilter(state),
                   ),
                   if (widget.canManage) ...[
-                    const SizedBox(width: 8),
                     AppToolButton(
                       icon: Icons.add_rounded,
                       tooltip: 'Новый проект',

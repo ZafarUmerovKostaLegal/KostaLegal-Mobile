@@ -6,6 +6,7 @@ import '../../../../core/files/file_device.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
 import '../../../../core/widgets/floating_nav_bar.dart';
 import '../../domain/hub_logic.dart';
@@ -212,22 +213,18 @@ class _LegalHubPageState extends State<LegalHubPage> {
     return Column(
       children: [
         PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Задача, проект, сотрудник',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 8),
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Задача, проект, сотрудник',
+              onChanged: (_) => setState(() {}),
+            ),
+            actions: [
               AppToolButton(
                 icon: Icons.view_kanban_outlined,
                 tooltip: 'Колонки доски',
                 onPressed: () => editHubColumns(context, _cubit),
               ),
-              const SizedBox(width: 8),
               AppToolButton(
                 icon: Icons.add_rounded,
                 tooltip: 'Новая задача',

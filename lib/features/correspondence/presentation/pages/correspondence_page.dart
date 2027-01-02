@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_tab_scaffold.dart';
@@ -204,23 +205,19 @@ class _CorrespondencePageState extends State<CorrespondencePage> {
   Widget _body(BuildContext context, CorrListState state) => Column(
     children: [
       PageGutter(
-        child: Row(
-          children: [
-            Expanded(
-              child: AppSearchField(
-                controller: _search,
-                hint: 'Тема, номер, адресат',
-                onChanged: _cubit.setSearch,
-              ),
-            ),
-            const SizedBox(width: 8),
+        child: AppToolbarRow(
+          search: AppSearchField(
+            controller: _search,
+            hint: 'Тема, номер, адресат',
+            onChanged: _cubit.setSearch,
+          ),
+          actions: [
             AppToolButton(
               icon: Icons.tune_rounded,
               tooltip: 'Фильтр',
               badge: state.filter.count,
               onPressed: () => _filter(state),
             ),
-            const SizedBox(width: 8),
             AppToolButton(
               icon: Icons.add_rounded,
               tooltip: state.direction == CorrDirection.incoming

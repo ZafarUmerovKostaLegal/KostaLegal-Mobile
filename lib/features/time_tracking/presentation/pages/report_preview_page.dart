@@ -7,6 +7,7 @@ import '../../../../core/widgets/adaptive_pickers.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../auth/domain/entities/user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -486,30 +487,25 @@ class _ReportPreviewPageState extends State<ReportPreviewPage> {
             today: _cubit.today,
             onChanged: _cubit.apply,
           );
-    final tools = Row(
-      children: [
-        Expanded(
-          child: AppSearchField(
-            controller: _search,
-            hint: 'Поиск',
-            onChanged: _cubit.search,
-          ),
-        ),
-        const SizedBox(width: 8),
+    final tools = AppToolbarRow(
+      search: AppSearchField(
+        controller: _search,
+        hint: 'Поиск',
+        onChanged: _cubit.search,
+      ),
+      actions: [
         AppToolButton(
           icon: Icons.tune_rounded,
           tooltip: 'Фильтры',
           badge: count,
           onPressed: _filter,
         ),
-        const SizedBox(width: 8),
         AppToolButton(
           icon: Icons.more_horiz_rounded,
           tooltip: 'Действия',
           onPressed: _more,
         ),
         if (canAdd) ...[
-          const SizedBox(width: 8),
           AppToolButton(
             icon: Icons.add_rounded,
             tooltip: 'Добавить запись',

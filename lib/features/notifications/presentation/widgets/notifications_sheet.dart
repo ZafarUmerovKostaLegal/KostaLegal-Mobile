@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/router/route_access.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/app_notification.dart';
@@ -143,17 +144,14 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
       ),
       body: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Поиск по уведомлениям',
-                  onChanged: (query) => setState(() => _query = query),
-                ),
-              ),
+          AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Поиск по уведомлениям',
+              onChanged: (query) => setState(() => _query = query),
+            ),
+            actions: [
               if (state.unread > 0) ...[
-                const SizedBox(width: 8),
                 AppToolButton(
                   icon: Icons.done_all_rounded,
                   tooltip: 'Прочитать все',
@@ -161,7 +159,6 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                 ),
               ],
               if (state.canPublish) ...[
-                const SizedBox(width: 8),
                 AppToolButton(
                   icon: Icons.add_rounded,
                   tooltip: 'Новое уведомление',

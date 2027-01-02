@@ -55,41 +55,47 @@ class AppSegmentedControl<T extends Object> extends StatelessWidget {
       ignoring: onChanged == null,
       child: Opacity(
         opacity: onChanged == null ? 0.5 : 1,
-        child: CupertinoSlidingSegmentedControl<T>(
-          groupValue: selected.firstOrNull,
-          disabledChildren: {
-            for (final segment in segments)
-              if (!segment.enabled) segment.value,
-          },
-          onValueChanged: (value) {
-            if (value == null) return;
-            HapticFeedback.selectionClick();
-            onChanged?.call({value});
-          },
-          children: {
-            for (final segment in segments)
-              segment.value: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: DefaultTextStyle.merge(
-                    style: TextStyle(
-                      fontSize: 14,
-                      letterSpacing: -0.2,
-                      color: scheme.onSurface,
-                      fontWeight: selected.contains(segment.value)
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 5,
-                      children: [?segment.icon, ?segment.label],
+        child: SizedBox(
+          width: double.infinity,
+          child: CupertinoSlidingSegmentedControl<T>(
+            groupValue: selected.firstOrNull,
+            disabledChildren: {
+              for (final segment in segments)
+                if (!segment.enabled) segment.value,
+            },
+            onValueChanged: (value) {
+              if (value == null) return;
+              HapticFeedback.selectionClick();
+              onChanged?.call({value});
+            },
+            children: {
+              for (final segment in segments)
+                segment.value: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 7,
+                    horizontal: 4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        fontSize: 14,
+                        letterSpacing: -0.2,
+                        color: scheme.onSurface,
+                        fontWeight: selected.contains(segment.value)
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 5,
+                        children: [?segment.icon, ?segment.label],
+                      ),
                     ),
                   ),
                 ),
-              ),
-          },
+            },
+          ),
         ),
       ),
     );

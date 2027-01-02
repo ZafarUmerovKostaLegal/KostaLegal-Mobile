@@ -5,6 +5,7 @@ import '../../../../core/widgets/app_chip_strip.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_search_sheet.dart';
 import '../../domain/file_access_logic.dart';
@@ -334,16 +335,13 @@ class _ClientMatrixViewState extends State<_ClientMatrixView> {
           ),
           const SizedBox(height: 8),
           PageGutter(
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppSearchField(
-                    controller: _search,
-                    hint: 'Найти сотрудника…',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
+            child: AppToolbarRow(
+              search: AppSearchField(
+                controller: _search,
+                hint: 'Найти сотрудника…',
+                onChanged: (_) => setState(() {}),
+              ),
+              actions: [
                 AppToolButton(
                   icon: Icons.person_add_alt_1_outlined,
                   tooltip: 'Выдать доступ',
@@ -609,6 +607,24 @@ class _MatterMatrixViewState extends State<_MatterMatrixView> {
                         onTap: _pick,
                       ),
                     ),
+                    if (_matter case final matter?) ...[
+                      const SizedBox(width: 8),
+                      AppToolButton(
+                        icon: Icons.shield_outlined,
+                        tooltip: 'Все права дела',
+                        onPressed: () async {
+                          await openFilesPage(
+                            context,
+                            MatterSecurityPage(
+                              env: widget.env,
+                              matterId: matter.id,
+                              title: matter.name,
+                            ),
+                          );
+                          await _cubit.load();
+                        },
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -631,24 +647,6 @@ class _MatterMatrixViewState extends State<_MatterMatrixView> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
-                    if (_matter case final matter?) ...[
-                      const SizedBox(width: 8),
-                      AppToolButton(
-                        icon: Icons.shield_outlined,
-                        tooltip: 'Все права дела',
-                        onPressed: () async {
-                          await openFilesPage(
-                            context,
-                            MatterSecurityPage(
-                              env: widget.env,
-                              matterId: matter.id,
-                              title: matter.name,
-                            ),
-                          );
-                          await _cubit.load();
-                        },
-                      ),
-                    ],
                   ],
                 ),
               ),

@@ -5,6 +5,7 @@ import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../domain/hub_layout.dart';
 import '../../domain/hub_logic.dart';
@@ -59,16 +60,13 @@ class _HubProjectsTabState extends State<HubProjectsTab> {
     return Column(
       children: [
         PageGutter(
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _search,
-                  hint: 'Проект или клиент',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const SizedBox(width: 8),
+          child: AppToolbarRow(
+            search: AppSearchField(
+              controller: _search,
+              hint: 'Проект или клиент',
+              onChanged: (_) => setState(() {}),
+            ),
+            actions: [
               AppToolButton(
                 icon: Icons.create_new_folder_outlined,
                 tooltip: 'Новая папка',

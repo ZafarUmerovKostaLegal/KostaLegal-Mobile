@@ -23,13 +23,13 @@ class AppToolbarRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gap = GlassControls.of(context) ? 4.0 : 8.0;
-    return Row(
+    final row = Row(
       children: [
         Expanded(child: search),
-        for (final action in actions) ...[SizedBox(width: gap), action],
+        for (final action in actions) ...[const SizedBox(width: 4), action],
       ],
     );
+    return GlassControls.of(context) ? row : AppSearchSurface(child: row);
   }
 }
 

@@ -37,6 +37,7 @@ import '../../../features/time_tracking/presentation/tt_global_timer_controller.
 import '../../../features/time_tracking/presentation/tt_outlook_calendar_controller.dart';
 import '../../../features/time_tracking/presentation/tt_timer_overlay_prefs.dart';
 import '../../../features/time_tracking/presentation/tt_timer_pip_service.dart';
+import '../../../features/time_tracking/presentation/tt_timer_live_activity_service.dart';
 
 void registerTimeTracking(GetIt container) {
   container.registerLazySingleton(() => TtAdminGateway(container()));
@@ -133,6 +134,10 @@ void registerTimeTracking(GetIt container) {
     dispose: (service) {
       service.dispose();
     },
+  );
+  container.registerLazySingleton(
+    () => TtTimerLiveActivityService(container()),
+    dispose: (service) => service.dispose(),
   );
 
   container.registerFactoryParam<TimesheetBloc, User?, void>(

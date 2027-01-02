@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/layout/responsive_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/app_controls.dart';
+import '../../../../core/widgets/app_toolbar_scaffold.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../domain/file_logic.dart';
@@ -119,25 +120,22 @@ class _MattersTabState extends State<MattersTab> {
       return Column(
         children: [
           PageGutter(
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppSearchField(
-                    controller: _search,
-                    hint: documents
-                        ? 'Название, описание или номер'
-                        : 'Дело, код или клиент',
-                    onChanged: (query) {
-                      if (documents) {
-                        _documents.search(query);
-                      } else {
-                        setState(() {});
-                      }
-                    },
-                  ),
-                ),
+            child: AppToolbarRow(
+              search: AppSearchField(
+                controller: _search,
+                hint: documents
+                    ? 'Название, описание или номер'
+                    : 'Дело, код или клиент',
+                onChanged: (query) {
+                  if (documents) {
+                    _documents.search(query);
+                  } else {
+                    setState(() {});
+                  }
+                },
+              ),
+              actions: [
                 if (documents) ...[
-                  const SizedBox(width: 8),
                   BlocBuilder<DocSearchCubit, DocSearchState>(
                     bloc: _documents,
                     builder: (context, state) => AppToolButton(
@@ -148,7 +146,6 @@ class _MattersTabState extends State<MattersTab> {
                     ),
                   ),
                 ] else ...[
-                  const SizedBox(width: 8),
                   AppToolButton(
                     icon: _favorites
                         ? Icons.star_rounded
@@ -159,14 +156,12 @@ class _MattersTabState extends State<MattersTab> {
                   ),
                 ],
                 if (!documents && directory.requestable.isNotEmpty) ...[
-                  const SizedBox(width: 8),
                   AppToolButton(
                     icon: Icons.lock_open_rounded,
                     tooltip: 'Запросить доступ',
                     onPressed: () => _request(directory),
                   ),
                 ],
-                const SizedBox(width: 8),
                 AppToolButton(
                   icon: Icons.more_horiz_rounded,
                   tooltip: 'Ещё',
