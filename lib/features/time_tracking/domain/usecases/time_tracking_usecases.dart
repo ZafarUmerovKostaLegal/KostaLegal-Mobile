@@ -142,11 +142,24 @@ class PersistTimerStop extends UseCase<TimeEntry?, PersistTimerStopParams> {
     PersistTimerStopParams params,
   ) async {
     final total = params.timer.elapsedSeconds(params.stoppedAt);
-    await _repository.clearRunningTimer(params.authUserId);
     if (total < minEntrySeconds) {
+      await _repository.clearRunningTimer(params.authUserId);
       return const Right(null);
     }
 
+    final saved = await _save(params, total);
+    if (saved.isRight()) {
+      try {
+        await _repository.clearRunningTimer(params.authUserId);
+      } catch (_) {}
+    }
+    return saved;
+  }
+
+  Future<Either<Failure, TimeEntry?>> _save(
+    PersistTimerStopParams params,
+    int total,
+  ) {
     if (params.timer.isDraft) {
       return _repository.createEntry(
         authUserId: params.authUserId,

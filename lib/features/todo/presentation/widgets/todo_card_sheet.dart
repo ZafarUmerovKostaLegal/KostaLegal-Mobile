@@ -83,7 +83,13 @@ class _TodoCardSheetState extends State<TodoCardSheet> {
   }
 
   Future<void> _attach(TodoCard card) async {
-    final files = await widget.files.pickAny();
+    final List<TodoLocalFile> files;
+    try {
+      files = await widget.files.pickAny();
+    } catch (_) {
+      if (mounted) context.todoMessage('Не удалось открыть выбор файла');
+      return;
+    }
     for (final file in files) {
       if (!mounted) return;
       setState(() => _uploading = file.name);

@@ -128,6 +128,7 @@ class FakeInvoices implements TtInvoicesRepository {
   List<TtUnbilledExpense> expenses = unbilledExpenseSample;
   List<TtBlockingExpense> blocking = const [];
   Set<String> signedIds = const {};
+  Object? signedError;
   List<TtCurrencyStats> stats = const [
     TtCurrencyStats(
       currency: 'USD',
@@ -343,7 +344,10 @@ class FakeInvoices implements TtInvoicesRepository {
       blocking;
 
   @override
-  Future<Set<String>> confirmedEntryIds(String snapshotId) async => signedIds;
+  Future<Set<String>> confirmedEntryIds(String snapshotId) async {
+    if (signedError case final error?) throw error;
+    return signedIds;
+  }
 
   @override
   Future<void> ensureRates(Set<String> dates, String currency) async =>

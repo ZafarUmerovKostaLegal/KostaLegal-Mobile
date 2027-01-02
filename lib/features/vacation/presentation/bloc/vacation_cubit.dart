@@ -190,11 +190,6 @@ class VacationState extends Equatable {
   ];
 }
 
-String _errorText(Object e) {
-  final text = e.toString().replaceFirst('Exception: ', '').trim();
-  return text.isEmpty ? 'Не удалось выполнить запрос' : text;
-}
-
 class VacationCubit extends Cubit<VacationState> {
   VacationCubit({
     required VacationRepository repository,
@@ -326,8 +321,8 @@ class VacationCubit extends Cubit<VacationState> {
               ? VacationLoad.ready
               : VacationLoad.failure,
           refreshing: false,
-          error: _errorText(e),
-          message: state.load == VacationLoad.ready ? _errorText(e) : null,
+          error: userErrorText(e),
+          message: state.load == VacationLoad.ready ? userErrorText(e) : null,
         ),
       );
     }
@@ -340,19 +335,19 @@ class VacationCubit extends Cubit<VacationState> {
       final all = await _repo.fetchRequests(LeaveScope.all);
       if (!isClosed) emit(state.copyWith(all: sortLeaveRequests(all)));
     } catch (e) {
-      if (!isClosed) emit(state.copyWith(allError: () => _errorText(e)));
+      if (!isClosed) emit(state.copyWith(allError: () => userErrorText(e)));
     }
   }
 
   Future<Object> _balanceOrError(int year) => _repo
       .fetchBalance(year)
       .then<Object>((b) => b)
-      .catchError((Object e) => _errorText(e));
+      .catchError((Object e) => userErrorText(e));
 
   Future<Object> _absencesOrError(int year) => _repo
       .fetchAbsenceDays(year)
       .then<Object>((d) => d)
-      .catchError((Object e) => _errorText(e));
+      .catchError((Object e) => userErrorText(e));
 
   Future<void> changeYear(int year) async {
     if (year == state.year) return;
@@ -433,7 +428,7 @@ class VacationCubit extends Cubit<VacationState> {
       _reloadQuietly();
       return null;
     } catch (e) {
-      return _errorText(e);
+      return userErrorText(e);
     }
   }
 
@@ -477,7 +472,7 @@ class VacationCubit extends Cubit<VacationState> {
         emit(
           state.copyWith(
             busyIds: {...state.busyIds}..remove(r.id),
-            message: _errorText(e),
+            message: userErrorText(e),
           ),
         );
       }
@@ -514,7 +509,7 @@ class VacationCubit extends Cubit<VacationState> {
         emit(
           state.copyWith(
             busyIds: {...state.busyIds}..remove(r.id),
-            message: _errorText(e),
+            message: userErrorText(e),
           ),
         );
       }

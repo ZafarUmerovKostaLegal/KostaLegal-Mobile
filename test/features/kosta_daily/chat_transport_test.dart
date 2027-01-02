@@ -130,6 +130,29 @@ void main() {
     },
   );
 
+  testWidgets('socket keeps reconnecting through a long outage', (
+    tester,
+  ) async {
+    var opens = 0;
+    final client = ChatWsClient.withConnection(
+      readAccessToken: () async => 'token',
+      gateway: () => Uri.parse('https://unused.invalid'),
+      openChannel: (_) {
+        opens++;
+        throw StateError('offline');
+      },
+    );
+    await client.connect();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(seconds: 61));
+    }
+    expect(opens, greaterThan(25));
+    await client.disconnect();
+    final stopped = opens;
+    await tester.pump(const Duration(minutes: 5));
+    expect(opens, stopped);
+  });
+
   test('HTTP datasource keeps paging, file and send wire contracts', () async {
     final http = _ChatHttpFake();
     final source = ChatRemoteDataSourceImpl.withTransport(http);

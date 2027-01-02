@@ -10,6 +10,7 @@ import '../error/exceptions.dart';
 import 'api_http_client_stub.dart'
     if (dart.library.io) 'api_http_client_io.dart';
 import 'session_token_access.dart';
+import 'transport_guard.dart';
 
 typedef ApiFile = ({String field, String path, String name});
 
@@ -35,12 +36,16 @@ class ApiClient {
   final String Function() _gatewayBase;
   final http.Client _httpClient;
   final Map<String, Future<http.Response>> _inFlightGets = {};
+  final _sessionExpired = StreamController<void>.broadcast();
+
+  Stream<void> get sessionExpired => _sessionExpired.stream;
 
   static String _configuredGateway() => ApiConfig.gatewayBase;
 
   void close() {
     _inFlightGets.clear();
     _httpClient.close();
+    unawaited(_sessionExpired.close());
   }
 
   Future<http.Response> get(
@@ -119,8 +124,8 @@ class ApiClient {
     Set<int> allowErrorStatuses = const {},
   }) async {
     final token = await _requireAccessToken();
-    try {
-      final response = await _httpClient
+    final response = await guardTransport(
+      () => _httpClient
           .put(
             Uri.parse('${_gatewayBase()}$path'),
             headers: {
@@ -130,16 +135,13 @@ class ApiClient {
             },
             body: bytes,
           )
-          .timeout(timeout);
-      return await _validateResponse(
-        response,
-        allowErrorStatuses: allowErrorStatuses,
-      );
-    } on TimeoutException {
-      throw const NetworkException('Превышено время ожидания ответа сервера');
-    } on http.ClientException {
-      throw const NetworkException();
-    }
+          .timeout(timeout),
+    );
+    return _validateResponse(
+      response,
+      token: token,
+      allowErrorStatuses: allowErrorStatuses,
+    );
   }
 
   Future<http.Response> multipart(
@@ -162,20 +164,24 @@ class ApiClient {
 
     if (fileField != null && filePath != null && filePath.isNotEmpty) {
       request.files.add(
-        await http.MultipartFile.fromPath(
-          fileField,
-          filePath,
-          filename: fileName,
+        await guardTransport(
+          () => http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            filename: fileName,
+          ),
         ),
       );
     }
 
     for (final file in files) {
       request.files.add(
-        await http.MultipartFile.fromPath(
-          file.field,
-          file.path,
-          filename: file.name,
+        await guardTransport(
+          () => http.MultipartFile.fromPath(
+            file.field,
+            file.path,
+            filename: file.name,
+          ),
         ),
       );
     }
@@ -192,18 +198,13 @@ class ApiClient {
     }
 
     _inFlightGets.clear();
-    try {
-      final response = await _httpClient
+    final response = await guardTransport(
+      () => _httpClient
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
-
-      return await _validateResponse(response);
-    } on TimeoutException {
-      throw const NetworkException('Превышено время ожидания ответа сервера');
-    } on http.ClientException {
-      throw const NetworkException();
-    }
+          .timeout(timeout),
+    );
+    return _validateResponse(response, token: token);
   }
 
   Future<http.Response> _request({
@@ -241,43 +242,39 @@ class ApiClient {
       _inFlightGets.clear();
     }
 
-    late final http.Response response;
-    try {
-      switch (method) {
-        case 'GET':
-          response = await _sendGet(
-            uri: uri,
-            headers: headers,
-            cacheKey:
-                '${token ?? ''}|$accept|${extraHeaders.values.join()}|$uri',
-            timeout: requestTimeout,
-          );
-        case 'POST':
-          response = await _httpClient
+    final response = await guardTransport(
+      () => switch (method) {
+        'GET' => _sendGet(
+          uri: uri,
+          headers: headers,
+          cacheKey: '${token ?? ''}|$accept|${extraHeaders.values.join()}|$uri',
+          timeout: requestTimeout,
+        ),
+        'POST' =>
+          _httpClient
               .post(uri, headers: headers, body: encodedBody)
-              .timeout(requestTimeout);
-        case 'PUT':
-          response = await _httpClient
+              .timeout(requestTimeout),
+        'PUT' =>
+          _httpClient
               .put(uri, headers: headers, body: encodedBody)
-              .timeout(requestTimeout);
-        case 'PATCH':
-          response = await _httpClient
+              .timeout(requestTimeout),
+        'PATCH' =>
+          _httpClient
               .patch(uri, headers: headers, body: encodedBody)
-              .timeout(requestTimeout);
-        case 'DELETE':
-          response = await _httpClient
+              .timeout(requestTimeout),
+        'DELETE' =>
+          _httpClient
               .delete(uri, headers: headers, body: encodedBody)
-              .timeout(requestTimeout);
-        default:
-          throw UnsupportedError('Unsupported HTTP method: $method');
-      }
-    } on TimeoutException {
-      throw const NetworkException('Превышено время ожидания ответа сервера');
-    } on http.ClientException {
-      throw const NetworkException();
-    }
+              .timeout(requestTimeout),
+        _ => throw UnsupportedError('Unsupported HTTP method: $method'),
+      },
+    );
 
-    return _validateResponse(response, allowErrorStatuses: allowErrorStatuses);
+    return _validateResponse(
+      response,
+      token: token,
+      allowErrorStatuses: allowErrorStatuses,
+    );
   }
 
   Future<http.Response> _sendGet({
@@ -311,12 +308,22 @@ class ApiClient {
     return token;
   }
 
+  Future<void> _expireSession(String? token) async {
+    if (token == null) return;
+    try {
+      if (await _sessionTokens.readAccessToken() != token) return;
+      await _sessionTokens.deleteAccessToken();
+    } catch (_) {}
+    if (!_sessionExpired.isClosed) _sessionExpired.add(null);
+  }
+
   Future<http.Response> _validateResponse(
     http.Response response, {
+    required String? token,
     Set<int> allowErrorStatuses = const {},
   }) async {
     if (response.statusCode == 401) {
-      await _sessionTokens.deleteAccessToken();
+      await _expireSession(token);
       throw const AuthException('Сессия истекла. Войдите снова.');
     }
 
@@ -325,18 +332,16 @@ class ApiClient {
     }
 
     if (response.statusCode >= 400) {
-      throw ServerException(
-        _formatErrorBody(response.statusCode, response.body),
-        response.statusCode,
-      );
+      throw ServerException(_formatErrorBody(response), response.statusCode);
     }
 
     return response;
   }
 
-  static String _formatErrorBody(int status, String body) {
+  static String _formatErrorBody(http.Response response) {
+    final status = response.statusCode;
     try {
-      final decoded = jsonDecode(body);
+      final decoded = jsonDecode(response.body);
       if (decoded is Map) {
         final detail = decoded['detail'] ?? decoded['message'];
         if (detail is String && detail.trim().isNotEmpty) {

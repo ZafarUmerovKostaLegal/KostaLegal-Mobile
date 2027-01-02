@@ -203,7 +203,11 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       );
     } catch (e) {
       _savingSettings = false;
-      emit(state.copyWith(message: 'Не удалось сохранить настройки: $e'));
+      emit(
+        state.copyWith(
+          message: 'Не удалось сохранить настройки: ${userErrorText(e)}',
+        ),
+      );
       return;
     }
     _savingSettings = false;

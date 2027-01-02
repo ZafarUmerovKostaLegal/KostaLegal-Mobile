@@ -209,7 +209,15 @@ class _ImageViewer extends StatelessWidget {
         child: Center(
           child: InteractiveViewer(
             maxScale: 5,
-            child: Image.memory(bytes, fit: BoxFit.contain),
+            child: Image.memory(
+              bytes,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const AppIcon(
+                Icons.broken_image_outlined,
+                size: 48,
+                color: Colors.white,
+              ),
+            ),
           ),
         ),
       ),

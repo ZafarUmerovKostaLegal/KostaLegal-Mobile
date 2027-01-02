@@ -193,8 +193,7 @@ class _ExpensesPageState extends State<ExpensesPage> with CreateOnOpen {
           );
       if (!alreadyLoading) bloc.add(const ExpensesRefreshed());
       await completion;
-    } on StateError {
-    } on TimeoutException {}
+    } catch (_) {}
   }
 
   void _openDetail(String id) {

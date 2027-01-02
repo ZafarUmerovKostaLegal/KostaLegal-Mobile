@@ -78,7 +78,7 @@ class _AttendancePageState extends State<AttendancePage> {
   Future<void> _refresh() async {
     try {
       await _bloc.refresh().timeout(const Duration(seconds: 20));
-    } on TimeoutException {}
+    } on TimeoutException catch (_) {}
   }
 
   Future<void> _pickExplanation(String rowKey) async {

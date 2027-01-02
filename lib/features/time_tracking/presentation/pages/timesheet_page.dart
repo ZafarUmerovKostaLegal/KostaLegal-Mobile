@@ -120,7 +120,7 @@ class _TimesheetPageState extends State<TimesheetPage>
         bloc.add(TimesheetRefreshed(onComplete: completed.complete));
         try {
           await completed.future.timeout(const Duration(seconds: 45));
-        } on TimeoutException {}
+        } on TimeoutException catch (_) {}
       }(),
     ];
     final outlook = _outlook;

@@ -88,8 +88,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
           );
       if (!alreadyLoading) _requestDetail();
       await completion;
-    } on StateError {
-    } on TimeoutException {}
+    } catch (_) {}
   }
 
   Future<void> _runAction(ExpenseAction action) async {

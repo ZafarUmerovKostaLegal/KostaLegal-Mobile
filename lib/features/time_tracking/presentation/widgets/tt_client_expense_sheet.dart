@@ -170,7 +170,15 @@ class _ClientExpenseSheetState extends State<ClientExpenseSheet> {
   );
 
   Future<void> _addFiles() async {
-    final picked = await widget.pickFiles();
+    final List<PickedExpenseFile> picked;
+    try {
+      picked = await widget.pickFiles();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _serverError = 'Не удалось открыть выбор файла');
+      }
+      return;
+    }
     if (!mounted || picked.isEmpty) return;
     final tooBig = picked.where((f) => f.size > expenseAttachmentMaxBytes);
     setState(() {

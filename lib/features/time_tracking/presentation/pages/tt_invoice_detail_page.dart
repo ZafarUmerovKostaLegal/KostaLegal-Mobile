@@ -296,7 +296,13 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
   }
 
   Future<void> _uploadPdf(TtInvoice invoice, TtInvoicePdf? current) async {
-    final file = await widget.pickPdf();
+    final TtLocalPdf? file;
+    try {
+      file = await widget.pickPdf();
+    } catch (_) {
+      if (mounted) context.showAppMessage('Не удалось открыть выбор файла');
+      return;
+    }
     if (file == null || !mounted) return;
     if (!file.name.toLowerCase().endsWith('.pdf')) {
       context.showAppMessage('Выберите файл в формате PDF');
@@ -534,6 +540,16 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
     }
   }
 
+  Future<void> _openLink(Uri link) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(link, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened && mounted) {
+      context.showAppMessage('Не удалось открыть ссылку');
+    }
+  }
+
   Widget _paymentDocument(TtInvoice invoice) {
     final document = invoice.paymentDocument;
     final link = Uri.tryParse(document);
@@ -560,8 +576,7 @@ class _TtInvoiceDetailPageState extends State<TtInvoiceDetailPage> {
       icon: Icons.verified_outlined,
       action: isLink
           ? OutlinedButton(
-              onPressed: () =>
-                  launchUrl(link, mode: LaunchMode.externalApplication),
+              onPressed: () => _openLink(link),
               style: appButtonStyle,
               child: const Text('Открыть'),
             )

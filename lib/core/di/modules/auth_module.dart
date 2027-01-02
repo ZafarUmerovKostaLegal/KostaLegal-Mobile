@@ -9,6 +9,7 @@ import '../../../features/auth/domain/usecases/check_auth_status.dart';
 import '../../../features/auth/domain/usecases/login_with_microsoft.dart';
 import '../../../features/auth/domain/usecases/logout.dart';
 import '../../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../network/api_client.dart';
 import '../../network/session_token_access.dart';
 
 void registerAuth(GetIt container) {
@@ -39,6 +40,7 @@ void registerAuth(GetIt container) {
       loginWithMicrosoft: container(),
       checkAuthStatus: container(),
       logout: container(),
+      sessionExpired: container<ApiClient>().sessionExpired,
     ),
   );
 }

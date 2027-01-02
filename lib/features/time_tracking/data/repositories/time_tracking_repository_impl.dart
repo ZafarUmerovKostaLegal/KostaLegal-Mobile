@@ -30,7 +30,7 @@ class TimeTrackingRepositoryImpl implements TimeTrackingRepository {
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return Left(ServerFailure(userErrorText(e)));
     }
   }
 

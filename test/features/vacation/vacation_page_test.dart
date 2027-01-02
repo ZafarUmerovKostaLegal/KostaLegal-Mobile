@@ -103,7 +103,7 @@ void main() {
     });
 
     test('ошибка загрузки моих заявок — экран ошибки', () async {
-      final repo = FakeVacationRepository()..failMine = Exception('boom');
+      final repo = FakeVacationRepository()..failMine = StateError('boom');
       final cubit = VacationCubit(
         repository: repo,
         schedule: FakeVacationScheduleRepository(),
@@ -113,7 +113,7 @@ void main() {
       );
       await cubit.start();
       expect(cubit.state.load, VacationLoad.failure);
-      expect(cubit.state.error, 'boom');
+      expect(cubit.state.error, 'Что-то пошло не так. Попробуйте ещё раз.');
     });
 
     test('партнёр утверждает — заявка уходит управляющему', () async {

@@ -365,7 +365,14 @@ class TtReportPreviewCubit extends Cubit<TtReportPreviewState> {
           reviewLoaded: true,
         ),
       );
-    } catch (_) {}
+    } catch (e) {
+      if (isClosed || request != _reviewRequest) return;
+      emit(
+        state.copyWith(
+          message: 'Не удалось проверить согласование: ${userErrorText(e)}',
+        ),
+      );
+    }
   }
 
   Future<void> apply(TtReportFilters filters) async {

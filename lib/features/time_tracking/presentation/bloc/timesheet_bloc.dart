@@ -540,14 +540,9 @@ class TimesheetBloc extends Bloc<TimesheetEvent, TimesheetState> {
 
     await result.fold(
       (f) async {
-        emit(
-          current.copyWith(
-            busy: false,
-            actionError: f.message,
-            clearTimer: true,
-            timerElapsedSeconds: 0,
-          ),
-        );
+        if (emit.isDone) return;
+        _syncTicker(timer);
+        emit(current.copyWith(busy: false, actionError: f.message));
       },
       (_) => _reload(
         emit,

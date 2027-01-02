@@ -161,7 +161,7 @@ class _TodoViewState extends State<_TodoView> {
       case 'rename':
         await renameTodoBoard(context, board.id, board.title);
       case 'background':
-        final file = await widget.files.pickImage();
+        final file = await _pick(widget.files.pickImage);
         if (file != null) await _cubit.uploadBackground(file);
       case 'clear':
         await _cubit.removeBackground();
@@ -170,7 +170,7 @@ class _TodoViewState extends State<_TodoView> {
       case 'export':
         await _export();
       case 'import':
-        final file = await widget.files.pickJson();
+        final file = await _pick(widget.files.pickJson);
         if (file == null) return;
         if (mounted) context.todoMessage('Импорт…');
         if (await _cubit.importBoard(file) && mounted) {
@@ -178,6 +178,15 @@ class _TodoViewState extends State<_TodoView> {
         }
       case 'delete':
         await _delete(board);
+    }
+  }
+
+  Future<TodoLocalFile?> _pick(Future<TodoLocalFile?> Function() pick) async {
+    try {
+      return await pick();
+    } catch (_) {
+      if (mounted) context.todoMessage('Не удалось открыть выбор файла');
+      return null;
     }
   }
 

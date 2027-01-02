@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/i18n/app_strings.dart';
@@ -175,8 +174,7 @@ class _SupportFooter extends StatelessWidget {
     try {
       final uri = Uri(scheme: 'mailto', path: AppStrings.supportEmail);
       if (await launchUrl(uri)) return;
-    } on PlatformException {
-    } on MissingPluginException {}
+    } catch (_) {}
     if (!context.mounted) return;
     context.showAppMessage('Напишите на ${AppStrings.supportEmail}');
   }

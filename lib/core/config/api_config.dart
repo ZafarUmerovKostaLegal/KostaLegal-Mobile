@@ -60,7 +60,7 @@ abstract final class ApiConfig {
       azureTenantId.isNotEmpty && azureClientId.isNotEmpty;
 
   static String _env(String key, String fallback) {
-    final fromFile = dotenv.env[key];
+    final fromFile = dotenv.isInitialized ? dotenv.env[key] : null;
     if (fromFile != null && fromFile.isNotEmpty) {
       return fromFile;
     }

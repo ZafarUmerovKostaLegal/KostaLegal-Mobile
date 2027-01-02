@@ -35,6 +35,10 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(NetworkFailure(e.message));
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
+    } catch (_) {
+      return const Left(
+        AuthFailure('Не удалось выполнить вход. Попробуйте ещё раз.'),
+      );
     }
   }
 
@@ -49,7 +53,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final user = await _remoteDataSource.fetchCurrentUser();
       return Right(user);
     } on AuthException {
-      await _localDataSource.deleteAccessToken();
+      await _forgetToken();
       return const Left(NotAuthenticatedFailure());
     } on NetworkException catch (e) {
       return Left(NetworkFailure(e.message));
@@ -62,21 +66,37 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<Failure, void>> logout() async {
+    final result = await _closeRemoteSession();
+    final forgotten = await _forgetToken();
+    return forgotten
+        ? result
+        : const Left(ServerFailure('Не удалось удалить данные входа'));
+  }
+
+  Future<Either<Failure, void>> _closeRemoteSession() async {
     try {
       final token = await _localDataSource.readAccessToken();
       if (token != null && token.isNotEmpty) {
-        try {
-          await _remoteDataSource.logoutSession();
-        } on AuthException {}
+        await _remoteDataSource.logoutSession();
       }
-      await _localDataSource.deleteAccessToken();
+      return const Right(null);
+    } on AuthException {
       return const Right(null);
     } on NetworkException catch (e) {
-      await _localDataSource.deleteAccessToken();
       return Left(NetworkFailure(e.message));
     } on ServerException catch (e) {
-      await _localDataSource.deleteAccessToken();
       return Left(ServerFailure(e.message));
+    } catch (_) {
+      return const Left(ServerFailure());
+    }
+  }
+
+  Future<bool> _forgetToken() async {
+    try {
+      await _localDataSource.deleteAccessToken();
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/widgets/app_icon.dart';
@@ -19,8 +18,7 @@ class InfoMailLink extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     try {
       if (await launch(Uri(scheme: 'mailto', path: email))) return;
-    } on PlatformException {
-    } on MissingPluginException {}
+    } catch (_) {}
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(email)));
   }

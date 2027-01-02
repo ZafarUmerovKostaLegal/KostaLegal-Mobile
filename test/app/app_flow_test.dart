@@ -20,6 +20,7 @@ import 'package:kosta_legal/features/it_security/presentation/pages/it_security_
 import 'package:kosta_legal/features/auth/domain/entities/user.dart';
 import 'package:kosta_legal/features/auth/domain/repositories/auth_repository.dart';
 import 'package:kosta_legal/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:kosta_legal/features/auth/presentation/bloc/auth_event.dart';
 import 'package:kosta_legal/features/auth/presentation/pages/login_page.dart';
 import 'package:kosta_legal/features/auth/presentation/pages/splash_page.dart';
 import 'package:kosta_legal/features/auth/presentation/widgets/microsoft_login_button.dart';
@@ -144,6 +145,30 @@ void main() {
     expect(openRoom, isNull);
     expect(stops, 2);
     expect(auth.isClosed, isTrue);
+  });
+
+  testWidgets('an expired session returns to login with a reason', (
+    tester,
+  ) async {
+    final router = await _signIn(
+      tester,
+      const User(
+        id: 22,
+        email: 'employee@example.test',
+        displayName: 'Employee',
+        role: 'Сотрудник',
+      ),
+    );
+    final auth = tester.element(find.byType(HomePage)).read<AuthBloc>();
+    router.push(AppRoutes.faq);
+    await tester.pumpAndSettle();
+    auth.add(const AuthSessionExpired());
+    await _pumpFor(tester, const Duration(seconds: 2));
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(FaqPage), findsNothing);
+    expect(find.text('Сессия истекла. Войдите снова.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('a schedule-only account sees two tiles and one tab', (

@@ -10,10 +10,46 @@ import '../bloc/auth_state.dart';
 import '../widgets/auth_ambient_background.dart';
 import '../widgets/login_card.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
   static const double _cardMaxWidth = 360;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _explain(context.read<AuthBloc>().state);
+    });
+  }
+
+  void _explain(AuthState state) {
+    if (state is! AuthUnauthenticated) return;
+    final message = state.message;
+    if (message == null) return;
+    final auth = context.read<AuthBloc>();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 8),
+          persist: false,
+          action: state.canRestore
+              ? SnackBarAction(
+                  label: 'Повторить',
+                  onPressed: () => auth.add(const AuthCheckRequested()),
+                )
+              : null,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +65,7 @@ class LoginPage extends StatelessWidget {
           if (state is AuthFailureState) {
             context.showAppMessage(state.message);
           }
+          _explain(state);
         },
         builder: (context, state) {
           final isLoading = state is AuthLoading;

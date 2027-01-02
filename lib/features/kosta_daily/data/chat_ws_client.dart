@@ -131,8 +131,8 @@ class ChatWsClient implements ChatSocket {
   void _connectionLost(int epoch, WebSocketChannel? channel) {
     if (!_isCurrent(epoch) || !identical(_channel, channel)) return;
     unawaited(_closeSocket());
-    if (_attempts >= 20 || _reconnect?.isActive == true) return;
-    final delayMs = (1000 * (1.5 * _attempts).clamp(1, 30)).round();
+    if (_reconnect?.isActive == true) return;
+    final delayMs = (1000 * (1.5 * _attempts).clamp(1, 60)).round();
     _attempts++;
     _reconnect = Timer(Duration(milliseconds: delayMs), () {
       _reconnect = null;

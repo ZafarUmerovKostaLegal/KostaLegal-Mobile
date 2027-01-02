@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -6,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../../../core/config/api_config.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/transport_guard.dart';
 import '../models/user_model.dart';
 import 'microsoft_authorization.dart';
 
@@ -41,27 +41,27 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       body['codeVerifier'] = authCode.codeVerifier;
     }
 
-    final http.Response response;
-    try {
-      response = await _httpClient
+    final response = await guardTransport(
+      () => _httpClient
           .post(
             Uri.parse(ApiConfig.exchangeUrl),
             headers: const {'Content-Type': 'application/json'},
             body: jsonEncode(body),
           )
-          .timeout(_exchangeTimeout);
-    } on TimeoutException {
-      throw const NetworkException('Превышено время ожидания ответа сервера');
-    } on http.ClientException {
-      throw const NetworkException();
-    }
+          .timeout(_exchangeTimeout),
+    );
 
+    if (response.statusCode >= 500) {
+      throw ServerException(
+        'Сервер авторизации временно недоступен (код ${response.statusCode}). '
+        'Попробуйте позже.',
+        response.statusCode,
+      );
+    }
     if (response.statusCode != 200) {
       throw AuthException(
-        'Не удалось обменять код авторизации: '
-        '${response.statusCode} ${response.body}\n'
-        'Проверьте на gateway AUTH_REDIRECT_URI='
-        '${authCode.redirectUri} и поддержку PKCE (code_verifier).',
+        'Не удалось войти (код ${response.statusCode}). Попробуйте ещё раз '
+        'или обратитесь в IT-службу.',
       );
     }
 
@@ -82,8 +82,12 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<UserModel> fetchCurrentUser() async {
     final response = await _apiClient.get('/api/v1/users/me');
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    return UserModel.fromJson(data);
+    try {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return UserModel.fromJson(data);
+    } catch (_) {
+      throw const ServerException('Сервер вернул некорректный профиль');
+    }
   }
 
   @override

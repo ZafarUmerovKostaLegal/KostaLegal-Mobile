@@ -65,12 +65,13 @@ class NativeMicrosoftAuthorization implements MicrosoftAuthorization {
       if (e.code == 'null_intent' ||
           (e.message?.toLowerCase().contains('null intent') ?? false)) {
         throw const AuthException(
-          'Не удалось вернуть результат входа (Null intent). '
-          'Переустановите приложение после обновления AndroidManifest '
-          '(без taskAffinity="" и без msauth на MainActivity).',
+          'Не удалось вернуть результат входа (Null intent). Попробуйте ещё '
+          'раз или переустановите приложение.',
         );
       }
       throw AuthException(e.message ?? 'Ошибка входа через Microsoft');
+    } on MissingPluginException {
+      throw const AuthException('Вход через Microsoft недоступен');
     }
   }
 }

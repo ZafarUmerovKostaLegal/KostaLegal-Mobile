@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kosta_legal/core/error/failures.dart';
@@ -15,13 +17,17 @@ const _user = User(id: 1, email: 'user@example.test', displayName: 'Test User');
 void main() {
   late _Repository repository;
   late AuthBloc bloc;
+  late StreamController<void> expired;
 
   setUp(() {
     repository = _Repository();
+    expired = StreamController<void>.broadcast();
+    addTearDown(expired.close);
     bloc = AuthBloc(
       checkAuthStatus: CheckAuthStatus(repository),
       loginWithMicrosoft: LoginWithMicrosoft(repository),
       logout: Logout(repository),
+      sessionExpired: expired.stream,
     );
     addTearDown(bloc.close);
   });
@@ -54,10 +60,49 @@ void main() {
       await check(const AuthCheckRequested(), [
         const AuthLoading(),
         const AuthFailureState('Offline'),
-        const AuthUnauthenticated(),
+        const AuthUnauthenticated(message: 'Offline', canRestore: true),
       ]);
     },
   );
+
+  test('an expired session signs the user out with an explanation', () async {
+    await check(const AuthLoginRequested(), [
+      const AuthLoading(),
+      const AuthAuthenticated(_user),
+    ]);
+    final expectation = expectLater(
+      bloc.stream,
+      emits(
+        const AuthUnauthenticated(message: 'Сессия истекла. Войдите снова.'),
+      ),
+    );
+    expired
+      ..add(null)
+      ..add(null);
+    await expectation;
+    expect(bloc.state, isA<AuthUnauthenticated>());
+  });
+
+  test('an expired session is ignored while nobody is signed in', () async {
+    expired.add(null);
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state, const AuthInitial());
+  });
+
+  test('a profile refresh keeps the user when the network fails', () async {
+    await check(const AuthLoginRequested(), [
+      const AuthLoading(),
+      const AuthAuthenticated(_user),
+    ]);
+    final states = <AuthState>[];
+    final subscription = bloc.stream.listen(states.add);
+    repository.status = const Left(NetworkFailure('Offline'));
+    bloc.add(const AuthCheckRequested());
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await subscription.cancel();
+    expect(states, isEmpty);
+    expect(bloc.state, const AuthAuthenticated(_user));
+  });
 
   test('login can be retried after failure', () async {
     repository.login = const Left(AuthFailure('Login failed'));

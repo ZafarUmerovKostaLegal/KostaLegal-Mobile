@@ -18,7 +18,13 @@ class AuthLoading extends AuthState {
 }
 
 class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
+  const AuthUnauthenticated({this.message, this.canRestore = false});
+
+  final String? message;
+  final bool canRestore;
+
+  @override
+  List<Object?> get props => [message, canRestore];
 }
 
 class AuthAuthenticated extends AuthState {

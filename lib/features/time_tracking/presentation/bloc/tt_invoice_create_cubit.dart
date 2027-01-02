@@ -503,11 +503,7 @@ class TtInvoiceCreateCubit extends Cubit<TtInvoiceCreateState> {
 
   Future<Set<String>> _signedEntries(String snapshotId) async {
     if (snapshotId.isEmpty) return const {};
-    try {
-      return await invoices.confirmedEntryIds(snapshotId);
-    } catch (_) {
-      return const {};
-    }
+    return invoices.confirmedEntryIds(snapshotId);
   }
 
   String? _validate(TtInvoiceForm form) {

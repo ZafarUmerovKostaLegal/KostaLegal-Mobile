@@ -156,7 +156,13 @@ class _InventoryItemFormState extends State<InventoryItemForm> {
   }
 
   Future<void> _pickPhoto() async {
-    final file = await widget.files.pickImage();
+    final InventoryLocalFile? file;
+    try {
+      file = await widget.files.pickImage();
+    } catch (_) {
+      if (mounted) _fail('Не удалось открыть выбор фото');
+      return;
+    }
     if (file == null || !mounted) return;
     final problem = inventoryPhotoError(file);
     if (problem != null) {

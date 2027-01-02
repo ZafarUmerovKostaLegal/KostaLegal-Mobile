@@ -178,6 +178,32 @@ void main() {
       expect((state.periodFrom, state.periodTo), ('2026-12-01', '2026-12-31'));
     });
 
+    test('failed signature check never offers unsigned hours', () async {
+      reports.confirmed = [
+        confirmation(
+          'c1',
+          status: 'fully_confirmed',
+          from: '2026-11-01',
+          to: '2026-11-30',
+          snapshotId: 's1',
+        ),
+      ];
+      invoices.signedError = _failure;
+      final cubit = await build();
+      await cubit.selectProject('p1');
+      expect(cubit.state.time, isEmpty);
+      expect(cubit.state.pickedTime, isEmpty);
+      expect(cubit.state.linesLoaded, isFalse);
+      expect(cubit.state.loadingLines, isFalse);
+      expect(cubit.state.message, 'Сервис недоступен');
+
+      invoices
+        ..signedError = null
+        ..signedIds = {'t1'};
+      await cubit.loadLines();
+      expect(cubit.state.pickedTime, {'t1'});
+    });
+
     test('project takes the signed period and picks everything', () async {
       final cubit = await build();
       await cubit.selectProject('p1');

@@ -102,6 +102,30 @@ void main() {
     expect(local.token, isNull);
     expect(calls, ['read', 'logout', 'delete']);
   });
+
+  test('an unexpected login error becomes a failure', () async {
+    authorization.error = const FormatException('broken');
+    final result = await repository.loginWithMicrosoft();
+    expect(
+      result.fold((failure) => failure.message, (_) => null),
+      'Не удалось выполнить вход. Попробуйте ещё раз.',
+    );
+  });
+
+  test('logout clears the token after an unexpected error', () async {
+    local.token = 'existing';
+    remote.logoutError = const FormatException('broken');
+    expect(await repository.logout(), const Left(ServerFailure()));
+    expect(local.token, isNull);
+  });
+
+  test('a failing token store does not break logout', () async {
+    local
+      ..token = 'existing'
+      ..deleteError = const FormatException('keystore');
+    final result = await repository.logout();
+    expect(result.isLeft(), isTrue);
+  });
 }
 
 class _Authorization implements MicrosoftAuthorization {
@@ -121,6 +145,7 @@ class _Local implements AuthLocalDataSource {
   _Local(this.calls);
   final List<String> calls;
   String? token;
+  Exception? deleteError;
 
   @override
   Future<String?> readAccessToken() async {
@@ -137,6 +162,7 @@ class _Local implements AuthLocalDataSource {
   @override
   Future<void> deleteAccessToken() async {
     calls.add('delete');
+    if (deleteError case final error?) throw error;
     token = null;
   }
 }

@@ -79,8 +79,12 @@ class _AddCardFormState extends State<_AddCardForm> {
   }
 
   Future<void> _pick() async {
-    final files = await widget.files.pickAny();
-    if (mounted) setState(() => _picked.addAll(files));
+    try {
+      final files = await widget.files.pickAny();
+      if (mounted) setState(() => _picked.addAll(files));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Не удалось открыть выбор файла');
+    }
   }
 
   Future<void> _submit() async {

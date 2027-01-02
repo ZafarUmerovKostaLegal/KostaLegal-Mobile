@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/text/keyboard_layout.dart';
 import '../../../../core/widgets/adaptive_controls.dart';
 import '../../../../core/widgets/adaptive_pickers.dart';
@@ -107,7 +108,7 @@ class _LeaveRequestFormState extends State<LeaveRequestForm> {
       if (!mounted) return;
       setState(() {
         _partnersLoading = false;
-        _partnersError = e.toString();
+        _partnersError = userErrorText(e);
       });
     }
   }

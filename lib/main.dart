@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'app/error_guard.dart';
 import 'app/kosta_legal_app.dart';
 import 'core/config/env_loader.dart';
 import 'core/di/injection.dart';
@@ -26,7 +27,22 @@ import 'features/time_tracking/presentation/tt_timer_pip_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await loadEnv();
+  installErrorHandlers();
+  await _launch();
+}
+
+Future<void> _launch() async {
+  try {
+    runApp(await _prepare());
+  } catch (error, stack) {
+    reportAppError(error, stack, 'launching the application');
+    await guardStartupStep('resetting dependencies', sl.reset);
+    runApp(StartupFailureApp(key: UniqueKey(), onRetry: _launch));
+  }
+}
+
+Future<Widget> _prepare() async {
+  await guardStartupStep('loading the environment', loadEnv);
   await Future.wait([
     initializeDateFormatting('ru'),
     initializeDateFormatting('en'),
@@ -35,7 +51,10 @@ Future<void> main() async {
   if (AppPlatform.isCupertino) await LiquidGlassShader.load();
 
   final themeController = sl<ThemeController>();
-  await AppSystemUi.configure(mode: themeController.mode);
+  await guardStartupStep(
+    'configuring the system bars',
+    () => AppSystemUi.configure(mode: themeController.mode),
+  );
 
   final authBloc = sl<AuthBloc>();
   final routerRefresh = GoRouterAuthRefresh(authBloc);
@@ -47,30 +66,28 @@ Future<void> main() async {
   final notifications = sl<ChatNotificationService>();
   final globalTimer = sl<TtGlobalTimerController>();
   final pipService = sl<TtTimerPipService>();
-  await pipService.start();
-  runApp(
-    KostaLegalApp(
-      authBloc: authBloc,
-      router: router,
-      localeController: sl<AppLocaleController>(),
-      themeController: themeController,
-      globalTimer: globalTimer,
-      overlayPrefs: sl<TtTimerOverlayPrefs>(),
-      pipService: pipService,
-      chatSettings: sl<ChatSettingsCubit>(),
-      chatUnread: sl<ChatUnreadController>(),
-      inbox: sl<NotificationsCubit>(),
-      deviceRequests: sl<DeviceRequestCubit>(),
-      reminders: sl<CalendarReminderCubit>(),
-      timeRequest: sl<OutlookTimeRequest>(),
-      festive: sl<FestiveController>(),
-      postcards: sl<PostcardCubit>(),
-      startNotifications: notifications.start,
-      stopNotifications: ({signedOut = false}) =>
-          notifications.stop(signedOut: signedOut),
-      setNotificationRouteHandler: (handler) =>
-          notifications.onOpenRoom = handler,
-      disposeRouterRefresh: routerRefresh.dispose,
-    ),
+  await guardStartupStep('starting the timer overlay', pipService.start);
+  return KostaLegalApp(
+    authBloc: authBloc,
+    router: router,
+    localeController: sl<AppLocaleController>(),
+    themeController: themeController,
+    globalTimer: globalTimer,
+    overlayPrefs: sl<TtTimerOverlayPrefs>(),
+    pipService: pipService,
+    chatSettings: sl<ChatSettingsCubit>(),
+    chatUnread: sl<ChatUnreadController>(),
+    inbox: sl<NotificationsCubit>(),
+    deviceRequests: sl<DeviceRequestCubit>(),
+    reminders: sl<CalendarReminderCubit>(),
+    timeRequest: sl<OutlookTimeRequest>(),
+    festive: sl<FestiveController>(),
+    postcards: sl<PostcardCubit>(),
+    startNotifications: notifications.start,
+    stopNotifications: ({signedOut = false}) =>
+        notifications.stop(signedOut: signedOut),
+    setNotificationRouteHandler: (handler) =>
+        notifications.onOpenRoom = handler,
+    disposeRouterRefresh: routerRefresh.dispose,
   );
 }

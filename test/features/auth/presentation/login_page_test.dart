@@ -12,7 +12,7 @@ import 'package:kosta_legal/features/auth/presentation/bloc/auth_state.dart';
 import 'package:kosta_legal/features/auth/presentation/pages/login_page.dart';
 
 class _Auth extends Cubit<AuthState> implements AuthBloc {
-  _Auth() : super(const AuthUnauthenticated());
+  _Auth([super.state = const AuthUnauthenticated()]);
 
   final events = <AuthEvent>[];
 
@@ -25,12 +25,16 @@ class _Auth extends Cubit<AuthState> implements AuthBloc {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<_Auth> _pump(WidgetTester tester, {ThemeData? theme}) async {
+Future<_Auth> _pump(
+  WidgetTester tester, {
+  ThemeData? theme,
+  AuthState state = const AuthUnauthenticated(),
+}) async {
   tester.view
     ..physicalSize = const Size(390, 844)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final auth = _Auth();
+  final auth = _Auth(state);
   addTearDown(auth.close);
   await tester.pumpWidget(
     BlocProvider<AuthBloc>.value(
@@ -65,6 +69,31 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Нет доступа'), findsOneWidget);
+  });
+
+  testWidgets('причина выхода видна сразу, сессию можно восстановить', (
+    tester,
+  ) async {
+    final auth = await _pump(
+      tester,
+      state: const AuthUnauthenticated(
+        message: 'Нет подключения к сети',
+        canRestore: true,
+      ),
+    );
+    expect(find.text('Нет подключения к сети'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Повторить'));
+    expect(auth.events, contains(const AuthCheckRequested()));
+  });
+
+  testWidgets('истёкшая сессия объясняется без кнопки повтора', (tester) async {
+    await _pump(
+      tester,
+      state: const AuthUnauthenticated(message: 'Сессия истекла'),
+    );
+    expect(find.text('Сессия истекла'), findsOneWidget);
+    expect(find.text('Повторить'), findsNothing);
   });
 
   testWidgets('ссылка IT-службы показывает адрес без почтовой программы', (

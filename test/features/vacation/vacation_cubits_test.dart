@@ -52,7 +52,7 @@ void main() {
       await cubit.start();
       expect(cubit.state.all, isNull);
       expect(repository.calls, isNot(contains('requests:all')));
-      repository.failAll = Exception('сеть');
+      repository.failAll = const ServerException('сеть');
       await cubit.loadAll();
       expect(cubit.state.allError, 'сеть');
       repository.failAll = null;
@@ -76,7 +76,7 @@ void main() {
       repository.mine = [leave(id: 4, status: LeaveStatus.declined)];
       final cubit = vacation(employee);
       await cubit.start();
-      repository.failDelete = Exception('нельзя');
+      repository.failDelete = const ServerException('нельзя');
       expect(await cubit.delete(cubit.state.mine.single), isFalse);
       expect(cubit.state.message, 'нельзя');
       expect(cubit.state.mine, hasLength(1));

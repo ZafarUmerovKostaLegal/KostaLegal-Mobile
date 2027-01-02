@@ -53,10 +53,13 @@ class _TodoPlannerSheetState extends State<TodoPlannerSheet> {
   Future<void> _connect() async {
     final url = await _cubit.calendarConnectUrl();
     if (url == null) return;
-    final opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
     if (!opened && mounted) {
       context.todoMessage('Не удалось подключить календарь');
     }

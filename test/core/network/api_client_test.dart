@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -170,6 +171,73 @@ void main() {
       expect(getCalls, 2);
     },
   );
+
+  test('a 401 announces the expired session once', () async {
+    final client = createClient((_) async => http.Response('{}', 401));
+    var expired = 0;
+    final subscription = client.sessionExpired.listen((_) => expired++);
+    addTearDown(subscription.cancel);
+    await Future.wait([
+      for (final path in ['/a', '/b', '/c'])
+        expectLater(client.get(path), throwsA(isA<AuthException>())),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+    expect(expired, greaterThanOrEqualTo(1));
+    expect(session.token, isNull);
+    final before = expired;
+    await expectLater(client.get('/d'), throwsA(isA<AuthException>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(expired, before);
+  });
+
+  test('a late 401 for an old token keeps the new session', () async {
+    final response = Completer<http.Response>();
+    final client = createClient((_) => response.future);
+    var expired = 0;
+    final subscription = client.sessionExpired.listen((_) => expired++);
+    addTearDown(subscription.cancel);
+    final request = client.get('/slow');
+    await Future<void>.delayed(Duration.zero);
+    session.token = 'fresh-token';
+    response.complete(http.Response('{}', 401));
+    await expectLater(request, throwsA(isA<AuthException>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(session.token, 'fresh-token');
+    expect(expired, 0);
+  });
+
+  test('maps TLS and socket errors to network exceptions', () async {
+    for (final error in [
+      const HandshakeException('certificate'),
+      const SocketException('reset'),
+    ]) {
+      final client = createClient((_) async => throw error);
+      await expectLater(
+        client.get('/request'),
+        throwsA(isA<NetworkException>()),
+      );
+    }
+  });
+
+  test('a missing upload file is reported without a request', () async {
+    final client = createClient((_) async => fail('Unexpected HTTP request'));
+    await expectLater(
+      client.multipart(
+        'POST',
+        '/file',
+        fields: const {},
+        fileField: 'file',
+        filePath: 'missing/никогда.pdf',
+      ),
+      throwsA(
+        isA<ServerException>().having(
+          (e) => e.message,
+          'message',
+          contains('прочитать файл'),
+        ),
+      ),
+    );
+  });
 }
 
 class _SessionTokens implements SessionTokenAccess {

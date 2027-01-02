@@ -33,7 +33,13 @@ class _CallFilesSheetState extends State<CallFilesSheet> {
 
   Future<void> _upload() async {
     final cubit = _cubit;
-    final file = await widget.device.pickFile();
+    final CallLocalFile? file;
+    try {
+      file = await widget.device.pickFile();
+    } catch (_) {
+      if (mounted) context.showAppMessage('Не удалось открыть выбор файла');
+      return;
+    }
     if (file != null) await cubit.upload(file);
   }
 
