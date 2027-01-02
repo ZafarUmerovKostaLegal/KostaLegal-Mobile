@@ -135,17 +135,7 @@ struct TimerElapsedText: View {
   }
 
   private var label: Text {
-    state.paused ? Text(pausedText) : Text(state.startedAt, style: .timer)
-  }
-
-  private var pausedText: String {
-    let total = max(0, state.elapsedSeconds)
-    let hours = total / 3600
-    let minutes = total / 60 % 60
-    let seconds = total % 60
-    return hours > 0
-      ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
-      : String(format: "%d:%02d", minutes, seconds)
+    state.paused ? Text(state.elapsedText) : Text(state.startedAt, style: .timer)
   }
 }
 

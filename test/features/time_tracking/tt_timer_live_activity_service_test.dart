@@ -246,6 +246,119 @@ void main() {
     expect(calls.single.method, 'end');
   });
 
+  test('shows the task as the title and the project below it', () async {
+    service.start();
+    await controller.bindUser(7);
+    await controller.start(
+      workDate: '2026-03-09',
+      projectName: 'Проект',
+      description: 'Договор',
+      entryId: 'e1',
+    );
+    await pumpEventQueue();
+    expect(lastSync()['title'], 'Договор');
+    expect(lastSync()['subtitle'], 'Проект');
+  });
+
+  test('pause and resume inside the app reach the island', () async {
+    await startTimer();
+    now = begin.add(const Duration(seconds: 30));
+    await controller.pause();
+    await pumpEventQueue();
+    expect(lastSync()['paused'], isTrue);
+    expect(lastSync()['elapsedSeconds'], 30);
+
+    now = begin.add(const Duration(seconds: 90));
+    await controller.resume();
+    await pumpEventQueue();
+    expect(lastSync()['paused'], isFalse);
+    expect(
+      lastSync()['startedAtMs'],
+      begin.add(const Duration(seconds: 60)).millisecondsSinceEpoch,
+    );
+  });
+
+  test('resumes at the moment the island button was pressed', () async {
+    await startTimer();
+    now = begin.add(const Duration(seconds: 30));
+    await controller.pause();
+    await pumpEventQueue();
+    now = begin.add(const Duration(seconds: 100));
+    pending = [action('e1', 'resume', after: 80)];
+    await notifyNative();
+    await pumpEventQueue();
+    expect(controller.isRunning, isTrue);
+    expect(controller.elapsedSeconds, 50);
+    expect(lastSync()['paused'], isFalse);
+  });
+
+  test('a press during an unfinished sync is not lost', () async {
+    await startTimer();
+    now = begin.add(const Duration(seconds: 30));
+    await controller.pause();
+    now = begin.add(const Duration(seconds: 100));
+    pending = [action('e1', 'resume', after: 80)];
+    await notifyNative();
+    await pumpEventQueue();
+    expect(pending, isEmpty);
+    expect(controller.isRunning, isTrue);
+    expect(controller.elapsedSeconds, 50);
+    expect(lastSync()['paused'], isFalse);
+  });
+
+  test('a press dated in the future counts as now', () async {
+    await startTimer();
+    now = begin.add(const Duration(seconds: 20));
+    pending = [action('e1', 'pause', after: 500)];
+    await notifyNative();
+    await pumpEventQueue();
+    expect(controller.elapsedSeconds, 20);
+  });
+
+  test('skips malformed presses and applies the valid one', () async {
+    await startTimer();
+    now = begin.add(const Duration(seconds: 50));
+    pending = [
+      {'id': 'e1', 'type': 'pause'},
+      action('e1', 'unknown', after: 10),
+      action('e1', 'pause', after: 40),
+    ];
+    await notifyNative();
+    await pumpEventQueue();
+    expect(controller.isPaused, isTrue);
+    expect(controller.elapsedSeconds, 40);
+  });
+
+  test('a native failure keeps the timer and recovers on resume', () async {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      throw PlatformException(code: 'failed');
+    });
+    await startTimer();
+    expect(controller.isRunning, isTrue);
+    expect(calls, isEmpty);
+
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      calls.add(call);
+      return null;
+    });
+    service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    await pumpEventQueue();
+    expect(lastSync()['id'], 'e1');
+  });
+
+  test('sends nothing after dispose', () async {
+    await startTimer();
+    final before = calls.length;
+    service.dispose();
+    await controller.pause();
+    await pumpEventQueue();
+    expect(calls.length, before);
+  });
+
   test('the picture in picture face never covers the app on iOS', () async {
     await startTimer();
     final pip = TtTimerPipService(controller);

@@ -15,6 +15,41 @@ struct TimerActivityAttributes: ActivityAttributes {
   var timerId: String
 }
 
+@available(iOS 16.2, *)
+extension TimerActivityAttributes.ContentState {
+  init?(arguments: [String: Any]) {
+    guard let startedAtMs = (arguments["startedAtMs"] as? NSNumber)?.doubleValue else { return nil }
+    self.init(
+      title: arguments["title"] as? String ?? "",
+      subtitle: arguments["subtitle"] as? String ?? "",
+      paused: arguments["paused"] as? Bool ?? false,
+      startedAt: Date(timeIntervalSince1970: startedAtMs / 1000),
+      elapsedSeconds: (arguments["elapsedSeconds"] as? NSNumber)?.intValue ?? 0)
+  }
+
+  func changing(paused: Bool, at now: Date) -> Self {
+    guard paused != self.paused else { return self }
+    var next = self
+    if paused {
+      next.elapsedSeconds = max(0, Int(now.timeIntervalSince(startedAt)))
+    } else {
+      next.startedAt = now.addingTimeInterval(-Double(elapsedSeconds))
+    }
+    next.paused = paused
+    return next
+  }
+
+  var elapsedText: String {
+    let total = max(0, elapsedSeconds)
+    let hours = total / 3600
+    let minutes = total / 60 % 60
+    let seconds = total % 60
+    return hours > 0
+      ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
+      : String(format: "%d:%02d", minutes, seconds)
+  }
+}
+
 extension Notification.Name {
   static let timerActivityActionsPending = Notification.Name("timerActivityActionsPending")
 }
@@ -100,13 +135,7 @@ enum TimerActivityControl {
   private static func show(
     _ activity: Activity<TimerActivityAttributes>, paused: Bool, at now: Date
   ) async {
-    var state = activity.content.state
-    if paused {
-      state.elapsedSeconds = max(0, Int(now.timeIntervalSince(state.startedAt)))
-    } else {
-      state.startedAt = now.addingTimeInterval(-Double(state.elapsedSeconds))
-    }
-    state.paused = paused
+    let state = activity.content.state.changing(paused: paused, at: now)
     await activity.update(ActivityContent(state: state, staleDate: nil))
   }
 

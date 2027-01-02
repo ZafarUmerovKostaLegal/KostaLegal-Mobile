@@ -19,6 +19,7 @@
 		7A11AC710000000000000013 /* TimerLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11AC710000000000000002 /* TimerLiveActivity.swift */; };
 		7A11AC710000000000000014 /* TimerActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11AC710000000000000004 /* TimerActivityChannel.swift */; };
 		7A11AC710000000000000015 /* TimerActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A11AC710000000000000005 /* TimerActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7A11AC710000000000000017 /* TimerActivityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11AC710000000000000007 /* TimerActivityTests.swift */; };
 		7A11AC710000000000000016 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11AC710000000000000006 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -84,6 +85,7 @@
 		7A11AC710000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7A11AC710000000000000004 /* TimerActivityChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerActivityChannel.swift; sourceTree = "<group>"; };
 		7A11AC710000000000000005 /* TimerActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimerActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A11AC710000000000000007 /* TimerActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerActivityTests.swift; sourceTree = "<group>"; };
 		7A11AC710000000000000006 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -109,6 +111,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				7A11AC710000000000000007 /* TimerActivityTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -342,6 +345,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				7A11AC710000000000000017 /* TimerActivityTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

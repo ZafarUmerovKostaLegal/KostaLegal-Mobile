@@ -58,14 +58,8 @@ final class TimerActivityChannel {
   private static func sync(_ args: [String: Any]) async {
     guard
       let id = args["id"] as? String,
-      let startedAtMs = (args["startedAtMs"] as? NSNumber)?.doubleValue
+      let state = TimerActivityAttributes.ContentState(arguments: args)
     else { return }
-    let state = TimerActivityAttributes.ContentState(
-      title: args["title"] as? String ?? "",
-      subtitle: args["subtitle"] as? String ?? "",
-      paused: args["paused"] as? Bool ?? false,
-      startedAt: Date(timeIntervalSince1970: startedAtMs / 1000),
-      elapsedSeconds: (args["elapsedSeconds"] as? NSNumber)?.intValue ?? 0)
     let content = ActivityContent(state: state, staleDate: nil)
 
     var current: Activity<TimerActivityAttributes>?

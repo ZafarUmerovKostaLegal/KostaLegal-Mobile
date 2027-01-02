@@ -18,6 +18,7 @@ class TtTimerLiveActivityService with WidgetsBindingObserver {
   bool _primed = false;
   bool _dirty = false;
   bool _flushing = false;
+  bool _applying = false;
   RunningTimer? _synced;
 
   static bool get _isIos =>
@@ -52,7 +53,7 @@ class TtTimerLiveActivityService with WidgetsBindingObserver {
   }
 
   void _onTimerChanged() {
-    if (_primed && _timer.timer == _synced) return;
+    if (_applying || (_primed && _timer.timer == _synced)) return;
     unawaited(_flush());
   }
 
@@ -73,8 +74,15 @@ class TtTimerLiveActivityService with WidgetsBindingObserver {
   }
 
   Future<void> _push() async {
-    if (_timer.isActive) await _applyPendingActions();
-    _dirty = false;
+    if (_timer.isActive) {
+      _applying = true;
+      try {
+        await _applyPendingActions();
+      } finally {
+        _applying = false;
+      }
+      if (_dirty || !_started) return;
+    }
     _primed = true;
     final current = _timer.timer;
     _synced = current;
